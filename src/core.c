@@ -181,8 +181,8 @@ static int genAdsr(int num,const Ins*i,u32 base,int av,u8*o){
   if(i->ll){n=mk(o,n,2,base+i->ls);n=mk(o,n,3,i->ll>>1);}else n=mk(o,n,0x19,0);
   if(i->sus<64){if(i->atk)n=mk(o,n,4,i->atk+2);n=genLev(o,n,num,av,0,i->dcy,i->sus);}
   if(i->vSpd&&i->vDep){if(i->vDel)n=mk(o,n,4,i->vDel);n=mk(o,n,0x0c,((u32)(u8)(i->vSpd*2)<<16)|i->vDep);}
-  n=mk(o,n,0x14,0);
-  n=mk(o,n,0x0f,envArg(i->sus<64?top*i->sus/64:top,i->rls,0));
+  n=mk(o,n,0x14,0);                                  /* Sustain 0: losgelassen wird mitten im Abklingen, also von voller Lautstaerke aus rechnen */
+  n=mk(o,n,0x0f,envArg(i->sus&&i->sus<64?top*i->sus/64:top,i->rls,0));
   if(i->rls)n=mk(o,n,4,i->rls+3);
   return mk(o,n,7,0);
 }
@@ -372,6 +372,7 @@ static void modulate(int vn){
 }
 static int lpOn,lpA,lpB;          /* Loop-Bereich in Songzeilen */
 static int skA=-1,skT;             /* gerade live eingespielt: diese Zeile klingt schon */
+static u8 sqN[TRACKS];              /* zaehlt die Noten, die der Song auf einer Stimme spielt */
 static void seqRow(int post){
   int t,k,n; u8 b[16];
   for(t=0;t<NT;t++){
@@ -379,7 +380,7 @@ static void seqRow(int post){
     if((int)plAbs==skA&&t==skT){if(post||song.speed<3)skA=-1;continue;}
     Cell c;cellAt(plAbs,t,&c);
     n=rowCmds(&c,t,b,post);
-    for(k=0;k<n;k++)patCmd(b+k*4);
+    for(k=0;k<n;k++){patCmd(b+k*4);if(b[k*4]<0xc0)sqN[t]++;}
   }
 }
 static void seqTick(void){

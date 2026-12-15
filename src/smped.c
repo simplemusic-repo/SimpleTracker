@@ -73,7 +73,7 @@ static void edUndo(void){EU*e;s8*d=0;if(!nEu){status(TX("Nothing to undo","Nicht
 static void sedCmd(int c){
   Ins*q=&ins[curIns];u32 a=eA,b=eB,n=q->len,i;s8*d;int all=b<=a;
   if(c>=E_ZIN){int m=eB>eA?(eA+eB)/2:eOff+eVis/2;if(c==E_ZALL)eVis=n<64?64:n;else if(c==E_ZIN){if(eB>eA&&eB-eA<eVis/2)eVis=(eB-eA)+(eB-eA)/4;else eVis/=2;if(eVis<128)eVis=128;}else eVis*=2;eOff=m-eVis/2;eWave();return;}
-  if(c==E_PLAY){if(playing)stopPlay();hear(25,curIns);return;}
+  if(c==E_PLAY){if(playing)stopPlay();hearL(25,curIns);return;}
   if(c==E_UNDO){edUndo();syncWins();drawTrans();return;}
   if(c==E_PASTE&&!clipS){status(TX("Cut or copy something first","Erst etwas ausschneiden oder kopieren"));return;}
   if(q->pool&&c!=E_ALL){status(TX("Samples from a foreign song's pool cannot be edited","Samples aus dem Pool eines fremden Songs lassen sich nicht bearbeiten"));return;}
@@ -120,4 +120,4 @@ static void sedDrag(int x,int y){Ins*q=&ins[curIns];static int ox_,oy_;int b,p[4
   b=eP(x);if(dragE==1){if(b<eAnk){eA=b;eB=eAnk;}else{eA=eAnk;eB=b;}}
   else if(dragE==2){int e=q->ls+q->ll;b=clampi(b,0,e-4);Disable();q->ls=b;q->ll=e-b;Enable();}else{b=clampi(b,q->ls+4,q->len);q->ll=b-q->ls;}
   eWave();}
-static void sedUp(void){int d=dragE;dragE=0;if(d==2||d==3){setMacro(curIns);dirty=1;hear(25,curIns);}else if(d>=5){if(wn[MAC].w)drawMac();hear(25,curIns);}}
+static void sedUp(void){int d=dragE;dragE=0;if(d==2||d==3){setMacro(curIns);dirty=1;hearL(25,curIns);}else if(d>=5){if(wn[MAC].w)drawMac();hearL(25,curIns);}}

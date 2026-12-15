@@ -94,7 +94,7 @@ static void pickSmp(int dbl){if(srOn){srNew=0;if(srN)smpWant=1;return;}{Ent*e=&d
 static void smpTry(void){Ent*e=&dr[0].e[dr[0].x[lSmp.sel]];char t[210];const char*n;smpWant=0;if(!wn[SMP].w)return;
   if(srOn){const char*d;if(!srN)return;d=(char*)srBuf+srDir[srD[lSmp.sel]];n=(char*)srBuf+srR[lSmp.sel];if(slen(srRoot)+slen(d)>205)return;if(d[0]=='.'&&!d[1])mcpy(t,srRoot,slen(srRoot)+1);else join(t,srRoot,d);}
   else{if(!dr[0].n||e->dir)return;n=e->n;mcpy(t,dr[0].path,slen(dr[0].path)+1);}
-  if(loadSample(t,n,curIns)){ttDone();hearS(curIns);status("");drawTrans();smpInfo();if(wn[LST].w)drawLst();if(wn[SND].w)drawSnd();if(wn[MAC].w)drawMac();if(view==1)heads();else if(view==2&&drumSel())drumAll();}}
+  if(loadSample(t,n,curIns)){ttDone();hear(25,curIns);status("");drawTrans();smpInfo();if(wn[LST].w)drawLst();if(wn[SND].w)drawSnd();if(wn[MAC].w)drawMac();if(view==1)heads();else if(view==2&&drumSel())drumAll();}}
 static void openSong(void){Ent*e=&dr[1].e[dr[1].x[lSng.sel]];char n[32];if(!dr[1].n)return;if(e->dir){enterDir(1,e->n);rereadSng();return;}
   mcpy(n,e->n,31);if(!sure())return;shutTool(SNG);loadSong(n);afterSong();drawStatus();}
 static void pickSng(int dbl){Ent*e=&dr[1].e[dr[1].x[lSng.sel]];if(!dr[1].n)return;
@@ -459,7 +459,7 @@ static void macKey(int k){
   int i;u8*m;Ins*q=&ins[curIns];
   if(k==0x4c||k==0x4d){lsSel(&lMac,lMac.sel+(k==0x4c?-1:1));macHelp();return;}
   if(k==0x4e||k==0x4f){mkCol=(mkCol+(k==0x4e?1:7))&7;lsRow(&lMac,lMac.sel);return;}
-  if(k==0x42){hear(oct*12+13,curIns);return;} if(k==0x45){shutTool(MAC);return;}
+  if(k==0x42){hearL(oct*12+13,curIns);return;} if(k==0x45){shutTool(MAC);return;}
   for(i=0;i<16;i++)if(hexK[i]==k)break;
   if(i==16&&k!=0x44&&k!=0x46)return;
   if(!q->own){mcpy(mrel[curIns],mkGet(),MSTEPS*4);q->own=1;}
@@ -473,8 +473,7 @@ static void key(int w,int k,int q){
   int i,sh=q&3,n=0,ch;Cell*c;List*l=listOf(w);
   if(k==0x7a||k==0x7b){wheel(w,k==0x7a?-1:1,q);return;}
   {static int arm;if(k==0x67)arm=1;else if(k==0xe7){if(arm&&w==MAIN&&!wn[POP].w)cmd(C_PLAY,0,0);arm=0;return;}else arm=0;}        /* rechte Amiga allein = abspielen, sonst Kuerzel */
-  if(k&0x80){if(hrKey==(k&127))hrKey=-1;hearUp(k&127);recUp(k&127);return;}if(k==0x67||(recOn&&q&0x200))return;
-  if((w==SID||w==SMP)&&(k==0x40||(k>=0x4c&&k<=0x4f)))hrKey=k;
+  if(k&0x80){hearUp(k&127);recUp(k&127);return;}if(k==0x67||(recOn&&q&0x200))return;
   if(wn[POP].w){if(k==0x45)popShut();else if(k==0x44||k==0x43)popPick(itHot);else if(k==0x4c||k==0x4d){int o=itHot,d=k==0x4c?itN-1:1;i=o<0?(d==1?-1:0):o;do i=(i+d)%itN;while(it[i].sep);itHot=i;itDrag=0;to(POP);itDraw(o);itDraw(i);to(MAIN);}
     else if((k==0x4e||k==0x4f)&&itMenu>=0)menuOpen((itMenu+(k==0x4e?1:6))%7);return;}
   if(w==ASK&&askWhat==2){if(k==0x44||k==0x43)cmd(C_KEEP,1,0);else if(k==0x45)cmd(C_KEEP,0,0);return;}
@@ -492,10 +491,10 @@ static void key(int w,int k,int q){
     if(w==SID&&!synOk()&&(k==0x4c||k==0x4d)){l->pick(0);return;}
     if(k==0x4c||k==0x4d){int o=l->sel;lsSel(l,l->sel+(k==0x4c?-1:1)*(sh?l->rows-1:1));if(o!=l->sel)l->pick(0);return;}
     if(k==0x45){cancelWin(w);return;}
-    if(w==SMP){Ent*e=dr[0].n?&dr[0].e[dr[0].x[lSmp.sel]]:0;if(k==0x44||k==0x43){if(e&&e->dir)pickSmp(1);else okWin(SMP);return;}if(k==0x4e||k==0x4f){if(e&&e->dir&&k==0x4e)pickSmp(1);else nextDir(k==0x4e?1:-1);return;}if(k==0x41){cmd(C_PARENT,0,0);return;}if(k==0x40){if(q&0x200)return;if(bakN)hearS(curIns);else smpWant=1;return;}}
+    if(w==SMP){Ent*e=dr[0].n?&dr[0].e[dr[0].x[lSmp.sel]]:0;if(k==0x44||k==0x43){if(e&&e->dir)pickSmp(1);else okWin(SMP);return;}if(k==0x4e||k==0x4f){if(e&&e->dir&&k==0x4e)pickSmp(1);else nextDir(k==0x4e?1:-1);return;}if(k==0x41){cmd(C_PARENT,0,0);return;}if(k==0x40){if(q&0x200)return;if(bakN)hear(25,curIns);else smpWant=1;return;}}
     if(w==SNG){if(k==0x44||k==0x43||k==0x4e){if(dr[1].n&&(k!=0x4e||dr[1].e[dr[1].x[lSng.sel]].dir))openSong();return;}if(k==0x41||k==0x4f){cmd(C_PARENT,1,0);return;}}
     if(w==LST&&(k==0x44||k==0x43)){openTool(SMP);return;}
-    if(w==SID){if(k==0x44||k==0x43){okWin(SID);return;}if(k==0x4e||k==0x4f){synGroup(syG+(k==0x4e?1:-1));return;}if(k==0x40){if(!(q&0x200))hearS(curIns);return;}}
+    if(w==SID){if(k==0x44||k==0x43){okWin(SID);return;}if(k==0x4e||k==0x4f){synGroup(syG+(k==0x4e?1:-1));return;}if(k==0x40){if(!(q&0x200))hear(25,curIns);return;}}
     if((n=pianoKey(k))&&!(q&0x200))hearK(k,n,curIns,0);return;}          /* 0x200 = Tastenwiederholung: ein gehaltener Ton schlaegt nur einmal an */
   if(w==SND){int c=-1;if(k==0x46)c=E_CUT;else if(k==0x40)c=E_PLAY;if(c>=0){sedCmd(c);return;}}
   if(w==DLY&&k!=0x45){w=MAIN;to(MAIN);}                          /* beim Einstellen weiterspielen koennen */
