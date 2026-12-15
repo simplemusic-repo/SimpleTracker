@@ -37,6 +37,7 @@ typedef struct {u8 on,time,vol,rep;} Dly;                  /* Delay je Spur: Zei
         /* ins: eigenes Instrument, 0 = wie Spur */
 typedef struct {
   char name[24];
+  u8 pend;                                   /* 1 = Noten enden spaetestens mit ihrem Part; 0 bei umgesetzten MODs, dort klingen sie ueber die Patterngrenze */
   u8 bpm;                                    /* Takt des Players wie Fxx im MOD: 125 = 50 Hz */
   u8 speed; u8 mode;                         /* 0: 4 Spuren, 1: 7 Spuren TFMX, 2: 8 Spuren MOD */
   u16 rows,np;                               /* Songlaenge in Zeilen, Anzahl Parts */
@@ -124,15 +125,22 @@ static int noteIn(const Near*q,int a,int*one){int s,e;Cell*c,x;
   if(s<0||s<=a-DBACK||c->note==NOTEOFF)return -1;
   *one=1;if(song.drum[mst(q->t)])return s==a?s:-1;
   for(e=a+1;e<a+DBACK;e++)if((c=nearCell(q,e))&&c->note){if(c->note==NOTEOFF)*one=0;break;}
-  if(*one){cellRaw(s,q->t,&x);if(x.ins<NINS&&ins[x.ins].ll)*one=0;}
+  if(*one){cellRaw(s,q->t,&x);if(x.ins<NINS&&ins[x.ins].ll){int i,pe=0,cov=0;*one=0;for(i=0;i<q->n&&!pe;i++){Part*p=q->p[i];int r=s-p->st;if(r>=0&&r<p->len&&vCell(p,q->t,r)==c)pe=p->st+p->len;}
+      if(a>=pe){for(i=0;i<q->n;i++)if(q->p[i]->st<=pe&&q->p[i]->st+q->p[i]->len>pe)cov=1;if(song.pend||!cov)return -1;}}}
   return *one&&s!=a?-1:s;}
 static int echoVol(int v,int fb,int k){v=(v?v:16)*256;while(k--)v=v*fb/100;return (v+128)>>8;}
 /* was bei a klingt: k-tes Echo (0 = gesetzte Note) der Note ab *s, -1 = nichts */
 static int echoAt(const Near*q,const Dly*d,int a,int*s,int*one){int k,r;
   for(k=0;k<=d->rep;k++){r=a-k*d->time;if(r<0)break;if((r=noteIn(q,r,one))<0)continue;*s=r;if(k){Cell*c=nearCell(q,r);if(echoVol(c->vol,d->vol,k)<1)continue;}return k;}
   return -1;}
+/* Endet bei abs der Part, dessen letzte Note noch klingt? Nur bei Samples mit Schleife, die anderen hoeren von selbst auf */
+static int endAt(int abs,int t){int a=abs?abs:song.rows,i,m=mst(t),r,bs=-1,be=0,hit=0;Cell x;
+  for(i=pfrom[m];i<(int)pfrom[m+1];i++){const Part*p=&song.part[pidx[i]];if(p->st+p->len==a)hit=1;if(!song.pend&&p->st<=abs&&p->st+p->len>abs)return 0;}
+  if(!hit)return 0;
+  for(i=pfrom[m];i<(int)pfrom[m+1];i++){Part*p=&song.part[pidx[i]];if(p->st>=a)continue;r=p->st+p->len;r=(r<a?r:a)-1-p->st;for(;r>=0&&p->st+r>=bs;r--){const Cell*c=vCell(p,t,r);if(c&&c->note){bs=p->st+r;be=c->note==NOTEOFF?-1:p->st+p->len;break;}}}
+  if(bs<0||be!=a)return 0;cellRaw(bs,t,&x);return x.note&&x.note!=NOTEOFF&&x.ins<NINS&&ins[x.ins].ll!=0;}
 static void cellAt(int abs,int t,Cell*o){const Dly*d=&song.dly[mst(t)];Near q;int k,s,one,k1,s1,one1;Cell x;
-  cellRaw(abs,t,o);if(!d->on||(o->note&&o->note!=NOTEOFF))return;
+  cellRaw(abs,t,o);if(!o->note&&endAt(abs,t))o->note=NOTEOFF;if(!d->on||(o->note&&o->note!=NOTEOFF))return;
   nearBy(&q,t,abs-1-d->rep*d->time-DBACK,abs+DBACK);if(!q.n)return;
   k=echoAt(&q,d,abs,&s,&one);if(!k)return;
   if(k>0&&abs-k*d->time==s){cellRaw(s,t,&x);o->note=x.note;o->ins=x.ins;o->vol=echoVol(x.vol,d->vol,k);if(o->vol>16)o->vol=16;if(x.fx==14&&!o->fx){o->fx=14;o->par=x.par;}return;}
@@ -379,7 +387,7 @@ static void seqTick(void){
   if(plTick==0){seqRow(0);rowFlag=1;}
   if(plTick==2||(plTick==0&&song.speed<3))seqRow(1);
   if(++plTick>=song.speed){
-    plTick=0; ++plAbs;if(lpOn&&playing==1&&!sim&&(int)plAbs==(lpB<song.rows?lpB:song.rows))plAbs=lpA;else if(plAbs>=plHi)plAbs=plLo;      /* Loop greift erst an seinem Ende */
+    plTick=0; ++plAbs;if(lpOn&&playing==1&&!sim&&(int)plAbs==(lpB<song.rows?lpB:song.rows)){int v;plAbs=lpA;for(v=0;v<NT;v++)if(vo[v].ln>1)vo[v].keyUp=1;}else if(plAbs>=plHi)plAbs=plLo;      /* Loop greift erst an seinem Ende */
   }
 }
 static void playerTick(void){
@@ -456,7 +464,7 @@ static void eChunk(Out*w,int li){
   if(i<=li){e32(w,0x41445352);for(i=1;i<=li;i++)eb(w,&ins[i].env,5);}
   for(i=0;i<TRACKS&&!song.drum[i]&&!song.dly[i].on;)i++;                  /* Drumspuren und Delay */
   if(i<TRACKS){e32(w,0x4452554d);eb(w,song.drum,TRACKS);eb(w,song.kit,KIT*2);eb(w,song.dly,TRACKS*4);for(i=0;i<song.np;i++)eb(w,&song.part[i].tp2,1);}
-  if(song.bpm!=125){h[0]=song.bpm;h[1]=0;e32(w,0x54414b54);eb(w,h,2);}
+  if(song.bpm!=125||song.pend){h[0]=song.bpm;h[1]=song.pend;e32(w,0x54414b54);eb(w,h,2);}
   for(i=1,r=0;i<=li;i++)if(sid[i].on&&ins[i].len)r++;
   if(r){e32(w,0x53494453);h[0]=r;h[1]=sizeof(Sid);eb(w,h,2);for(i=1;i<=li;i++)if(sid[i].on&&ins[i].len){h[0]=i;eb(w,h,1);eb(w,&sid[i],sizeof(Sid));}}
   for(i=1,r=0;i<=li;i++)if(vB[i]&&ins[i].len)r++;                  /* gefilterte Varianten */
@@ -546,10 +554,12 @@ static int readChunk(const u8*f,u32 n){
     for(i=0;i<KIT;i++,q+=2){song.kit[i].ins=f[q]<NINS?f[q]:0;song.kit[i].note=f[q+1]&&f[q+1]<=NOTEMAX?f[q+1]:25;}
     for(i=0;i<TRACKS;i++,q+=4){Dly*d=&song.dly[i];mcpy(d,f+q,4);d->on&=1;if(d->time<1||d->time>32)d->time=4;if(d->vol<10||d->vol>90)d->vol=50;if(d->rep<1||d->rep>8)d->rep=3;}
     for(i=0;i<np;i++){Part*p=&song.part[i];p->tp2=f[q+i]<=mx&&f[q+i]!=p->tp&&song.drum[p->trk]?f[q+i]:NONE;for(r=0;r<i;r++)if(song.part[r].tp==p->tp){p->tp2=song.part[r].tp2;break;}}q+=np;}
-  if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x54414b54){if(f[q+4]>=32)song.bpm=f[q+4];q+=6;}
+  if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x54414b54){if(f[q+4]>=32)song.bpm=f[q+4];song.pend=f[q+5]&1;q+=6;}
   if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x53494453&&f[q+5]==sizeof(Sid)&&e-q>=6+(u32)f[q+4]*(sizeof(Sid)+1)){i=f[q+4];q+=6;while(i--){r=f[q];if(r&&r<=li){mcpy(&sid[r],f+q+1,sizeof(Sid));sidFix(&sid[r]);if(!ins[r].len)sid[r].on=0;}q+=1+sizeof(Sid);}}
   if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x46494c54&&f[q+5]==3&&e-q>=6+(u32)f[q+4]*3){i=f[q+4];q+=6;while(i--){int b=f[q+1],t=f[q+2];r=f[q];if(r&&r<=li&&b&&b<=li&&b!=r&&t&&t<6&&ins[r].len){vB[r]=b;vT[r]=t;}q+=3;}for(i=1;i<=li;i++)if(vB[i]&&vB[vB[i]])vB[i]=0;}
   if(ver<3)for(i=song.np-1;i>=0;i--)if(tpEmpty(song.part[i].tp))delPart(i);
+  /* Songs vor 0.17: wer Noten mit Laenge gezeichnet hat (es gibt Noten-Enden), bekommt auch das Ende am Part */
+  if(!song.pend)for(i=0;i<=mx&&!song.pend;i++)for(r=0;r<PROWS;r++)if(cells[i][r].note==NOTEOFF){song.pend=1;break;}
   reindex();return 1;
 }
 /* 1 = ok (bearbeitbar), 0 = kein TFMX, -1 = fremdes TFMX (dann convert). Samples laedt der Aufrufer:

@@ -2,7 +2,7 @@
 #define AMIGA 1
 #include "core.c"
 #include "amiga.h"
-#define VERSION "0.16"
+#define VERSION "0.17"
 #define CUSTOM ((volatile u16*)0xdff000)
 #define CHIP 0x10002
 #define ANY  0x10000
@@ -94,7 +94,7 @@ itMenu=-1;
     if(newMode){int k=newMode;newMode=0;switchMode(k);if(quit)break;continue;}
     if(srWant)srRun();if(smpWant){smpTry();to(MAIN);}
     if(s&vblSig){frames++;if(frames%25==0){drawMem(0);to(MAIN);}
-      if(wn[POP].w)popHover();popWatch();tipTick();to(MAIN);
+      if(wn[POP].w)popHover();popWatch();hearTick();tipTick();to(MAIN);
       if(frames%25==12&&!lmb&&!bakN&&!smpWant&&!syWant&&syK<0)varSync();
       if(cfgD&&frames-cfgD>150){cfgD=0;cfgIo(1);}
       mx=(s16)g16((u8*)wn[MAIN].w+14);my=(s16)g16((u8*)wn[MAIN].w+12);

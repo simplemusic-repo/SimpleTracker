@@ -76,7 +76,8 @@ Es gibt zwei Arbeitsweisen. Der Mauszeiger zeigt, welche an ist, die Taste **A**
 
 **Stift:** Klicken setzt eine Note, die genau ein Rasterfeld füllt und an dessen Ende aufhört. `Raster` in der Infozeile stellt die Notenlänge ein
 (voreingestellt 1/4). Am rechten Ende ziehen macht die Note länger oder kürzer. Länger als das Sample klingt sie nur, wenn es eine
-Schleife hat. Auf einer Spur klingt immer nur eine Note, deshalb endet sie spätestens an der nächsten.
+Schleife hat. Auf einer Spur klingt immer nur eine Note, deshalb endet sie spätestens an der nächsten. Klänge mit Schleife enden außerdem
+mit ihrem Part. Auf der Tastatur klingen sie, solange die Taste gedrückt ist. Beim Durchklicken hören sie nach etwa einer Sekunde von selbst auf.
 Anfassen und ziehen verschiebt in Rasterschritten, Rechtsklick löscht. Mit Shift ziehen wählt Noten mit einem Rahmen aus.
 
 **Maus:** Setzt keine neuen Noten. Ein Rahmen um die Noten wählt sie aus, Shift + Klick nimmt einzelne dazu oder heraus.

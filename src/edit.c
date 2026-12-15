@@ -139,7 +139,13 @@ static void setMacro(int i){static u8 m[MSTEPS*4];insCh[i]=1;mset(m,0,sizeof m);
 static void stopPlay(void){Disable();playing=0;playerReset();Enable();drawTrans();}
 static void startPlay(int m,int r){int a=pos*ROWS+r;if(a>=song.rows)a=0;Disable();playing=0;playerReset();plLo=0;plHi=song.rows;if(m==2){plLo=pos*ROWS;plHi=mn64(plLo+ROWS,song.rows);}plAbs=a;plTick=0;playing=m;Enable();drawTrans();}
 static void audition(const Cell*c){u8 b[16];int n=rowCmds(c,trk,b,0),k;Disable();for(k=0;k<n;k++)patCmd(b+k*4);Enable();}
-static void hear(int n,int i){Cell a;mset(&a,0,sizeof a);a.note=n;a.ins=i;audition(&a);}
+/* Vorhoeren: Klaenge mit Schleife wuerden endlos klingen, deshalb nach gut einer Sekunde loslassen, auf der Tastatur beim Loslassen der Taste */
+static int hrK=-1,hrT,hrI,hrN,hrC;
+static void hearOff(void){u8 b[4];int k=voOf(hrC);hrT=0;hrK=-1;if(k<0)return;b[0]=0xf5;b[1]=b[3]=0;b[2]=hrC;Disable();if(vo[k].note==((hrN-1)&63)&&vo[k].mac==macros[hrI&127])patCmd(b);Enable();}
+static void hear(int n,int i){Cell a;mset(&a,0,sizeof a);a.note=n;a.ins=i;audition(&a);hrK=-1;hrI=i;hrN=n;hrC=chOf(trk);hrT=i<NINS&&(ins[i].ll||ins[i].own)?60+(ins[i].env?ins[i].atk:0):0;}
+static void hearK(int k,int n,int i){hear(n,i);if(hrT||(i<NINS&&ins[i].env&&ins[i].rls)){hrK=k;hrT=3000;}}
+static void hearUp(int k){if(k==hrK)hearOff();}
+static void hearTick(void){if(hrT&&!--hrT)hearOff();}
 static void insQuiet(int i){Ins*q=&ins[i];int v;Disable();for(v=0;v<NT;v++)if(vo[v].mac==macros[i]||q->own){vo[v].state=0;vo[v].dmaW=-1;vo[v].vol=0;vo[v].eFlag=0;vo[v].abC=0;hwOff(1<<v);hwStart(v,emptySample);hwLen(v,1);}offLater=0;Enable();}
 static void freeSample(int i){Ins*q=&ins[i];s8*d=q->data;u32 n=q->len;insQuiet(i);sid[i].on=0;q->data=0;q->len=q->ls=q->ll=0;if(q->pool)q->own=q->pool=0;setMacro(i);if(d)FreeMem(d,n);}
 static void freePool(void){if(pool)FreeMem(pool,poolLen);pool=0;poolLen=0;}
@@ -148,7 +154,7 @@ static void fresh(void){Disable();mixMode();Enable();mute=uMute=uSolo=0;nUndo=0;
 static void smpKeep(int ok);
 static void edFree(void);
 static void newSong(void){int i;smpKeep(1);edFree();stopPlay();for(i=0;i<NINS;i++)if(ins[i].data){FreeMem(ins[i].data,ins[i].len);ins[i].data=0;}
-  freePool();insClear();Disable();songClear();song.bpm=120;Enable();fresh();for(i=0;i<NINS;i++)setMacro(i);hasFile=0;}
+  freePool();insClear();Disable();songClear();song.bpm=120;song.pend=1;Enable();fresh();for(i=0;i<NINS;i++)setMacro(i);hasFile=0;}
 static void useRate(void){int i;Disable();mper=mixP[cfg[3]];for(i=0;i<5;i++)if(mv[i].per)mv[i].inc=((u32)mper<<16)/(u32)mv[i].per;if(MIX)CUSTOM[0xd6/2]=mper;Enable();}
 
 /* ---------- Parts ---------- */

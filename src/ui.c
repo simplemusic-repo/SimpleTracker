@@ -473,7 +473,7 @@ static void key(int w,int k,int q){
   int i,sh=q&3,n=0,ch;Cell*c;List*l=listOf(w);
   if(k==0x7a||k==0x7b){wheel(w,k==0x7a?-1:1,q);return;}
   {static int arm;if(k==0x67)arm=1;else if(k==0xe7){if(arm&&w==MAIN&&!wn[POP].w)cmd(C_PLAY,0,0);arm=0;return;}else arm=0;}        /* rechte Amiga allein = abspielen, sonst Kuerzel */
-  if(k&0x80){recUp(k&127);return;}if(k==0x67||(recOn&&q&0x200))return;
+  if(k&0x80){hearUp(k&127);recUp(k&127);return;}if(k==0x67||(recOn&&q&0x200))return;
   if(wn[POP].w){if(k==0x45)popShut();else if(k==0x44||k==0x43)popPick(itHot);else if(k==0x4c||k==0x4d){int o=itHot,d=k==0x4c?itN-1:1;i=o<0?(d==1?-1:0):o;do i=(i+d)%itN;while(it[i].sep);itHot=i;itDrag=0;to(POP);itDraw(o);itDraw(i);to(MAIN);}
     else if((k==0x4e||k==0x4f)&&itMenu>=0)menuOpen((itMenu+(k==0x4e?1:6))%7);return;}
   if(w==ASK&&askWhat==2){if(k==0x44||k==0x43)cmd(C_KEEP,1,0);else if(k==0x45)cmd(C_KEEP,0,0);return;}
@@ -495,10 +495,10 @@ static void key(int w,int k,int q){
     if(w==SNG){if(k==0x44||k==0x43||k==0x4e){if(dr[1].n&&(k!=0x4e||dr[1].e[dr[1].x[lSng.sel]].dir))openSong();return;}if(k==0x41||k==0x4f){cmd(C_PARENT,1,0);return;}}
     if(w==LST&&(k==0x44||k==0x43)){openTool(SMP);return;}
     if(w==SID){if(k==0x44||k==0x43){okWin(SID);return;}if(k==0x4e||k==0x4f){synGroup(syG+(k==0x4e?1:-1));return;}if(k==0x40){hear(25,curIns);return;}}
-    if((n=pianoKey(k)))hear(n,curIns);return;}
+    if((n=pianoKey(k))&&!(q&0x200))hearK(k,n,curIns);return;}          /* 0x200 = Tastenwiederholung: ein gehaltener Ton schlaegt nur einmal an */
   if(w==SND){int c=-1;if(k==0x46)c=E_CUT;else if(k==0x40)c=E_PLAY;if(c>=0){sedCmd(c);return;}}
   if(w==DLY&&k!=0x45){w=MAIN;to(MAIN);}                          /* beim Einstellen weiterspielen koennen */
-  if(w!=MAIN){if(k==0x45)shutTool(w);else if((n=pianoKey(k)))hear(n,curIns);return;}
+  if(w!=MAIN){if(k==0x45)shutTool(w);else if((n=pianoKey(k))&&!(q&0x200))hearK(k,n,curIns);return;}
   if(k==0x40){if(sh){cmd(C_REC,0,0);return;}if(playing)cmd(C_STOP,0,0);else{playerQuiet();cmd(C_PLAY,0,0);}return;}        /* wie Cubase: Leertaste = Start/Stopp, Stern = Aufnahme */
   if(k==0x5c){cmd(C_LOOP,0,0);return;}
   if(k==0x5d||keyChar(k,q)=='*'){cmd(C_RECORD,0,0);return;}
@@ -533,13 +533,13 @@ static void key(int w,int k,int q){
   }
   if(view==2)fld=0;
   if(view==2&&drumSel()){Part*p=&song.part[sel];int v,r;
-    if((n=pianoKey(k))){n-=oct*12+1;if(n>=0&&n<KIT&&song.kit[n].ins){selPad=n;hear(song.kit[n].note,song.kit[n].ins);if(recOn&&playing)recDown(k,n);else if(edit){pushCol(p->tp);if(dV(p->trk)==2)ensure2(sel);Disable();drumPut(sel,rr,n,1);Enable();dirty=1;advance();}drumAll();drawVals();}return;}
+    if((n=pianoKey(k))){if(q&0x200)return;n-=oct*12+1;if(n>=0&&n<KIT&&song.kit[n].ins){selPad=n;hearK(k,song.kit[n].note,song.kit[n].ins);if(recOn&&playing)recDown(k,n);else if(edit){pushCol(p->tp);if(dV(p->trk)==2)ensure2(sel);Disable();drumPut(sel,rr,n,1);Enable();dirty=1;advance();}drumAll();drawVals();}return;}
     if(!edit||(k!=0x46&&k!=0x41&&k!=0x44))return;pushCol(p->tp);Disable();
     if(k==0x46){if(sh)for(v=0;v<2;v++){Cell*q=dCell(p,v,rr);if(q)mset(q,0,sizeof*q);}else drumPut(sel,rr,selPad,0);}
     else if(k==0x44||rr)for(v=0;v<2;v++){Cell*q=dCell(p,v,0);if(!q)continue;if(k==0x41){for(r=rr-1;r<p->len-1;r++)q[r]=q[r+1];mset(&q[p->len-1],0,sizeof*q);}else{for(r=p->len-1;r>rr;r--)q[r]=q[r-1];mset(&q[rr],0,sizeof*q);}}
     Enable();dirty=1;if(k==0x46)advance();else if(k==0x41&&rr)rr--;drumAll();drawVals();drawPos();return;}
   if((!view&&fld==0)||view){
-    if((n=pianoKey(k))){hear(n,insNow());if(recOn&&playing){recDown(k,n);return;}
+    if((n=pianoKey(k))){if(q&0x200)return;hearK(k,n,insNow());if(recOn&&playing){recDown(k,n);return;}
       if(edit&&view!=1){if(view==2){if(sel<0)return;pushCol(song.part[sel].tp);c=pCell(rr);edTrn=pTrn();}else if(!(c=editCell(pos*ROWS+row,trk)))return;i=insNow();if(!c->note)c->vol=nV();setNote1(c,n,edTrn);c->ins=i;if(view==2&&rr+raster<pLen()&&noteEnd(rr)>rr+raster)pCell(rr+raster)->note=NOTEOFF;dirty=1;advance();}return;}
   }
   if(view==1||!edit)return;
