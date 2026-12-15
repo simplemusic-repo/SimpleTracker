@@ -123,7 +123,7 @@ ein Klick darauf schaltet ihn an und aus, Rechtsklick löscht ihn. Die Wiedergab
 - `Zufall` würfelt einen Klang aus der gewählten Gruppe, `Als neues Instrument` legt eine Kopie an.
 - Ein neuer Klang kommt in ein freies Instrument. Er ist ein normales Sample und läuft in jedem MOD-Player. Die Reglerstellungen stehen
   zusätzlich in der Datei, solange sie nicht mit einem anderen Programm gespeichert wird. Schneiden im Sample-Editor trennt sie vom Klang.
-- Auf einem A1200 ohne Turbokarte dauert das Rechnen eines Klangs ein bis zwei Sekunden.
+- Auf einem A1200 ohne Turbokarte dauert das Rechnen eines Klangs ein bis zweieinhalb Sekunden.
 
 ## Speicheranzeige
 

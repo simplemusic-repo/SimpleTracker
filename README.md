@@ -1,54 +1,69 @@
 # Simple Tracker
 
 **Ein Tracker für den Amiga, der sich wie ein Sequencer bedienen lässt.**
-Freie Parts auf einer Zeitleiste, eine Klavierrolle mit Werte-Leiste, ein Sample-Editor mit ADSR und trotzdem scrollende Patterns.
-Läuft auf Grafikkarten (Picasso96) in jeder Auflösung ab 640x480 und auf dem Amiga-Chipsatz.
+Freie Parts auf einer Zeitleiste, Klavierrolle, Drum-Editor und ein C64-Synthesizer, dazu klassische scrollende Patterns.
+Läuft auf Grafikkarten mit Picasso96 und auf dem Amiga-Chipsatz. Songs lassen sich als **MOD** und **TFMX** speichern.
 
-![Spuransicht mit sieben Spuren und benannten Parts](docs/spuren.png)
+![Spuransicht mit sieben Spuren, Loop-Leiste und laufender Wiedergabe](docs/spuren.png)
 
-## Auf einen Blick
+[Anleitung](ANLEITUNG.md) · [Programm](bin) · [Versionen](docs/Release/README.md)
 
-| | |
+## Alle Funktionen
+
+| Bereich | Das geht |
 |---|---|
-| **Spuren** | Parts frei verschieben, kopieren, kürzen, teilen, überlappen lassen und benennen |
-| **Noten** | Klavierrolle mit der Maus, darunter Lautstärke, Tonhöhe, Vibrato und mehr |
-| **SID** | C64-Synthesizer mit 256 Klängen, Ergebnis ist ein normales Sample |
-| **Drums** | Eigener Drum-Editor mit 16 Samples, ein oder zwei Schläge gleichzeitig |
-| **Tempo** | 32 bis 255 BPM, Raster in Notenwerten von 1/16 bis 4 Takte |
-| **Delay** | Pro Spur zuschaltbar, landet als echte Noten im Song |
-| **Pattern** | Scrollende Patterns und Noteneingabe wie im ProTracker |
-| **Samples** | Durchhören mit den Pfeiltasten, schneiden, blenden, Schleifen setzen, ADSR-Hüllkurve |
-| **Formate** | TFMX (4 und 7 Stimmen), MOD (4 und 8 Spuren), beides laden und speichern |
-| **System** | Kickstart 2.0 und 68020 oder neuer, Grafikkarte empfohlen |
+| **Spuren** | 4, 7 oder 8 Spuren. Parts verschieben, kopieren, kürzen, verlängern, überlappen lassen und benennen |
+| **Werkzeuge** | Schere und Kleber für Parts und Noten, zwölf Schritte zurück |
+| **Noten** | Klavierrolle mit der Maus, darunter neun Werte zum Malen, etwa Lautstärke und Vibrato |
+| **Drums** | Drum-Editor mit 16 Samples, ein oder zwei Schläge gleichzeitig |
+| **SID** | C64-Synthesizer mit 256 Klängen und Drehreglern |
+| **Delay** | Echo pro Spur, wird als echte Noten gespeichert |
+| **Samples** | Durchhören mit den Pfeiltasten, schneiden, blenden, Schleifen, ADSR-Hüllkurve |
+| **Pattern** | Scrollende Patterns mit Tastatureingabe wie im ProTracker |
+| **Aufnahme** | Live mitspielen, die Notenlänge wird mit aufgenommen |
+| **Tempo** | 32 bis 255 BPM, Raster von 1/16 bis 4 Takte |
+| **Loop** | Eigene Leiste, lässt sich bei laufender Wiedergabe setzen |
+| **Zoom** | Shift + Mausrad in Spuren und Noten |
+| **Formate** | MOD mit 4 und 8 Spuren, TFMX mit 4 und 7 Stimmen, beides laden und speichern |
+| **Oberfläche** | Sieben Farbschemen, frei wählbare Auflösung, Anzeige für Chip- und Fast-RAM |
 
 ## Spuransicht
 
-Parts liegen frei auf der Zeitleiste, auch krumm und übereinander. Die Aufteilung in Patterns erledigt der Tracker unsichtbar.
+Parts liegen frei auf der Zeitleiste, auch übereinander. Die Aufteilung in Patterns erledigt der Tracker unsichtbar.
 
-- **Ziehen** verschiebt einen Part, mit **Shift** wird kopiert. An den Rändern ziehen kürzt oder verlängert, bis 256 Zeilen.
-- **Schere** und **Kleber** in der Iconleiste schneiden und verbinden Parts und Noten.
-- **Rechtsklick** gibt einem Part einen Namen, zum Beispiel Break oder FX.
-- Links bekommt jede Spur ihr Instrument, dazu **M** (stumm) und **S** (solo).
-- Breite und Höhe der Spuren lassen sich mit der Maus ziehen.
+- **Ziehen** verschiebt einen Part, mit **Shift** wird kopiert. An den Rändern wird er kürzer oder länger, bis 256 Zeilen.
+- **Schere** und **Kleber** in der Iconleiste schneiden und verbinden.
+- Links hat jede Spur ihr Instrument, dazu **M** (stumm), **S** (solo) und **D** (Delay).
+- In der **Loop-Leiste** darüber zieht man den Bereich auf, der wiederholt wird.
 
 ## Noten-Editor
 
-Ein Doppelklick auf einen Part öffnet die Klavierrolle. Klicken setzt eine Note, die genau ein Rasterfeld füllt, ziehen verschiebt sie, am rechten Ende ziehen
-ändert die Länge, Rechtsklick löscht. Die Leiste darunter zeigt einen von neun Werten zum Malen mit der Maus.
+Ein Doppelklick auf einen Part öffnet die Klavierrolle. Klicken setzt eine Note, die genau ein Rasterfeld füllt, ziehen verschiebt sie,
+am rechten Ende ziehen ändert die Länge, Rechtsklick löscht. Die Leiste darunter zeigt einen von neun Werten zum Malen mit der Maus.
 
 ![Noten-Editor mit Klavierrolle und Lautstärke](docs/noten.png)
 
 ## Drumspur
 
-Jede Spur lässt sich in eine Drumspur verwandeln. Links stehen die Samples, ein Klick setzt den Schlag, Ziehen malt weiter.
-Wahlweise nutzt sie eine Spur oder zwei, dann klingen Bassdrum und HiHat gleichzeitig. Das Verteilen erledigt der Tracker.
+Jede Spur lässt sich in eine Drumspur verwandeln. Links stehen die Samples, ein Klick setzt den Schlag, ziehen malt weiter.
+Sie nutzt wahlweise eine Spur oder zwei. Mit zwei Spuren klingen Bassdrum und HiHat gleichzeitig, das Verteilen erledigt der Tracker.
 
 ![Drum-Editor mit Bassdrum, Snare und HiHat](docs/drums.png)
 
+## SID-Synthesizer
+
+Ein eigenes Fenster im Stil eines Plugins macht C64-Klänge in sechs Gruppen: Bass, Lead, Pad, Arp, Pluck und Drums.
+Die Pfeiltasten schalten durch 256 Klänge, die Drehregler verändern Pulsbreite, Filter, Hüllkurve und mehr.
+Heraus kommt ein normales Sample, das in jedem MOD-Player läuft.
+
+![SID-Synthesizer mit Presetliste und Drehreglern](docs/sid.png)
+
 ## Delay
 
-Mit dem Knopf **D** bekommt eine Spur ein Echo mit einstellbarer Zeit, Lautstärke und Anzahl. Es wird beim Speichern als echte Noten
-geschrieben und klingt damit auch als MOD in jedem Player.
+Mit dem Knopf **D** bekommt eine Spur ein Echo mit einstellbarer Zeit, Lautstärke und Anzahl. Beim Speichern wird es in echte,
+leisere Noten umgesetzt und klingt damit auch als MOD in jedem Player.
+
+![Delay-Einstellungen einer Spur, darüber eine Drumspur mit zwei Stimmen](docs/delay.png)
 
 ## Samples durchhören und bearbeiten
 
@@ -58,16 +73,9 @@ auch im laufenden Song. `Abbrechen` holt das alte Sample zurück.
 ![Sample-Fenster mit markiertem Sample und Wellenform](docs/samples.png)
 
 Der Sample-Editor schneidet, kopiert und blendet Bereiche, setzt Schleifen und legt Ausschnitte als neues Instrument ab.
-Die ADSR-Hüllkurve wird direkt an den Punkten gezogen und als TFMX-Makro gespeichert.
+Die ADSR-Hüllkurve wird direkt an den Punkten gezogen.
 
-![Sample-Editor mit Auswahl und ADSR-Kurve](docs/sample-editor.png)
-
-## SID-Synthesizer
-
-Ein eigenes Fenster im Stil eines Plugins macht C64-Klänge: Bässe, Leads, Flächen, Arpeggios, Plucks und Drums. Die Pfeiltasten schalten
-durch 256 Klänge, die Drehregler verändern sie. Heraus kommt ein normales Sample, das in jedem MOD läuft.
-
-![SID-Synthesizer mit Presetliste und Drehreglern](docs/sid.png)
+![Sample-Editor mit Wellenform und ADSR-Kurve](docs/sample-editor.png)
 
 ## Patterns und Makros
 
@@ -77,27 +85,46 @@ Wer lieber tippt, nimmt die Pattern-Ansicht. Jedes Instrument lässt sich außer
 
 ## Menüs, Farben, Auflösung
 
-Alle Funktionen stehen im Menü, die Dateifunktionen und Fenster zusätzlich in der Iconleiste.
+Fast alle Funktionen stehen im Menü, die wichtigsten zusätzlich in der Iconleiste.
 
-![Geöffnetes Menü Part](docs/menue.png)
+![Geöffnetes Menü Ansicht](docs/menue.png)
 
 In den Einstellungen gibt es sieben Farbschemen, die Mischrate und die Auflösung. Sie wechselt sofort, auch während der Song läuft.
 
-![Farbschema Graphit mit den Einstellungen](docs/setup.png)
+![Einstellungen mit Farbschemen, Mischrate und Auflösung](docs/setup.png)
+
+## Wichtige Tasten
+
+| Taste | Funktion |
+|---|---|
+| Leertaste | Start und Stopp |
+| `*` | Aufnahme |
+| `/` (Ziffernblock) | Loop an und aus |
+| F3, F4, F5 | Pattern, Spuren, Noten |
+| Shift + Mausrad | Zoom |
+| Amiga oder Strg + L, E, K | Samples, Sample-Editor, SID-Synthesizer |
+| Amiga oder Strg + Z | Zurücknehmen |
+
+Alle Tasten, Effekte und Grenzen stehen in der **[Anleitung](ANLEITUNG.md)**.
+
+## Voraussetzungen
+
+- Kickstart 2.0 und ein 68020 oder neuer
+- Grafikkarte mit Picasso96 empfohlen, ab 640x480 mit 256 Farben. Ohne Karte läuft der Tracker in 640x512 auf dem Chipsatz.
+- Samples liegen im Chip-RAM. Mit Grafikkarte sollten zu 2 MB Chip-RAM einige MB Fast-RAM vorhanden sein.
 
 ## Loslegen
 
 1. Den Ordner [`bin`](bin) auf den Amiga kopieren und `SimpleTracker` per Icon starten.
-2. In der Iconleiste das Sample-Fenster öffnen und ein Sample wählen. Ein Ordner `ST-XX` neben dem Programm oder auf `SYS:` öffnet sich von selbst.
-3. In der Spuransicht ins Leere doppelklicken und Noten setzen.
-4. Unten auf Abspielen klicken. Songs landen im Ordner `Songs` neben dem Programm.
-
-Tasten, Effekte, Makros und Grenzen stehen in der **[Anleitung](ANLEITUNG.md)**.
+2. Das Sample-Fenster öffnen und ein Sample wählen, oder im SID-Synthesizer einen Klang aussuchen.
+   Ein Ordner `ST-XX` neben dem Programm oder auf `SYS:` öffnet sich von selbst.
+3. In der Spuransicht ins Leere doppelklicken. Dann den neuen Part doppelklicken und Noten setzen.
+4. Mit der Leertaste abspielen. Songs landen im Ordner `Songs` neben dem Programm.
 
 ## Stand
 
 Version 0.12. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz, mit Picasso96 (uaegfx) und unter AROS.
-Auf echter Hardware noch nicht getestet. Mit Grafikkarte sollten zu den 2 MB Chip-RAM einige MB Fast-RAM vorhanden sein.
+Auf echter Hardware noch nicht getestet. Was sich geändert hat, steht unter [Versionen](docs/Release/README.md).
 
 ## Selbst bauen
 
