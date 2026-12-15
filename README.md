@@ -32,10 +32,27 @@ Rechte Maustaste auf `-` und `+` ändert in Zehnerschritten. Klick auf einen Spu
 Block anklicken = auswählen, ziehen = verschieben, mit Shift = kopieren, Doppelklick = Pattern öffnen.
 Unten die Lautstärke jeder Note mit der Maus ziehen.
 
+## 7 Stimmen
+
+Der Knopf `7 STIMMEN` schaltet von 4 auf 7 Spuren. Spur 4 bis 7 werden per Software auf einen
+Paula-Kanal gemischt (17,5 kHz ab 68020, 8 kHz auf dem 68000), wie beim 7-Stimmen-Modus von TFMX.
+
+## Makro-Editor
+
+Seite `MAKRO`: Zeile anklicken und Befehl oder Parameter hexadezimal ändern. Return fügt eine Zeile ein,
+Entf löscht sie, Tab spielt eine Probenote, Esc beendet. Ohne eigenes Makro erzeugt die Seite `KLANG` das Makro
+automatisch. Ein Klick auf `EIGEN > AUTOMATIK` kehrt dahin zurück. Sample-Adressen zählen ab Anfang des Samples.
+
+## Fremde TFMX-Songs
+
+`SONG LADEN` setzt fremde Songs (`mdat.*` mit passender `smpl.*`) in Patterns um, immer den ersten Subsong.
+Die Makros bleiben erhalten. Das Original wird nicht verändert, solange man nicht unter demselben Namen speichert.
+
 ## Grenzen
 
-- 4 Spuren, 31 Instrumente, 128 Positionen, höchstens 127 verschiedene Spur-Patterns pro Song
-- Fremde TFMX-Songs lassen sich nicht öffnen. Das Raster für die Bearbeitung steckt als Anhang in der mdat-Datei.
+- 127 Instrumente, 128 Positionen, höchstens 127 verschiedene Spur-Patterns pro Song beim Speichern
+- Zufalls- und SID-Makrobefehle werden gespeichert, aber nicht abgespielt
+- Beim Import: ein Effekt pro Zeile, Songs mit BPM-Tempo werden auf 50 Hz gerundet, sehr lange Songs gekürzt
 
 ## Bauen
 

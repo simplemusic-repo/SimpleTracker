@@ -20,6 +20,7 @@ F_D0(Wait,-318) F_D0(AllocSignal,-330) F_D0(FreeSignal,-336)
 NI static void Signal(P t,u32 m){LIB(SysBase);R(P,a1,"a1",t);R(u32,d0,"d0",m);asm volatile(J(-324):"+r"(d0),"+r"(a1):"r"(_a6):"a0","d1",C);}
 NI static void AddIntServer(u32 n,P i){LIB(SysBase);R(P,a1,"a1",i);R(u32,d0,"d0",n);asm volatile(J(-168):"+r"(d0),"+r"(a1):"r"(_a6):"a0","d1",C);}
 NI static void RemIntServer(u32 n,P i){LIB(SysBase);R(P,a1,"a1",i);R(u32,d0,"d0",n);asm volatile(J(-174):"+r"(d0),"+r"(a1):"r"(_a6):"a0","d1",C);}
+NI static P SetIntVector(u32 n,P i){LIB(SysBase);R(P,a1,"a1",i);R(u32,d0,"d0",n);asm volatile(J(-162):"+r"(d0),"+r"(a1):"r"(_a6):"a0","d1",C);return (P)d0;}
 NI static void Disable(void){LIB(SysBase);asm volatile(J(-120)::"r"(_a6):"d0","d1","a0","a1",C);}
 NI static void Enable(void){LIB(SysBase);asm volatile(J(-126)::"r"(_a6):"d0","d1","a0","a1",C);}
 NI static u32 OpenDevice(const char*s,u32 u,P io,u32 f){LIB(SysBase);R(const char*,a0,"a0",s);R(u32,d0,"d0",u);R(P,a1,"a1",io);R(u32,d1,"d1",f);asm volatile(J(-444):"+r"(d0),"+r"(d1),"+r"(a0),"+r"(a1):"r"(_a6):C);return d0;}
