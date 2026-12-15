@@ -7,7 +7,7 @@ static const char*sgn(int v){static char b[12];const char*s=num(v);if(v<=0)retur
 static char*add(char*o,const char*s){while(*s)*o++=*s++;*o=0;return o;}
 static int mn64(int a,int b){return a<b?a:b;}
 static int clampi(int v,int a,int b){return v<a?a:v>b?b:v;}
-static int pos,row,trk,fld,oct=1,step=1,edit,curIns=1,view=1,dirty,sel=-1,curAbs,rr,raster=1,quit,hasFile,saveFmt;
+static int pos,row,trk,fld,oct=1,step=1,edit,curIns=1,view=1,dirty,sel=-1,curAbs,rr,raster=1,nRas=4,tool,rX,quit,hasFile,saveFmt;
 static int arX,zoom=1,rollLo=13,rollSel=-1,lane,clipOk,nUndo; static Part clip1; static u8 uMute,uSolo;
 static void status(const char*s); static void drawView(void); static void drawInfo(void); static void drawTrans(void); static void apply(int t,int u); static void syncWins(void);
 static int lastRow(void){int i,e=song.rows;for(i=0;i<song.np;i++)if(song.part[i].st+song.part[i].len>e)e=song.part[i].st+song.part[i].len;return e;}
@@ -16,7 +16,7 @@ static void partsChanged(void){if(song.np>NPART)song.np=NPART;reindex();}
 static int newTp(void){int i=freeTp();if(i!=NONE)return i;nUndo=0;for(i=0;i<NTP;i++)if(!tpUsed(i))mset(cells[i],0,sizeof cells[i]);i=freeTp();if(i==NONE)status("Keine freien Parts mehr");return i;}
 static void grow(int end){if(end>song.rows){end=(end+ROWS-1)/ROWS*ROWS;song.rows=end>MAXROWS?MAXROWS:end;}}
 #define NU 12
-typedef struct {Song s;s16 tp;Cell c[ROWS];} Undo;
+typedef struct {Song s;s16 tp;Cell c[PROWS];} Undo;
 static Undo undo_[NU]; static u8 uo[NU]={0,1,2,3,4,5,6,7,8,9,10,11};
 #define undo(i) undo_[uo[i]]
 static void pushUndo(void){int i;if(nUndo==NU){u8 f=uo[0];for(i=1;i<NU;i++)uo[i-1]=uo[i];uo[NU-1]=f;nUndo--;}undo(nUndo).tp=-1;mcpy(&undo(nUndo).s,&song,sizeof(Song));nUndo++;}
@@ -102,12 +102,28 @@ static void dropPart(int i,int st,int t,int copy){
   else{p->st=st;p->trk=t;i=topPart(i);}
   sel=i;trk=t;grow(st+song.part[i].len);curAbs=st;apply(or_!=song.rows?-1:ot,t);status(copy?"Part kopiert":"Part verschoben");
 }
-static void sizePart(int i,int st,int len){Part*p=&song.part[i];int o=song.rows;if(st==p->st&&len==p->len)return;pushUndo();Disable();p->off+=st-p->st;p->st=st;p->len=len;grow(st+len);apply(o!=song.rows?-1:p->trk,p->trk);status("Part-Länge geändert");}
+/* Platz am Anfang: so viele Zeilen lassen sich vor den Inhalt eines Parts schieben */
+static int headRoom(const Part*p){int i,e=tpLen(p->tp);for(i=0;i<song.np;i++){Part*q=&song.part[i];if(q->tp==p->tp&&q->off+q->len>e)e=q->off+q->len;}return PROWS-e;}
+static void sizePart(int i,int st,int len){Part*p=&song.part[i];int o=song.rows,k,d;if(st==p->st&&len==p->len)return;pushCol(p->tp);Disable();
+  d=p->st-st-p->off;if(d>0){Cell*c=cells[p->tp];for(k=PROWS-1;k>=d;k--)c[k]=c[k-d];mset(c,0,d*sizeof(Cell));for(k=0;k<song.np;k++)if(song.part[k].tp==p->tp)song.part[k].off+=d;}   /* nach links verlaengern: Inhalt nach hinten */
+  p->off+=st-p->st;p->st=st;p->len=len;grow(st+len);apply(o!=song.rows?-1:p->trk,p->trk);status("Part-Länge geändert");}
 static void freshPart(int abs,int t){int i,k,hi=abs+ROWS,o=song.rows;
   for(i=0;i<song.np;i++){Part*p=&song.part[i];if(p->trk==t&&p->st>abs&&p->st<hi)hi=p->st;}
   if(hi>MAXROWS)hi=MAXROWS;if(hi<=abs)return;pushUndo();k=newTp();if(k==NONE)return;Disable();i=addPart(abs,hi-abs,0,t,k,0);if(i<0){Enable();status("Zu viele Parts");return;}
   sel=i;grow(hi);apply(o!=song.rows?-1:t,t);}
 static void setTrn(int v){Part*p=&song.part[sel];v=clampi(v,-36,36);if(v==p->trn)return;pushUndo();Disable();p->trn=v;apply(p->trk,p->trk);}
+static void splitAt(int i,int a){Part*p=&song.part[i];int v=a-p->st,k,t=p->trk;if(v<=0||v>=p->len||song.np>=NPART)return;pushUndo();Disable();{Part q=*p;p->len=v;k=addPart(a,q.len-v,q.off+v,q.trk,q.tp,q.trn);likePart(k,&q);sel=k;}trk=t;curAbs=a;apply(t,t);status("Part geschnitten");}
+/* Kleber: Part mit dem naechsten auf derselben Spur verbinden, Luecken bleiben leer */
+static void gluePart(int i){Part a=song.part[i],b;int k,j=-1,n,r,v;
+  for(k=0;k<song.np;k++)if(k!=i&&song.part[k].trk==a.trk&&song.part[k].st>=a.st&&(j<0||song.part[k].st<song.part[j].st))j=k;
+  if(j<0){status("Dahinter liegt kein Part mehr auf dieser Spur");return;}
+  b=song.part[j];n=b.st+b.len-a.st;if(n<a.len)n=a.len;if(n>PROWS){status("Zusammen wären das mehr als 256 Zeilen");return;}
+  pushUndo();v=newTp();if(v==NONE)return;
+  Disable();for(r=0;r<a.len;r++){cells[v][r]=cells[a.tp][a.off+r];cells[v][r].note=trBy(cells[v][r].note,a.trn);}
+  for(r=0;r<b.len;r++){Cell c=cells[b.tp][b.off+r];int at=b.st-a.st+r;if(at<PROWS&&cellFull(&c)){c.note=trBy(c.note,b.trn);cells[v][at]=c;}}
+  if(i>j){delPart(i);delPart(j);}else{delPart(j);delPart(i);}
+  k=addPart(a.st,n,0,a.trk,v,0);likePart(k,&a);if(!a.name[0])mcpy(song.part[k].name,b.name,PNAME);sel=k;trk=a.trk;grow(a.st+n);apply(-1,0);
+  status(a.ins!=b.ins?"Verbunden, es gilt das Instrument des ersten Parts":"Parts verbunden");}
 enum {B_NEW,B_COPY,B_PASTE,B_DEL,B_SPLIT,B_ALONE,B_DUP,B_INSPOS,B_DELPOS};
 static void partOp(int i){
   Part*p=sel>=0?&song.part[sel]:0;int v,k,t,o=song.rows;
@@ -118,8 +134,7 @@ static void partOp(int i){
   case B_PASTE:if(!clipOk){status("Erst einen Part kopieren");return;}if(curAbs+clip1.len>MAXROWS)return;pushUndo();Disable();k=addPart(curAbs,clip1.len,clip1.off,trk,clip1.tp,clip1.trn);if(k<0){Enable();status("Zu viele Parts");return;}
     likePart(k,&clip1);sel=k;curAbs+=clip1.len;grow(curAbs);apply(o!=song.rows?-1:trk,trk);return;
   case B_DEL:pushUndo();t=p->trk;Disable();delPart(sel);sel=-1;apply(t,t);status("Part gelöscht");return;
-  case B_SPLIT:if(curAbs<=p->st||curAbs>=p->st+p->len){status("Erst mit einem Klick die Schnittstelle wählen");return;}if(song.np>=NPART)return;
-    pushUndo();Disable();{Part q=*p;v=curAbs-q.st;p->len=v;k=addPart(curAbs,q.len-v,q.off+v,q.trk,q.tp,q.trn);likePart(k,&q);sel=k;}apply(trk,trk);status("Part geteilt");return;
+  case B_SPLIT:if(curAbs<=p->st||curAbs>=p->st+p->len){status("Erst mit einem Klick die Schnittstelle wählen");return;}splitAt(sel,curAbs);return;
   case B_ALONE:pushUndo();v=newTp();if(v==NONE)return;mcpy(cells[v],cells[p->tp],sizeof cells[v]);Disable();p->tp=v;apply(p->trk,p->trk);status("Part ist jetzt unabhängig");return;
   case B_DUP:case B_INSPOS:if(song.rows+ROWS>MAXROWS){status("Maximale Länge erreicht");return;}
     {int at=(pos+(i==B_DUP))*ROWS,n=song.np;pushUndo();Disable();for(k=0;k<n;k++)if(song.part[k].st>=at)song.part[k].st=mn64(song.part[k].st+ROWS,MAXROWS-song.part[k].len);

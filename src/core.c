@@ -5,11 +5,12 @@ typedef unsigned short u16; typedef short s16;
 typedef unsigned int u32; typedef int s32;
 
 #define TRACKS 8              /* hoechstens; aktiv sind NT (4, 7 oder 8) */
-#define NTP    255             /* Part-Inhalte zu je 64 Zeilen */
+#define NTP    255             /* Part-Inhalte zu je hoechstens PROWS Zeilen */
 #define NONE   255
 #define NPART  400
 #define MAXROWS (NPOS*ROWS)
 #define ROWS   64
+#define PROWS  256             /* laengster Part */
 #define NINS   128             /* 1..127 */
 #define NPOS   128
 #define NOTEOFF 255
@@ -30,7 +31,7 @@ typedef struct {
 
 /* Part: st = Startzeile im Song, zeigt cells[tp][off .. off+len-1]. Spaeter im Feld = liegt oben. */
 #define PNAME 12
-typedef struct {u16 st;u8 len,off,trk,tp;s8 trn;u8 ins;char name[PNAME];} Part;      /* ins: eigenes Instrument, 0 = wie Spur */
+typedef struct {u16 st,len,off;u8 trk,tp;s8 trn;u8 ins;char name[PNAME];} Part;      /* ins: eigenes Instrument, 0 = wie Spur */
 typedef struct {
   char name[24];
   u8 speed; u8 mode;                         /* 0: 4 Spuren, 1: 7 Spuren TFMX, 2: 8 Spuren MOD */
@@ -40,7 +41,7 @@ typedef struct {
 } Song;
 
 static Song song;
-static Cell cells[NTP][ROWS];
+static Cell cells[NTP][PROWS];
 static Ins ins[NINS];
 static u8 macros[NINS][MSTEPS*4];            /* spielfertig, absolute Adressen */
 static u8 mrel[NINS][MSTEPS*4];              /* eigene Makros, Adressen relativ zum Sample */
@@ -87,7 +88,8 @@ static void cellAt(int abs,int t,Cell*o){
   *o=*c; if(o->note&&o->note!=NOTEOFF){int i=song.part[k].ins?song.part[k].ins:song.tins[t];if(i)o->ins=i;}
   if(song.part[k].trn&&o->note&&o->note!=NOTEOFF){int n=o->note+song.part[k].trn;while(n<1)n+=12;while(n>NOTEMAX)n-=12;o->note=n;}
 }
-static int tpEmpty(int tp){int r;for(r=0;r<ROWS;r++)if(cellFull(&cells[tp][r]))return 0;return 1;}
+static int tpEmpty(int tp){int r;for(r=0;r<PROWS;r++)if(cellFull(&cells[tp][r]))return 0;return 1;}
+static int tpLen(int tp){int r=PROWS;while(r>0&&!cellFull(&cells[tp][r-1]))r--;return r;}        /* benutzte Zeilen */
 static int tpUsed(int tp){int i;for(i=0;i<song.np;i++)if(song.part[i].tp==tp)return 1;return 0;}
 static int freeTp(void){int i;for(i=0;i<NTP;i++)if(!tpUsed(i)&&tpEmpty(i))return i;return NONE;}
 static int addPart(int st,int len,int off,int trk,int tp,int trn){
@@ -377,16 +379,17 @@ static int flatten(int max){
   return n;
 }
 static int lastIns(void){int i,p,r,m=0;for(i=0;i<song.np;i++)if(song.part[i].ins>m)m=song.part[i].ins;for(i=0;i<TRACKS;i++)if(song.tins[i]>m)m=song.tins[i];for(i=m+1;i<NINS;i++)if(ins[i].len||ins[i].own||ins[i].name[0])m=i;
-  for(p=0;p<NTP;p++)for(r=0;r<ROWS;r++)if(cells[p][r].ins>m&&cells[p][r].ins<NINS)m=cells[p][r].ins;return m;}
+  for(p=0;p<NTP;p++)for(r=0;r<PROWS;r++)if(cells[p][r].ins>m&&cells[p][r].ins<NINS)m=cells[p][r].ins;return m;}
 /* Anhang "STRK" Version 3: Parts, Inhalte, Instrumente */
 static void eChunk(Out*w,int li){
-  u8 h[8];int i,r,mx=0;
-  for(i=0;i<song.np;i++)if(song.part[i].tp>mx)mx=song.part[i].tp;
-  e32(w,0x5354524b);eb(w,"\0\4",2);
+  u8 h[10];int i,r,mx=0,lang=0;
+  for(i=0;i<song.np;i++){if(song.part[i].tp>mx)mx=song.part[i].tp;if(song.part[i].len+song.part[i].off>ROWS)lang=1;}
+  for(i=0;i<=mx;i++)if(tpLen(i)>ROWS)lang=1;                 /* nur mit langen Parts das neue Format 5, sonst bleibt der Song fuer 0.8 lesbar */
+  e32(w,0x5354524b);eb(w,lang?"\0\5":"\0\4",2);
   h[0]=song.speed;h[1]=song.mode;h[2]=mx;h[3]=li;eb(w,h,4);eb(w,song.name,24);e32(w,poolLen);
   p16(h,song.rows);p16(h+2,song.np);eb(w,h,4);eb(w,song.tins,TRACKS);
-  for(i=0;i<song.np;i++){Part*p=&song.part[i];p16(h,p->st);h[2]=p->len;h[3]=p->off;h[4]=p->trk;h[5]=p->tp;h[6]=p->trn;h[7]=p->ins;eb(w,h,8);}
-  for(i=0;i<=mx;i++)for(r=0;r<ROWS;r++)eb(w,&cells[i][r],5);
+  for(i=0;i<song.np;i++){Part*p=&song.part[i];u8*b=h;p16(b,p->st);b+=2;if(lang){p16(b,p->len);p16(b+2,p->off);b+=4;}else{*b++=p->len;*b++=p->off;}b[0]=p->trk;b[1]=p->tp;b[2]=p->trn;b[3]=p->ins;eb(w,h,lang?10:8);}
+  for(i=0;i<=mx;i++){int n=ROWS;if(lang){n=tpLen(i);p16(h,n);eb(w,h,2);}for(r=0;r<n;r++)eb(w,&cells[i][r],5);}
   for(i=1;i<=li;i++){u8 b[44];Ins*q=&ins[i];int n=0;mset(b,0,44);mcpy(b,q->name,22);
     p32(b+22,q->len);p32(b+26,q->ls);p32(b+30,q->ll);b[34]=q->vol;b[35]=q->trans;b[36]=q->fine;
     b[37]=q->decS;b[38]=q->decT;b[39]=q->rel;b[40]=q->vDel;b[41]=q->vSpd;b[42]=q->vDep;
@@ -453,27 +456,27 @@ static int readChunk(const u8*f,u32 n){
   if(ver==1||ver==2){if(!L||L>NPOS)return -1;
     if(ver==1){if(q+28+L*9+(u32)(mx+1)*ROWS*5+31*44>e)return -1;z=0;}
     else{mode=f[q+3]?1:0;pl=g32(f+q+28);li=f[q+32];z=q+33+L*15+(u32)(mx+1)*ROWS*5;}
-  }else if(ver==3||ver==4){ti=ver==4?TRACKS:0;pb=ver==4?8:7;mode=f[q+1];li=f[q+3];if(mode>2||e-q<44)return -1;pl=g32(f+q+28);rows=g16(f+q+32);np=g16(f+q+34);
+  }else if(ver>=3&&ver<=5){ti=ver>3?TRACKS:0;pb=ver==5?10:ver==4?8:7;mode=f[q+1];li=f[q+3];if(mode>2||e-q<44)return -1;pl=g32(f+q+28);rows=g16(f+q+32);np=g16(f+q+34);
     if(rows<1||rows>MAXROWS||np>NPART)return -1; z=q+36+ti+(u32)np*pb; if(z>e)return -1;
-    for(i=0;i<np;i++){const u8*b=f+q+36+ti+i*pb;if(b[2]<1||b[2]+b[3]>ROWS||b[4]>=TRACKS||b[5]>mx||g16(b)+b[2]>MAXROWS)return -1;}
-    z+=(u32)(mx+1)*ROWS*5;
+    for(i=0;i<np;i++){const u8*b=f+q+36+ti+i*pb;u32 l=ver==5?g16(b+2):b[2],o=ver==5?g16(b+4):b[3];if(ver==5)b+=2;if(l<1||l+o>(ver==5?PROWS:ROWS)||b[4]>=TRACKS||b[5]>mx||g16(f+q+36+ti+i*pb)+l>MAXROWS)return -1;}
+    if(ver<5)z+=(u32)(mx+1)*ROWS*5;else for(i=0;i<=mx;i++){if(z+2>e||g16(f+z)>PROWS)return -1;z+=2+g16(f+z)*5;if(z>e)return -1;}
   }else return -1;
   if(ver>1){if(li>=NINS||pl>0x200000||(pl&1)||z>e)return -1;
     for(i=1;i<=li;i++){if(z+44>e)return -1;r=f[z+43]&127;if(r>MSTEPS)return -1;z+=44+r*4;if(z>e)return -1;}}
   songClear();insClear();
   song.speed=f[q]?(f[q]>31?31:f[q]):6;song.mode=mode;poolLen=pl;mset(song.name,0,24);mcpy(song.name,f+q+4,20);
-  if(ver>2){song.rows=rows;for(i=0;i<ti;i++)song.tins[i]=f[q+36+i]<NINS?f[q+36+i]:0;for(i=0;i<np;i++){const u8*b=f+q+36+ti+i*pb;{int k=addPart(g16(b),b[2],b[3],b[4],b[5],(s8)b[6]);if(ti&&k>=0&&b[7]<NINS)song.part[k].ins=b[7];}}q+=36+ti+np*pb;}
+  if(ver>2){song.rows=rows;for(i=0;i<ti;i++)song.tins[i]=f[q+36+i]<NINS?f[q+36+i]:0;for(i=0;i<np;i++){const u8*b=f+q+36+ti+i*pb;{int k,l=b[2],o=b[3],s=g16(b);if(ver==5){l=g16(b+2);o=g16(b+4);b+=2;}k=addPart(s,l,o,b[4],b[5],(s8)b[6]);if(ti&&k>=0&&b[7]<NINS)song.part[k].ins=b[7];}}q+=36+ti+np*pb;}
   else{int t,nt=ver==1?4:7,at=0;const u8*b=f+q+(ver==1?28:33);       /* alte Songs: jede Position wird zu Parts */
     for(i=0;i<L;i++){int pl_,k;const u8*o=ver==1?b+i*4:b+i*15,*tr=ver==1?b+L*4+i*4:b+i*15+7;
       pl_=ver==1?b[L*8+i]:b[i*15+14];if(pl_<1||pl_>ROWS)pl_=ROWS;
       for(t=0;t<nt&&t<NT;t++){k=o[t];if(k<=mx)addPart(at,pl_,0,t,k,(s8)tr[t]);}
       at+=pl_;}
     song.rows=at;q+=(ver==1?28:33)+L*(ver==1?9:15);}
-  for(i=0;i<=mx;i++)for(r=0;r<ROWS;r++){mcpy(&cells[i][r],f+q,5);q+=5;fixCell(&cells[i][r]);}
+  for(i=0;i<=mx;i++){int n=ROWS;if(ver==5){n=g16(f+q);q+=2;}for(r=0;r<n;r++){mcpy(&cells[i][r],f+q,5);q+=5;fixCell(&cells[i][r]);}}
   for(i=1;i<=li;i++,q+=44){getIns(&ins[i],f+q);
     if(ver>1&&f[q+43]){r=f[q+43]&127;ins[i].own=1;ins[i].pool=f[q+43]>>7;mcpy(mrel[i],f+q+44,r*4);q+=r*4;}}
-  if(ver==4&&song.np==np&&e-q>=4+(u32)np*PNAME&&g32(f+q)==0x504e414d)for(i=0,q+=4;i<np;i++,q+=PNAME){char*d=song.part[i].name;mcpy(d,f+q,PNAME-1);d[PNAME-1]=0;for(r=0;d[r];r++)if((d[r]&127)<32||d[r]==127)d[r]='.';}
-  if(ver==4&&e-q>=4+(u32)li*5&&g32(f+q)==0x41445352)for(i=1,q+=4;i<=li;i++,q+=5){Ins*x=&ins[i];mcpy(&x->env,f+q,5);x->env&=1;if(x->sus>64)x->sus=64;}
+  if(ver>=4&&song.np==np&&e-q>=4+(u32)np*PNAME&&g32(f+q)==0x504e414d)for(i=0,q+=4;i<np;i++,q+=PNAME){char*d=song.part[i].name;mcpy(d,f+q,PNAME-1);d[PNAME-1]=0;for(r=0;d[r];r++)if((d[r]&127)<32||d[r]==127)d[r]='.';}
+  if(ver>=4&&e-q>=4+(u32)li*5&&g32(f+q)==0x41445352)for(i=1,q+=4;i<=li;i++,q+=5){Ins*x=&ins[i];mcpy(&x->env,f+q,5);x->env&=1;if(x->sus>64)x->sus=64;}
   if(ver<3)for(i=song.np-1;i>=0;i--)if(tpEmpty(song.part[i].tp))delPart(i);
   reindex();return 1;
 }

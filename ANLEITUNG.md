@@ -33,7 +33,9 @@ und ändert Wertfelder (Treiber nach dem NewMouse-Standard), mit Strg zoomt es d
 ## Spuren
 
 - Part ziehen = verschieben, auch auf eine andere Spur. Mit Shift beim Loslassen = kopieren.
-  Am linken oder rechten Rand ziehen = kürzen oder verlängern (bis 64 Zeilen).
+  Am linken oder rechten Rand ziehen = kürzen oder verlängern (bis 256 Zeilen). Wo man anfassen kann, wird der Mauszeiger zum Doppelpfeil.
+- Werkzeuge in der Iconleiste: **Pfeil** für alles Normale, **Schere** schneidet an der Klickstelle, **Kleber** verbindet einen Part
+  mit dem nächsten auf derselben Spur. Schere und Kleber gehen auch bei Noten. Esc schaltet zurück auf den Pfeil.
 - Die Infozeile oben zeigt Name, Start, Länge, Tonhöhe und Instrument des gewählten Parts, alles dort änderbar.
   `Raster` stellt ein, auf wie viele Zeilen Parts einrasten (1 bis 64).
 - Parts dürfen sich überlappen. Der zuletzt bewegte liegt oben. Wo er leer ist, klingt der untere durch.
@@ -47,9 +49,11 @@ und ändert Wertfelder (Treiber nach dem NewMouse-Standard), mit Strg zoomt es d
 
 ## Noten
 
-Klicken setzt eine Note. Der Balken zeigt, wie lange sie klingt: bis zur nächsten Note, bis Note-aus oder bis zum Ende des Parts.
-Er lässt sich überall anfassen und verschieben. Am rechten Ende ziehen ändert die Länge, Rechtsklick löscht.
-Ein kurzer Klick auf den Balken hinter dem dunklen Anfang setzt dort eine neue Note mit gleicher Tonhöhe.
+Klicken setzt eine Note, die genau ein Rasterfeld füllt und an dessen Ende aufhört. `Raster` in der Infozeile stellt die Feldgröße ein
+(voreingestellt 4 Zeilen). Am rechten Ende ziehen macht die Note länger oder kürzer. Länger als das Sample klingt sie nur, wenn es eine
+Schleife hat. Auf einer Spur klingt immer nur eine Note, deshalb endet sie spätestens an der nächsten.
+Anfassen und ziehen verschiebt in Rasterschritten, Rechtsklick löscht.
+Parts mit mehr als 64 Zeilen haben über der Werteleiste rechts einen Rollbalken, Shift + Mausrad scrollt ebenfalls.
 Cursor hoch/runter scrollt, mit Shift um eine Oktave.
 
 Die Werteleiste unten gibt es in beiden Ansichten. Das Auswahlfeld darüber bestimmt den Wert. Ziehen malt, Rechtsklick löscht.
@@ -108,6 +112,7 @@ Die Makros bleiben erhalten. Das Original wird nicht verändert, solange man nic
 
 ## Grenzen
 
+- Songs mit Parts über 64 Zeilen lassen sich erst ab Version 0.9 wieder bearbeiten, alle anderen auch mit 0.8
 - 127 Instrumente, 400 Parts, 128 Positionen zu 64 Zeilen
 - TFMX: höchstens 127 verschiedene Abschnitte (Spur × Position), MOD: höchstens 100 Patterns
 - Zufalls- und SID-Makrobefehle werden gespeichert, aber nicht abgespielt

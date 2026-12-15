@@ -73,3 +73,6 @@ NI static void LockLayerRom(P l){LIB(GfxBase);R(P,_a5x,"a0",l);asm volatile("exg
 NI static void UnlockLayerRom(P l){LIB(GfxBase);R(P,_a5x,"a0",l);asm volatile("exg %%a0,%%a5\n\tjsr %%a6@(-438:W)\n\texg %%a0,%%a5":"+r"(_a5x):"r"(_a6):"a1","d0","d1",C);}
 NI static u32 SetChipRev(u32 n){LIB(GfxBase);R(u32,d0,"d0",n);asm volatile(J(-888):"+r"(d0):"r"(_a6):"a0","a1","d1",C);return d0;}
 NI static u32 Output(void){LIB(DosBase);RET;asm volatile(J(-60):"=r"(_d0):"r"(_a6):"a0","a1","d1",C);return _d0;}
+NI static s32 Seek(u32 h,s32 p,s32 m){LIB(DosBase);R(u32,d1,"d1",h);R(s32,d2,"d2",p);R(s32,d3,"d3",m);RET;asm volatile(J(-66):"=r"(_d0),"+r"(d1):"r"(_a6),"r"(d2),"r"(d3):"a0","a1",C);return _d0;}
+NI static void SetPointer(P w,const u16*d,int h,int wd,int xo,int yo){LIB(IntBase);R(P,a0,"a0",w);R(const u16*,a1,"a1",d);R(s32,d0,"d0",h);R(s32,d1,"d1",wd);R(s32,d2,"d2",xo);R(s32,d3,"d3",yo);asm volatile(J(-270):"+r"(a0),"+r"(a1),"+r"(d0),"+r"(d1):"r"(_a6),"r"(d2),"r"(d3):C);}
+NI static void ClearPointer(P w){LIB(IntBase);R(P,a0,"a0",w);asm volatile(J(-60):"+r"(a0):"r"(_a6):"a1","d0","d1",C);}

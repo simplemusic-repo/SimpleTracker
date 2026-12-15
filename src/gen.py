@@ -68,6 +68,11 @@ def dele(d):
     d.line([(4,3),(15,14)],fill=R,width=3);d.line([(15,3),(4,14)],fill=R,width=3)
 def spl(d):
     d.rectangle([1,6,8,12],outline=T,fill=G_);d.rectangle([11,6,18,12],outline=T,fill=G_);d.line([(9,1),(9,17)],fill=A,width=2)
+def arw(d): d.polygon([(5,1),(5,14),(8,11),(10,16),(12,15),(10,10),(14,10)],outline=T,fill=255)
+def cut(d):
+    d.line([(6,1),(12,11)],fill=T,width=2);d.line([(13,1),(7,11)],fill=T,width=2);d.ellipse([2,10,8,16],outline=R,width=2);d.ellipse([11,10,17,16],outline=R,width=2)
+def glu(d):
+    d.rectangle([8,1,11,4],outline=T,fill=R);d.polygon([(8,4),(11,4),(14,8),(5,8)],outline=T,fill=R);d.rectangle([5,8,14,16],outline=T,fill=Y);d.rectangle([7,10,12,13],fill=255)
 def vtr(d):
     d.rectangle([1,2,9,5],fill=B);d.rectangle([11,2,18,5],fill=B);d.rectangle([4,7,14,10],fill=G_);d.rectangle([1,12,6,15],fill=Y);d.rectangle([8,12,18,15],fill=Y)
 def vno(d):
@@ -95,7 +100,7 @@ def stp(d):
     for k in range(8):
         a=k*math.pi/4;d.line([(9,9),(round(9+8*math.cos(a)),round(9+8*math.sin(a)))],fill=T,width=3)
     d.ellipse([3,3,15,15],fill=T);d.ellipse([7,7,11,11],fill=255)
-for n,f in(('NEW',new),('OPEN',opn),('SAVE',sav),('SAVEAS',sva),('UNDO',und),('COPY',cop),('PASTE',pas),('DEL',dele),('SPLIT',spl),('VTR',vtr),('VNO',vno),('VPA',vpa),('SMP',smp),('INS',ins),('SND',snd),('MAC',mac),('SET',stp)): icon(n,f)
+for n,f in(('NEW',new),('OPEN',opn),('SAVE',sav),('SAVEAS',sva),('UNDO',und),('COPY',cop),('PASTE',pas),('DEL',dele),('SPLIT',spl),('ARROW',arw),('CUT',cut),('GLUE',glu),('VTR',vtr),('VNO',vno),('VPA',vpa),('SMP',smp),('INS',ins),('SND',snd),('MAC',mac),('SET',stp)): icon(n,f)
 # Transport
 icon('TOP',lambda d:(d.rectangle([3,3,5,14],fill=T),d.polygon([(16,3),(16,14),(7,8.5)],fill=T)))
 icon('REW',lambda d:(d.polygon([(9,3),(9,14),(2,8.5)],fill=T),d.polygon([(17,3),(17,14),(10,8.5)],fill=T)))
@@ -118,7 +123,7 @@ for n,im in ic:
 h.append('0};');h.append('static const u16 iconOff[]={'+','.join(map(str,off))+'};')
 open('icons.h','w').write('\n'.join(h)+'\n')
 pal={6:(20,20,20),10:(255,170,40),12:(90,140,220),13:(80,180,90),14:(235,190,70),15:(215,80,70),11:(120,120,120),5:(0,0,0),255:(200,204,212)}
-sh=Image.new('RGB',(W*12+26,HH*2+6),pal[255])
+sh=Image.new('RGB',(W*12+26,HH*3+8),pal[255])
 for i,(n,im) in enumerate(ic):
     for y in range(HH):
         for x in range(W):sh.putpixel((i%12*(W+2)+x+1,i//12*(HH+2)+y+1),pal[im.getpixel((x,y))])

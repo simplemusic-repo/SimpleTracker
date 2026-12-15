@@ -103,7 +103,7 @@ static u32 findMode(int w,int h,int*bw,int*bh){u32 id=~0UL,best=0;long bs=0x7fff
 #define NMODE 30
 static s16 md[NMODE][2]; static int nMd; static char mdN[NMODE][16];
 static void listModes(void){u32 id=~0UL;int i,j;static u8 d[96];nMd=0;if(g16((u8*)GfxBase+20)<36)return;
-  while((id=NextDisplayInfo(id))!=~0UL&&nMd<NMODE){int w,h;if(id<0x100000)continue;mset(d,0,sizeof d);if(GetDisplayInfoData(0,d,88,0x80001000,id)<34)continue;
+  while((id=NextDisplayInfo(id))!=~0UL&&nMd<NMODE){int w,h;lg("id ",id);if(id<0x100000)continue;mset(d,0,sizeof d);if(GetDisplayInfoData(0,d,88,0x80001000,id)<34)continue;
     w=(s16)g16(d+30)-(s16)g16(d+26)+1;h=(s16)g16(d+32)-(s16)g16(d+28)+1;if(g16(d+16)!=8||w<640||h<480||w>2048||h>1600)continue;
     for(i=0;i<nMd&&(md[i][0]!=w||md[i][1]!=h);i++);if(i<nMd)continue;
     for(i=nMd;i>0&&(md[i-1][0]>w||(md[i-1][0]==w&&md[i-1][1]>h));i--){md[i][0]=md[i-1][0];md[i][1]=md[i-1][1];}md[i][0]=w;md[i][1]=h;nMd++;}
@@ -112,7 +112,11 @@ static u8 ta[8];
 static int openScr(int w,int h,int chips){
   static const u16 pens[]={DARK,LIGHT,TXT,LIGHT,DARK,TC,DARK,PANEL,TXT,TXT,PANEL,DARK,0xffff};u32 id,t[32];int n=0;
   *(const char**)ta="simpletracker.font";p16(ta+4,fd[UI].h);ta[6]=0;ta[7]=0x60;
-  if(g16((u8*)GfxBase+20)>=39)SetChipRev(~0UL);       /* AGA voll einschalten, macht sonst erst SetPatch */
+  
+#ifndef V_NOCHIP
+  if(g16((u8*)GfxBase+20)>=39)SetChipRev(~0UL);
+#endif
+       /* AGA voll einschalten, macht sonst erst SetPatch */
   SW=w;SH=h;id=chips?0:findMode(w,h,&SW,&SH);rtg=id!=0;depth=rtg?8:4;
 #ifdef BIGTEST
   SW=800;SH=600;id=0x29004;
@@ -120,8 +124,16 @@ static int openScr(int w,int h,int chips){
   if(!rtg){SW=640;SH=512;id=0x29004;}
 #endif
 #define TG(a,b) t[n++]=(a),t[n++]=(u32)(b)
-  for(;;){n=0;TG(0x80000021,0);TG(0x80000022,0);TG(0x80000023,SW);TG(0x80000024,SH);TG(0x80000025,depth);TG(0x80000028,"Simple Tracker");TG(0x8000002b,ta);TG(0x8000002d,15);
-    TG(0x80000032,id);TG(0x80000036,0);TG(0x80000038,1);TG(0x80000039,1);TG(0x8000003a,pens);TG(0x80000040,1);t[n]=0;
+  lg("best ",id);for(;;){n=0;TG(0x80000021,0);TG(0x80000022,0);TG(0x80000023,SW);TG(0x80000024,SH);TG(0x80000025,depth);TG(0x80000028,"Simple Tracker");
+#ifndef V_NOFONT
+    TG(0x8000002b,ta);
+#endif
+   TG(0x8000002d,15);
+    TG(0x80000032,id);TG(0x80000036,0);TG(0x80000038,1);TG(0x80000039,1);
+#ifndef V_NOPENS
+    TG(0x8000003a,pens);
+#endif
+   TG(0x80000040,1);t[n]=0;
     scr=OpenScreenTagList(0,t);if(scr||!rtg)break;rtg=0;depth=4;SW=640;SH=512;id=0x29004;}
   return scr!=0;}
 static P port0;

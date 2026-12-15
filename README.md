@@ -21,14 +21,15 @@ Läuft auf Grafikkarten (Picasso96) in jeder Auflösung ab 640x480 und auf dem A
 
 Parts liegen frei auf der Zeitleiste, auch krumm und übereinander. Die Aufteilung in Patterns erledigt der Tracker unsichtbar.
 
-- **Ziehen** verschiebt einen Part, mit **Shift** wird kopiert. An den Rändern ziehen kürzt oder verlängert.
+- **Ziehen** verschiebt einen Part, mit **Shift** wird kopiert. An den Rändern ziehen kürzt oder verlängert, bis 256 Zeilen.
+- **Schere** und **Kleber** in der Iconleiste schneiden und verbinden Parts und Noten.
 - **Rechtsklick** gibt einem Part einen Namen, zum Beispiel Break oder FX.
 - Links bekommt jede Spur ihr Instrument, dazu **M** (stumm) und **S** (solo).
 - Breite und Höhe der Spuren lassen sich mit der Maus ziehen.
 
 ## Noten-Editor
 
-Ein Doppelklick auf einen Part öffnet die Klavierrolle. Klicken setzt eine Note, ziehen verschiebt sie, am rechten Ende ziehen
+Ein Doppelklick auf einen Part öffnet die Klavierrolle. Klicken setzt eine Note, die genau ein Rasterfeld füllt, ziehen verschiebt sie, am rechten Ende ziehen
 ändert die Länge, Rechtsklick löscht. Die Leiste darunter zeigt einen von neun Werten zum Malen mit der Maus.
 
 ![Noten-Editor mit Klavierrolle und Lautstärke](docs/noten.png)
@@ -72,8 +73,8 @@ Tasten, Effekte, Makros und Grenzen stehen in der **[Anleitung](ANLEITUNG.md)**.
 
 ## Stand
 
-Version 0.8.1. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz und unter AROS mit einer RTG-Grafikkarte.
-Mit Picasso96 selbst und auf echter Hardware noch nicht getestet.
+Version 0.9. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz, mit Picasso96 (uaegfx) und unter AROS.
+Auf echter Hardware noch nicht getestet. Mit Grafikkarte sollten zu den 2 MB Chip-RAM einige MB Fast-RAM vorhanden sein.
 
 ## Selbst bauen
 

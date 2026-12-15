@@ -2,10 +2,15 @@
 #define AMIGA 1
 #include "core.c"
 #include "amiga.h"
-#define VERSION "0.8.1"
+#define VERSION "0.9"
 #define CUSTOM ((volatile u16*)0xdff000)
 #define CHIP 0x10002
 #define ANY  0x10000
+#ifdef SHOT
+static void lg(const char*t,u32 v){u32 h=Open((u32)"PROGDIR:log",1004);char b[10];int i;if(!h)return;Seek(h,0,1);for(i=0;t[i];)i++;Write(h,(P)t,i);for(i=0;i<8;i++)b[i]="0123456789ABCDEF"[v>>(28-i*4)&15];b[8]=10;Write(h,b,9);Close(h);}
+#else
+#define lg(a,b)
+#endif
 #include "hw.c"
 #include "gfx.c"
 #include "edit.c"
@@ -29,8 +34,8 @@ static void bench(void){u32 t,v[6];char b[90],*p=b;int i,k;t=ticks;drawView();Wa
   for(k=0;k<6;k++){p=add(p,num(v[k]));p=add(p," ");}status(b);}
 #endif
 /* Bildschirm im laufenden Betrieb wechseln; die Musik laeuft weiter */
-static int mainUp(void){useTheme(cfg[2]);if(!openWin(MAIN,0,0,SW,SH,0))return 0;to(MAIN);natInit();patBuf();winSig=1UL<<((u8*)port0)[15];return 1;}
-static void scrDown(void){int i;phX=-1;ghOn=0;dragK=dragV=dragN=dragE=lmb=0;dragL=0;repZ.rep=0;popShut();for(i=NW-1;i>=0;i--){if(i==SMP&&wn[i].w)smpKeep(1);closeWin(i);}edWin=-1;nz=0;nat=0;curRp=0;CloseScreen(scr);scr=0;}
+static int mainUp(void){lg("theme ",rtg);useTheme(cfg[2]);lg("win ",0);if(!openWin(MAIN,0,0,SW,SH,0))return 0;lg("nat ",0);to(MAIN);natInit();lg("pat ",nat);patBuf();winSig=1UL<<((u8*)port0)[15];return 1;}
+static void scrDown(void){int i;ptrSet(M_STD);phX=-1;ghOn=0;dragK=dragV=dragN=dragE=lmb=0;dragL=0;repZ.rep=0;popShut();for(i=NW-1;i>=0;i--){if(i==SMP&&wn[i].w)smpKeep(1);closeWin(i);}edWin=-1;nz=0;nat=0;curRp=0;CloseScreen(scr);scr=0;}
 static void switchMode(int m){static s16 ow,oh,oc;int w,h,c,back=m<0;
   if(back){w=ow;h=oh;c=oc;modeEnd=0;}else{if(!modeEnd){ow=SW;oh=SH;oc=!rtg;}c=m==1;w=c?640:md[m-2][0];h=c?512:md[m-2][1];}
   scrDown();
@@ -41,7 +46,7 @@ static void switchMode(int m){static s16 ow,oh,oc;int w,h,c,back=m<0;
 static u8 port[34],ioa[68]; static u8 chans[1]={15};
 static void follow(void){int a=plAbs,p=a/ROWS,r=a%ROWS;if(wn[POP].w)return;
   if(view==1){if(p!=pos){pos=p;if(!dragK){if(a>=arX+arVis()||a<arX){int t;arX=p*ROWS;arHead();for(t=0;t<NT;t++)drawLane(t);arBar();}else arHead();}}if(a>=arX&&a<arX+arVis())phOn(rowX(a),AY,NT*LH-1);else phOff();}
-  else if(view==2){pos=p;row=r;if(sel>=0){Part*q=&song.part[sel];if(a>=q->st&&a<q->st+q->len)phOn(NX+(a-q->st)*RW,NTY,RN*RH);else phOff();}}
+  else if(view==2){pos=p;row=r;if(sel>=0){Part*q=&song.part[sel];if(a>=q->st&&a<q->st+q->len){int z=a-q->st;if((z<rX||z>=rX+ROWS)&&!dragN&&!dragV)rScroll(z/ROWS*ROWS);if(z>=rX&&z<rX+ROWS)phOn(NX+(z-rX)*RW,NTY,RN*RH);else phOff();}else phOff();}}
   else if(p!=pos){pos=p;row=r;patHead();showAll();}
   else if(r!=row){row=r;showPattern();}
   drawPos();}
@@ -55,11 +60,11 @@ int amain(void){
   oldWin=*(u32*)(proc+184);*(u32*)(proc+184)=~0UL;
   fib=(u8*)(((u32)fibBuf+3)&~3);
   for(i=0;i<2;i++){dr[i].e=(Ent*)AllocMem(MAXENT*sizeof(Ent),ANY);dr[i].x=(u16*)AllocMem(MAXENT*2,ANY);if(!dr[i].e||!dr[i].x)goto mem;}dr[1].songs=1;
-  emptySample=AllocMem(8,CHIP);mbuf=(s8*)AllocMem(MN*2,CHIP);if(!emptySample||!mbuf||!fontInit())goto mem;
+  emptySample=AllocMem(8,CHIP);mbuf=(s8*)AllocMem(MN*2,CHIP);if(!emptySample||!mbuf||!fontInit()||!ptrInit())goto mem;
   mixInit();cfgIo(0);mper=mixP[cfg[3]];
-  AddFont(tf[UI]);p16(tf[UI]+30,1);listModes();       /* eine Benutzung vormerken, damit sie beim Bildschirmwechsel bleibt */
+  lg("gfxver ",g16((u8*)GfxBase+20));AddFont(tf[UI]);p16(tf[UI]+30,1);lg("list ",0);listModes();lg("modes ",nMd);       /* eine Benutzung vormerken, damit sie beim Bildschirmwechsel bleibt */
 itMenu=-1;
-  if(!openScr(g16(cfg+6),g16(cfg+8),cfg[4]))goto font;
+  lg("scr ",0);if(!openScr(g16(cfg+6),g16(cfg+8),cfg[4]))goto font;
   if(!mainUp())goto scrc;
   i=AllocSignal(-1);port[8]=4;port[15]=i;*(P*)(port+16)=me;{u8*l=port+20;*(P*)l=l+4;*(P*)(l+4)=0;*(P*)(l+8)=l;}
   *(P*)(ioa+14)=port;ioa[9]=127;*(const u8**)(ioa+34)=chans;p32(ioa+38,1);
@@ -67,7 +72,7 @@ itMenu=-1;
   {static const char*const p[3]={"PROGDIR:ST-XX","SYS:ST-XX",""};for(i=0;i<3;i++){u32 l;mcpy(dr[0].path,p[i],slen(p[i])+1);if(!p[i][0])break;l=Lock((u32)p[i],-2);if(l){UnLock(l);break;}}}      /* Sampledisks neben dem Programm oder im Hauptverzeichnis */
   mcpy(dr[1].path,"PROGDIR:Songs",14);{u32 l=Lock((u32)dr[1].path,-2);if(!l)l=CreateDir((u32)dr[1].path);if(l)UnLock(l);}
   irq3.type=2;irq3.name="SimpleTracker";irq3.code=mixStub;oldVec=SetIntVector(10,&irq3);
-  newSong();layout();drawMain();status(audioOk?"Simple Tracker " VERSION:"Audio ist von einem anderen Programm belegt!");
+  lg("draw ",0);newSong();layout();drawMain();lg("ok ",0);status(audioOk?"Simple Tracker " VERSION:"Audio ist von einem anderen Programm belegt!");
   i=AllocSignal(-1);vblSig=1UL<<i;
   irq.type=2;irq.pri=-10;irq.name="SimpleTracker";irq.code=vblStub;AddIntServer(5,&irq);
   while(!quit){
@@ -89,6 +94,7 @@ itMenu=-1;
     if(s&vblSig){frames++;
       if(wn[POP].w)popHover();
       mx=(s16)g16((u8*)wn[MAIN].w+14);my=(s16)g16((u8*)wn[MAIN].w+12);
+      ptrHover(mx,my);
       if(lmb&&repZ.rep&&--rep<=0){rep=3;cmd(repZ.cmd,repZ.arg,repR);}
       if(dragV)velAt(mx,my);if(dragN)rollDrag(mx,my);if(dragK)dragArr(mx,my);
       if(dragE&&wn[SND].w){sedDrag((s16)g16((u8*)wn[SND].w+14)-wn[SND].ox,(s16)g16((u8*)wn[SND].w+12)-wn[SND].oy);to(MAIN);}
@@ -103,7 +109,7 @@ itMenu=-1;
   for(i=NW-1;i>=0;i--)closeWin(i);
 scrc:if(scr)CloseScreen(scr);
 font:RemFont(tf[UI]);
-mem:if(pc_)FreeMem(pc_,PCSZ);fontExit();for(i=0;i<2;i++){if(dr[i].e)FreeMem(dr[i].e,MAXENT*sizeof(Ent));if(dr[i].x)FreeMem(dr[i].x,MAXENT*2);}if(emptySample)FreeMem((P)emptySample,8);if(mbuf)FreeMem(mbuf,MN*2);
+mem:if(mData)FreeMem(mData,NM*MDW*4);if(pc_)FreeMem(pc_,PCSZ);fontExit();for(i=0;i<2;i++){if(dr[i].e)FreeMem(dr[i].e,MAXENT*sizeof(Ent));if(dr[i].x)FreeMem(dr[i].x,MAXENT*2);}if(emptySample)FreeMem((P)emptySample,8);if(mbuf)FreeMem(mbuf,MN*2);
   *(u32*)(proc+184)=oldWin;
 out:if(KeyBase)CloseLibrary(KeyBase);if(GfxBase)CloseLibrary(GfxBase);if(IntBase)CloseLibrary(IntBase);if(DosBase)CloseLibrary(DosBase);
   if(wbm)ReplyMsg(wbm);
