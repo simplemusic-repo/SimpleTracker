@@ -22,6 +22,7 @@ typedef struct {
   u32 len,ls,ll;               /* Bytes, gerade; ll=0: kein Loop */
   u8 vol; s8 trans; s8 fine;
   u8 decS,decT,rel,vDel,vSpd,vDep;
+  u8 env,atk,dcy,sus,rls;      /* env=1: ADSR (Zeiten in 1/50 s, sus 0-64) statt decS/decT/rel */
   u8 own;                      /* 1 = eigenes Makro (mrel), 0 = automatisch */
   u8 pool;                     /* 1 = Adressen beziehen sich auf den gemeinsamen Samplepool */
   s8 *data;
@@ -98,6 +99,32 @@ static int topPart(int i){Part p=song.part[i];delPart(i);song.part[song.np++]=p;
 
 /* ---- Instrument -> TFMX-Makro ---- */
 static int mk(u8*o,int n,u32 c,u32 arg){p32(o+n*4,(c<<24)|(arg&0xffffff));return n+1;}
+/* Huellkurve um d Schritte in t Takten nach z. Das Envelope-Kommando wirkt alle cnt+1 Takte, cnt mindestens 1. */
+static u32 envArg(int d,int t,int z){int p,k;if(d<1)d=1;p=t/d;if(p<2)p=2;if(p>255)p=255;k=t/p;if(k<1)k=1;k=(d+k-1)/k;return ((u32)(k>64?64:k)<<16)|((u32)(p-1)<<8)|z;}
+/* je Anschlagstaerke-Stufe (8) ein Zweig: SplitVol verteilt, Cont fuehrt wieder zusammen. atk: Lautstaerke erst auf 0 */
+static int genLev(u8*o,int n,int num,int av,int atk,int t,int sus){
+  int k,s=n,b=n+7,w=atk?3:2,e=b+8*w;
+  for(k=7;k>0;k--)n=mk(o,n,0x1d,((u32)(av+3*(2*k-1)+1)<<16)|(b+(7-k)*w));     /* lauter als die Stufe darunter -> Zweig */
+  (void)s;
+  for(k=7;k>=0;k--){int p=av+3*(2*k+1),q=p*sus/64;
+    if(atk){n=mk(o,n,0x0e,0);n=mk(o,n,0x0f,envArg(p,t,p));}else n=mk(o,n,0x0f,envArg(p-q,t,q));
+    n=mk(o,n,6,((u32)num<<16)|e);}
+  return n;}
+static int genAdsr(int num,const Ins*i,u32 base,int av,u8*o){
+  int n=0,top=av+45;
+  n=mk(o,n,0,0x010000);n=mk(o,n,2,base);n=mk(o,n,3,(i->len>>1)&0xffff);
+  n=mk(o,n,8,((u32)(u8)i->trans<<16)|(u16)(s16)i->fine);
+  n=mk(o,n,0x0d,av);
+  if(i->atk)n=genLev(o,n,num,av,1,i->atk,64);
+  n=mk(o,n,1,0);n=mk(o,n,4,0);
+  if(i->ll){n=mk(o,n,2,base+i->ls);n=mk(o,n,3,i->ll>>1);}else n=mk(o,n,0x19,0);
+  if(i->sus<64){if(i->atk)n=mk(o,n,4,i->atk+2);n=genLev(o,n,num,av,0,i->dcy,i->sus);}
+  if(i->vSpd&&i->vDep){if(i->vDel)n=mk(o,n,4,i->vDel);n=mk(o,n,0x0c,((u32)(u8)(i->vSpd*2)<<16)|i->vDep);}
+  n=mk(o,n,0x14,0);
+  n=mk(o,n,0x0f,envArg(i->sus<64?top*i->sus/64:top,i->rls,0));
+  if(i->rls)n=mk(o,n,4,i->rls+3);
+  return mk(o,n,7,0);
+}
 static int genMacro(int num,u32 base,u32 pbase,u8*o){
   const Ins*i=&ins[num]; int n=0,av=i->vol>45?i->vol-45:0;
   if(i->own){const u8*q=mrel[num];u32 b=i->pool?pbase:base;int last=MSTEPS;
@@ -106,6 +133,7 @@ static int genMacro(int num,u32 base,u32 pbase,u8*o){
     if(n<MSTEPS&&o[(n-1)*4]!=7)n=mk(o,n,7,0);
     return n;}
   if(!i->len){n=mk(o,n,4,0);return mk(o,n,7,0);}
+  if(i->env)return genAdsr(num,i,base,av,o);
   n=mk(o,n,0,0x010000);                              /* DMAoff+Reset */
   n=mk(o,n,2,base);                                  /* SetBegin */
   n=mk(o,n,3,(i->len>>1)&0xffff);                    /* SetLen */
@@ -367,6 +395,8 @@ static void eChunk(Out*w,int li){
   /* Namen der Parts haengen hinten dran, aeltere Versionen lesen darueber hinweg */
   for(i=0;i<song.np&&!song.part[i].name[0];)i++;
   if(i<song.np){e32(w,0x504e414d);for(i=0;i<song.np;i++)eb(w,song.part[i].name,PNAME);}
+  for(i=1;i<=li&&!ins[i].env;)i++;                     /* ebenso die ADSR-Werte */
+  if(i<=li){e32(w,0x41445352);for(i=1;i<=li;i++)eb(w,&ins[i].env,5);}
 }
  static u8 mpt[NPOS][TRACKS];
 /* liefert Groesse, 0 = mehr als 127 verschiedene Spalten */
@@ -443,6 +473,7 @@ static int readChunk(const u8*f,u32 n){
   for(i=1;i<=li;i++,q+=44){getIns(&ins[i],f+q);
     if(ver>1&&f[q+43]){r=f[q+43]&127;ins[i].own=1;ins[i].pool=f[q+43]>>7;mcpy(mrel[i],f+q+44,r*4);q+=r*4;}}
   if(ver==4&&song.np==np&&e-q>=4+(u32)np*PNAME&&g32(f+q)==0x504e414d)for(i=0,q+=4;i<np;i++,q+=PNAME){char*d=song.part[i].name;mcpy(d,f+q,PNAME-1);d[PNAME-1]=0;for(r=0;d[r];r++)if((d[r]&127)<32||d[r]==127)d[r]='.';}
+  if(ver==4&&e-q>=4+(u32)li*5&&g32(f+q)==0x41445352)for(i=1,q+=4;i<=li;i++,q+=5){Ins*x=&ins[i];mcpy(&x->env,f+q,5);x->env&=1;if(x->sus>64)x->sus=64;}
   if(ver<3)for(i=song.np-1;i>=0;i--)if(tpEmpty(song.part[i].tp))delPart(i);
   reindex();return 1;
 }

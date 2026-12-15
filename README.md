@@ -1,86 +1,80 @@
 # Simple Tracker
 
 **Ein Tracker für den Amiga, der sich wie ein Sequencer bedienen lässt.**
-Freie Parts auf einer Zeitleiste, eine Klavierrolle mit Werte-Leiste und trotzdem scrollende Patterns wie im ProTracker.
-Speichert TFMX mit 4 oder 7 Stimmen und normale MODs mit 4 oder 8 Spuren.
+Freie Parts auf einer Zeitleiste, eine Klavierrolle mit Werte-Leiste, ein Sample-Editor mit ADSR und trotzdem scrollende Patterns.
+Läuft auf Grafikkarten (Picasso96) in jeder Auflösung ab 640x480 und auf dem Amiga-Chipsatz.
 
-![Spuransicht mit sieben Spuren, Parts und Lautstärke-Leiste](docs/spuren.png)
+![Spuransicht mit sieben Spuren und benannten Parts](docs/spuren.png)
 
 ## Auf einen Blick
 
 | | |
 |---|---|
-| **Spuren** | Parts zeilengenau verschieben, kopieren, kürzen, teilen und überlappen lassen |
+| **Spuren** | Parts frei verschieben, kopieren, kürzen, teilen, überlappen lassen und benennen |
 | **Noten** | Klavierrolle mit der Maus, darunter Lautstärke, Tonhöhe, Vibrato und mehr |
 | **Pattern** | Scrollende Patterns und Noteneingabe wie im ProTracker |
-| **Instrumente** | Samples laden (RAW und IFF 8SVX), je Spur oder je Part zuweisen, eigene TFMX-Makros |
+| **Samples** | Durchhören mit den Pfeiltasten, schneiden, blenden, Schleifen setzen, ADSR-Hüllkurve |
 | **Formate** | TFMX (4 und 7 Stimmen), MOD (4 und 8 Spuren), beides laden und speichern |
-| **System** | Kickstart 2.0 oder neuer, ab 68000 |
+| **System** | Kickstart 2.0 und 68020 oder neuer, Grafikkarte empfohlen |
 
 ## Spuransicht
 
-Parts liegen frei auf der Zeitleiste, auch krumm und übereinander. Wo der obere Part leer ist, klingt der untere durch.
-Die Aufteilung in Patterns erledigt der Tracker unsichtbar beim Abspielen und Speichern.
+Parts liegen frei auf der Zeitleiste, auch krumm und übereinander. Die Aufteilung in Patterns erledigt der Tracker unsichtbar.
 
 - **Ziehen** verschiebt einen Part, mit **Shift** wird kopiert. An den Rändern ziehen kürzt oder verlängert.
 - **Rechtsklick** gibt einem Part einen Namen, zum Beispiel Break oder FX.
-- **M** und **S** schalten jede Spur stumm oder solo.
-- **Strg + Z** nimmt bis zu zwölf Schritte zurück.
-
-Ganz links bekommt jede Spur ihr Instrument: auf den Namen klicken, Sample auswählen, fertig.
-
-![Auswahl des Instruments für eine Spur](docs/instrument.png)
+- Links bekommt jede Spur ihr Instrument, dazu **M** (stumm) und **S** (solo).
+- Breite und Höhe der Spuren lassen sich mit der Maus ziehen.
 
 ## Noten-Editor
 
-Ein Doppelklick auf einen Part öffnet die Klavierrolle. Links klicken setzt eine Note. Ihr Balken lässt sich überall
-anfassen und verschieben, am rechten Ende ziehen ändert die Länge, rechts klicken löscht.
-Unten links lässt sich für genau diesen Part ein anderes Instrument wählen.
+Ein Doppelklick auf einen Part öffnet die Klavierrolle. Klicken setzt eine Note, ziehen verschiebt sie, am rechten Ende ziehen
+ändert die Länge, Rechtsklick löscht. Die Leiste darunter zeigt einen von neun Werten zum Malen mit der Maus.
 
 ![Noten-Editor mit Klavierrolle und Lautstärke](docs/noten.png)
 
-Die Leiste unter den Noten zeigt einen von neun Werten. Das Dropdown wählt, welchen: Lautstärke, Tonhöhe, Instrument,
-Feinstimmung, Gleiten, Vibrato-Tempo, Vibrato-Tiefe, Ein-/Ausblenden oder Lautstärke-Effekt. Mit der Maus ziehen malt die Werte.
+## Samples durchhören und bearbeiten
 
-![Dropdown mit den neun Werten](docs/werte.png)
+Im Sample-Fenster wechseln die Pfeiltasten hoch und runter das Sample, links und rechts den Ordner. Man hört es sofort,
+auch im laufenden Song. `Abbrechen` holt das alte Sample zurück.
+
+![Sample-Fenster mit markiertem Sample und Wellenform](docs/samples.png)
+
+Der Sample-Editor schneidet, kopiert und blendet Bereiche, setzt Schleifen und legt Ausschnitte als neues Instrument ab.
+Die ADSR-Hüllkurve wird direkt an den Punkten gezogen und als TFMX-Makro gespeichert.
+
+![Sample-Editor mit Auswahl und ADSR-Kurve](docs/sample-editor.png)
 
 ## Patterns und Makros
 
-Wer lieber tippt, nimmt die Pattern-Ansicht. Sie zeigt dieselbe Musik mit 4, 7 oder 8 Spuren nebeneinander.
-Auf der Seite `MAKRO` lässt sich jedes Instrument als TFMX-Makro Befehl für Befehl bearbeiten.
+Wer lieber tippt, nimmt die Pattern-Ansicht. Jedes Instrument lässt sich außerdem als TFMX-Makro Befehl für Befehl bearbeiten.
 
-![Pattern-Ansicht mit sieben Spuren, rechts der Makro-Editor](docs/pattern.png)
+![Pattern-Ansicht mit sieben Spuren](docs/pattern.png)
 
-## Farben und Klang
+## Menüs, Farben, Auflösung
 
-`SETUP` bietet sechs Farbschemen (drei dunkle, drei hellere) und die Mischrate für 7 und 8 Spuren, von 11 bis 28 kHz.
-Beides bleibt gespeichert.
+Alle Funktionen stehen im Menü, die Dateifunktionen und Fenster zusätzlich in der Iconleiste.
 
-![Noten-Editor im Farbschema Graphit, rechts die Einstellungen](docs/setup.png)
+![Geöffnetes Menü Part](docs/menue.png)
 
-## Formate
+In den Einstellungen gibt es sieben Farbschemen, die Mischrate und die Auflösung. Sie wechselt sofort, auch während der Song läuft.
 
-Der Knopf `MODUS` legt fest, mit wie vielen Spuren gearbeitet wird:
-
-| Modus | Speichern als |
-|---|---|
-| 4 Spuren | TFMX oder MOD |
-| 7 Spuren | TFMX |
-| 8 Spuren | MOD |
+![Farbschema Graphit mit den Einstellungen](docs/setup.png)
 
 ## Loslegen
 
-1. [`bin/SimpleTracker`](bin/SimpleTracker) auf den Amiga kopieren und in der Shell starten.
-2. `SAMPLES` anklicken und ein Sample laden. Liegt ein Ordner `SYS:ST-XX` auf der Platte, öffnet er sich automatisch.
-3. `SPUREN` anklicken, ins Leere doppelklicken und Noten setzen.
-4. `SONG >` spielt ab, `SPEICHERN` legt den Song im Ordner `Songs` neben dem Programm ab.
+1. Den Ordner [`bin`](bin) auf den Amiga kopieren und `SimpleTracker` per Icon starten.
+2. In der Iconleiste das Sample-Fenster öffnen und ein Sample wählen. Einen Ordner `SYS:ST-XX` öffnet er von selbst.
+3. In der Spuransicht ins Leere doppelklicken und Noten setzen.
+4. Unten auf Abspielen klicken. Songs landen im Ordner `Songs` neben dem Programm.
 
-Tasten, Effekte, Makro-Editor und Grenzen stehen in der **[Anleitung](ANLEITUNG.md)**.
+Tasten, Effekte, Makros und Grenzen stehen in der **[Anleitung](ANLEITUNG.md)**.
 
 ## Stand
 
-Version 0.6. Getestet im Emulator als A1200 mit 2 MB Chip, 8 MB Fast und Kickstart 3.1, auf echter Hardware noch nicht.
+Version 0.8. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz und unter AROS mit einer RTG-Grafikkarte.
+Mit Picasso96 selbst und auf echter Hardware noch nicht getestet.
 
 ## Selbst bauen
 
-`sh src/build.sh` (braucht `gcc-m68k-linux-gnu` und `python3`)
+`sh src/build.sh` (braucht `gcc-m68k-linux-gnu` und `python3`). Hinweise zu den Schriften: [`src/SCHRIFTEN.txt`](src/SCHRIFTEN.txt)
