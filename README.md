@@ -23,6 +23,7 @@ Parts liegen frei auf der Zeitleiste, auch krumm und übereinander. Wo der obere
 Die Aufteilung in Patterns erledigt der Tracker unsichtbar beim Abspielen und Speichern.
 
 - **Ziehen** verschiebt einen Part, mit **Shift** wird kopiert. An den Rändern ziehen kürzt oder verlängert.
+- **Rechtsklick** gibt einem Part einen Namen, zum Beispiel Break oder FX.
 - **M** und **S** schalten jede Spur stumm oder solo.
 - **Strg + Z** nimmt bis zu zwölf Schritte zurück.
 
@@ -32,7 +33,8 @@ Ganz links bekommt jede Spur ihr Instrument: auf den Namen klicken, Sample ausw�
 
 ## Noten-Editor
 
-Ein Doppelklick auf einen Part öffnet die Klavierrolle. Links klicken setzt eine Note, ziehen verschiebt sie, rechts klicken löscht.
+Ein Doppelklick auf einen Part öffnet die Klavierrolle. Links klicken setzt eine Note. Ihr Balken lässt sich überall
+anfassen und verschieben, am rechten Ende ziehen ändert die Länge, rechts klicken löscht.
 Unten links lässt sich für genau diesen Part ein anderes Instrument wählen.
 
 ![Noten-Editor mit Klavierrolle und Lautstärke](docs/noten.png)
@@ -48,6 +50,13 @@ Wer lieber tippt, nimmt die Pattern-Ansicht. Sie zeigt dieselbe Musik mit 4, 7 o
 Auf der Seite `MAKRO` lässt sich jedes Instrument als TFMX-Makro Befehl für Befehl bearbeiten.
 
 ![Pattern-Ansicht mit sieben Spuren, rechts der Makro-Editor](docs/pattern.png)
+
+## Farben und Klang
+
+`SETUP` bietet sechs Farbschemen (drei dunkle, drei hellere) und die Mischrate für 7 und 8 Spuren, von 11 bis 28 kHz.
+Beides bleibt gespeichert.
+
+![Noten-Editor im Farbschema Graphit, rechts die Einstellungen](docs/setup.png)
 
 ## Formate
 
@@ -70,7 +79,7 @@ Tasten, Effekte, Makro-Editor und Grenzen stehen in der **[Anleitung](ANLEITUNG.
 
 ## Stand
 
-Version 0.5. Getestet im Emulator als A1200 mit 2 MB Chip, 8 MB Fast und Kickstart 3.1, auf echter Hardware noch nicht.
+Version 0.6. Getestet im Emulator als A1200 mit 2 MB Chip, 8 MB Fast und Kickstart 3.1, auf echter Hardware noch nicht.
 
 ## Selbst bauen
 

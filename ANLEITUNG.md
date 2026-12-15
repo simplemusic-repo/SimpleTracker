@@ -36,6 +36,8 @@ Freie Parts auf einer Zeitleiste. Die Aufteilung in Patterns passiert unsichtbar
   Am linken oder rechten Rand ziehen = kürzen oder verlängern (bis 64 Zeilen).
 - `RASTER` links im Panel stellt ein, auf wie viele Zeilen Parts einrasten (1 bis 64).
 - Parts dürfen sich überlappen. Der zuletzt bewegte liegt oben. Wo er leer ist, klingt der untere durch.
+- Rechtsklick auf einen Part öffnet ein Feld für seinen Namen (bis 11 Zeichen). Return übernimmt, Esc bricht ab. Kopien behalten den Namen.
+- `PART-TON` links verschiebt den gewählten Part in Halbtönen.
 - Doppelklick auf einen Part öffnet ihn im Noten-Editor, Return im Pattern. Doppelklick ins Leere = neuer Part.
 - Instrument der Spur: ganz links auf den Namen klicken und eins der geladenen Samples wählen. Es gilt für alle Noten der Spur.
   `je Note` nimmt wieder die Instrumente aus dem Pattern, zum Beispiel für Schlagzeug.
@@ -49,7 +51,9 @@ Freie Parts auf einer Zeitleiste. Die Aufteilung in Patterns passiert unsichtbar
 
 ### Noten
 
-Links klicken setzt eine Note, ziehen verschiebt sie in Zeit und Tonhöhe, rechts klicken löscht.
+Links klicken setzt eine Note. Der Balken zeigt, wie lange sie klingt: bis zur nächsten Note, bis Note-aus oder bis zum Ende des Parts.
+Der Balken lässt sich überall anfassen und in Zeit und Tonhöhe verschieben. Am rechten Ende ziehen ändert die Länge, rechts klicken löscht.
+Ein kurzer Klick auf den Balken hinter dem gelben Anfang setzt dort eine neue Note mit gleicher Tonhöhe.
 Cursor hoch/runter scrollt, mit Shift um eine Oktave, Tab springt zum nächsten Part. Strg+Z geht auch hier.
 
 ### Werte-Leiste

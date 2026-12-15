@@ -28,7 +28,8 @@ typedef struct {
 } Ins;
 
 /* Part: st = Startzeile im Song, zeigt cells[tp][off .. off+len-1]. Spaeter im Feld = liegt oben. */
-typedef struct {u16 st;u8 len,off,trk,tp;s8 trn;u8 ins;} Part;      /* ins: eigenes Instrument, 0 = wie Spur */
+#define PNAME 12
+typedef struct {u16 st;u8 len,off,trk,tp;s8 trn;u8 ins;char name[PNAME];} Part;      /* ins: eigenes Instrument, 0 = wie Spur */
 typedef struct {
   char name[24];
   u8 speed; u8 mode;                         /* 0: 4 Spuren, 1: 7 Spuren TFMX, 2: 8 Spuren MOD */
@@ -89,7 +90,9 @@ static int tpEmpty(int tp){int r;for(r=0;r<ROWS;r++)if(cellFull(&cells[tp][r]))r
 static int tpUsed(int tp){int i;for(i=0;i<song.np;i++)if(song.part[i].tp==tp)return 1;return 0;}
 static int freeTp(void){int i;for(i=0;i<NTP;i++)if(!tpUsed(i)&&tpEmpty(i))return i;return NONE;}
 static int addPart(int st,int len,int off,int trk,int tp,int trn){
-  Part*p;if(song.np>=NPART)return -1;p=&song.part[song.np];p->st=st;p->len=len;p->off=off;p->trk=trk;p->tp=tp;p->trn=trn;p->ins=0;return song.np++;}
+  Part*p;if(song.np>=NPART)return -1;p=&song.part[song.np];p->st=st;p->len=len;p->off=off;p->trk=trk;p->tp=tp;p->trn=trn;p->ins=0;mset(p->name,0,PNAME);return song.np++;}
+/* Kopie eines Parts an anderer Stelle: Instrument und Name mitnehmen */
+static void likePart(int i,const Part*q){song.part[i].ins=q->ins;mcpy(song.part[i].name,q->name,PNAME);}
 static void delPart(int i){for(;i<song.np-1;i++)song.part[i]=song.part[i+1];song.np--;}
 static int topPart(int i){Part p=song.part[i];delPart(i);song.part[song.np++]=p;return song.np-1;}
 
@@ -361,6 +364,9 @@ static void eChunk(Out*w,int li){
     b[37]=q->decS;b[38]=q->decT;b[39]=q->rel;b[40]=q->vDel;b[41]=q->vSpd;b[42]=q->vDep;
     if(q->own){for(n=MSTEPS;n>1&&!g32(mrel[i]+(n-1)*4);)n--;b[43]=n|(q->pool?128:0);}
     eb(w,b,44);eb(w,mrel[i],n*4);}
+  /* Namen der Parts haengen hinten dran, aeltere Versionen lesen darueber hinweg */
+  for(i=0;i<song.np&&!song.part[i].name[0];)i++;
+  if(i<song.np){e32(w,0x504e414d);for(i=0;i<song.np;i++)eb(w,song.part[i].name,PNAME);}
 }
  static u8 mpt[NPOS][TRACKS];
 /* liefert Groesse, 0 = mehr als 127 verschiedene Spalten */
@@ -436,6 +442,7 @@ static int readChunk(const u8*f,u32 n){
   for(i=0;i<=mx;i++)for(r=0;r<ROWS;r++){mcpy(&cells[i][r],f+q,5);q+=5;fixCell(&cells[i][r]);}
   for(i=1;i<=li;i++,q+=44){getIns(&ins[i],f+q);
     if(ver>1&&f[q+43]){r=f[q+43]&127;ins[i].own=1;ins[i].pool=f[q+43]>>7;mcpy(mrel[i],f+q+44,r*4);q+=r*4;}}
+  if(ver==4&&song.np==np&&e-q>=4+(u32)np*PNAME&&g32(f+q)==0x504e414d)for(i=0,q+=4;i<np;i++,q+=PNAME){char*d=song.part[i].name;mcpy(d,f+q,PNAME-1);d[PNAME-1]=0;for(r=0;d[r];r++)if((d[r]&127)<32||d[r]==127)d[r]='.';}
   if(ver<3)for(i=song.np-1;i>=0;i--)if(tpEmpty(song.part[i].tp))delPart(i);
   reindex();return 1;
 }
