@@ -2,7 +2,7 @@
 #define AMIGA 1
 #include "core.c"
 #include "amiga.h"
-#define VERSION "0.13"
+#define VERSION "0.14"
 #define CUSTOM ((volatile u16*)0xdff000)
 #define CHIP 0x10002
 #define ANY  0x10000
@@ -16,10 +16,11 @@ static void lg(const char*t,u32 v){u32 h=Open((u32)"PROGDIR:log",1004);char b[10
 #include "edit.c"
 #include "view.c"
 #include "win.c"
-static void cfgIo(int wr){u32 h=Open((u32)"PROGDIR:SimpleTracker.cfg",wr?1006:1005);u8 b[12];int n;if(!h)return;
-  if(wr)Write(h,cfg,12);else if((n=Read(h,b,12))>=6&&b[0]=='S'){cfg[2]=b[2]<NTH?b[2]:0;cfg[3]=b[3]<4?b[3]:1;cfg[5]=b[5];if(n==12){cfg[10]=b[10];cfg[11]=b[11]&1;}if(b[1]=='V'&&n>=10&&g16(b+6)>=640&&g16(b+8)>=480){cfg[4]=b[4]&1;mcpy(cfg+6,b+6,4);}}Close(h);}
+static void cfgIo(int wr){u32 h=Open((u32)"PROGDIR:SimpleTracker.cfg",wr?1006:1005);u8 b[14];int n;if(!h)return;
+  if(wr)Write(h,cfg,14);else if((n=Read(h,b,14))>=6&&b[0]=='S'){cfg[2]=b[2]<NTH?b[2]:0;cfg[3]=b[3]<4?b[3]:1;cfg[5]=b[5];if(n>=12){cfg[10]=b[10];cfg[11]=b[11]&1;}if(n==14&&b[12]&&b[12]<17)cfg[12]=b[12];if(b[1]=='V'&&n>=10&&g16(b+6)>=640&&g16(b+8)>=480){cfg[4]=b[4]&1;mcpy(cfg+6,b+6,4);}}Close(h);}
 static void playerQuiet(void){Disable();playerReset();Enable();}
 #include "smped.c"
+#include "flt.c"
 #include "sid.c"
 #include "syn.c"
 #include "ui.c"
@@ -83,27 +84,29 @@ itMenu=-1;
       for(w=0;w<NW&&wn[w].w!=iw;)w++;if(w==NW)continue;x-=wn[w].ox;y-=wn[w].oy;
       if(cl==0x400){
 #ifdef SHOT
-        if(cd==0x58)key(w,0x7a,q);else if(cd==0x59)key(w,0x7b,q);else if(cd==0x5f)shot();else if(cd==0x46&&(q&3))bench();else
 #endif
         key(w,cd,q);}
       else if(cl==0x200){if(w==SMP)shutTool(w);else cancelWin(w);}
-      else if(cl==8){if(cd==0x68)mouseDown(w,x,y,0);else if(cd==0x69)mouseDown(w,x,y,1);else if(cd==0xe8||cd==0xe9)mouseUp(x,y,q&3);}
+      else if(cl==8){mQ=q;if(cd==0x68)mouseDown(w,x,y,0);else if(cd==0x69)mouseDown(w,x,y,1);else if(cd==0xe8||cd==0xe9)mouseUp(x,y,q&3);}
       to(MAIN);if(quit)break;}
     if(quit)break;
     if(modeEnd&&(s32)(ticks-modeEnd)>=0)newMode=-1;
     if(newMode){int k=newMode;newMode=0;switchMode(k);if(quit)break;continue;}
     if(smpWant){smpTry();to(MAIN);}
     if(s&vblSig){frames++;if(frames%25==0){drawMem(0);to(MAIN);}
-      if(wn[POP].w)popHover();
+      if(wn[POP].w)popHover();popWatch();to(MAIN);
+      if(frames%25==12&&!lmb&&!bakN&&!smpWant&&!syWant&&syK<0)varSync();
+      if(cfgD&&frames-cfgD>150){cfgD=0;cfgIo(1);}
       mx=(s16)g16((u8*)wn[MAIN].w+14);my=(s16)g16((u8*)wn[MAIN].w+12);
       ptrHover(mx,my);
       if(lmb&&repZ.rep&&--rep<=0){rep=3;cmd(repZ.cmd,repZ.arg,repR);}
       synTick();if(dragV)velAt(mx,my);if(dragN)rollDrag(mx,my);if(dragK)dragArr(mx,my);
       if(dragE&&wn[SND].w){sedDrag((s16)g16((u8*)wn[SND].w+14)-wn[SND].ox,(s16)g16((u8*)wn[SND].w+12)-wn[SND].oy);to(MAIN);}
       if(dragL){List*l=dragL;int H=l->rows*LR,y=(s16)g16((u8*)wn[l->win].w+12)-wn[l->win].oy-l->y;if(l->n>l->rows)lsTop(l,(y*l->n/H)-l->rows/2);to(MAIN);}
-      if(playing&&rowFlag&&(dragK<6||dragK==9)){rowFlag=0;follow();}
+      if(playing&&rowFlag&&(dragK<6||dragK==9)&&dragN!=7){rowFlag=0;follow();}
       vu(0);}
   }
+  if(cfgD)cfgIo(1);
   clockOff();Disable();playing=0;playerReset();Enable();RemIntServer(5,&irq);CUSTOM[0x9a/2]=0x400;CUSTOM[0x96/2]=15;CUSTOM[0x9c/2]=0x400;SetIntVector(10,oldVec);smpKeep(1);edExit();freePool();
   for(i=0;i<NINS;i++)if(ins[i].data){FreeMem(ins[i].data,ins[i].len);ins[i].data=0;}
   if(audioOk)CloseDevice(ioa);

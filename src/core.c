@@ -89,6 +89,8 @@ static void bpmSet(int v){int s=song.speed,d,k;v=v<32?32:v>255?255:v;
 static u16 pidx[NPART],pfrom[TRACKS+1];      /* Parts nach Spur sortiert, unten zuerst */
 static void reindex(void){int t,i,n=0;for(t=0;t<TRACKS;t++){pfrom[t]=n;for(i=0;i<song.np;i++)if(song.part[i].trk==t)pidx[n++]=i;}pfrom[TRACKS]=n;}
 static int cellFull(const Cell*c){return c->note||c->fx||c->par||c->ins||c->vol;}
+static u8 vB[NINS],vT[NINS],insCh[NINS];           /* gefilterte Varianten: Vorlage und Filter (flt.c); insCh = Instrument geaendert */
+static int bI(int i){return i<NINS&&vB[i]?vB[i]:i;}
 static int slave(int t){return t>0&&song.drum[t-1]==2;}             /* Spur gehoert als zweite Stimme zur Drumspur davor */
 static int mst(int t){return slave(t)?t-1:t;}
 static int dV(int t){return !song.drum[t]?0:song.drum[t]==2&&t+1<NT?2:1;}
@@ -107,7 +109,7 @@ static Cell*findCell(int abs,int t,int*pp){
 static void cellRaw(int abs,int t,Cell*o){
   int k;Cell*c=findCell(abs,t,&k);
   if(!c){mset(o,0,sizeof*o);return;}
-  *o=*c; if(o->note&&o->note!=NOTEOFF&&!song.drum[mst(t)]){int i=song.part[k].ins?song.part[k].ins:song.tins[t];if(i)o->ins=i;}
+  *o=*c; if(o->note&&o->note!=NOTEOFF){int i=song.drum[mst(t)]?0:song.part[k].ins?song.part[k].ins:song.tins[t],b=o->ins<NINS?vB[o->ins]:0;if(i){if(b!=i||!ins[o->ins].len)o->ins=i;}else if(b&&!ins[o->ins].len)o->ins=b;}
   if(song.part[k].trn&&o->note&&o->note!=NOTEOFF){int n=o->note+song.part[k].trn;while(n<1)n+=12;while(n>NOTEMAX)n-=12;o->note=n;}
 }
 /* ---- Delay: Echos entstehen beim Lesen der Zeile, im Part stehen sie nicht ---- */
@@ -457,6 +459,8 @@ static void eChunk(Out*w,int li){
   if(song.bpm!=125){h[0]=song.bpm;h[1]=0;e32(w,0x54414b54);eb(w,h,2);}
   for(i=1,r=0;i<=li;i++)if(sid[i].on&&ins[i].len)r++;
   if(r){e32(w,0x53494453);h[0]=r;h[1]=sizeof(Sid);eb(w,h,2);for(i=1;i<=li;i++)if(sid[i].on&&ins[i].len){h[0]=i;eb(w,h,1);eb(w,&sid[i],sizeof(Sid));}}
+  for(i=1,r=0;i<=li;i++)if(vB[i]&&ins[i].len)r++;                  /* gefilterte Varianten */
+  if(r){e32(w,0x46494c54);h[0]=r;h[1]=3;eb(w,h,2);for(i=1;i<=li;i++)if(vB[i]&&ins[i].len){h[0]=i;h[1]=vB[i];h[2]=vT[i];eb(w,h,3);}}
 }
  static u8 mpt[NPOS][TRACKS];
 /* liefert Groesse, 0 = mehr als 127 verschiedene Spalten */
@@ -499,7 +503,7 @@ static u32 exportMdat(u8*o){
   e32(&w,0x5354524b);e32(&w,ck);
   return w.n;
 }
-static void insClear(void){int i;mset(sid,0,sizeof sid);mset(ins,0,sizeof ins);mset(mrel,0,sizeof mrel);for(i=0;i<NINS;i++)ins[i].vol=64;}
+static void insClear(void){int i;mset(vB,0,sizeof vB);mset(vT,0,sizeof vT);mset(insCh,0,sizeof insCh);mset(sid,0,sizeof sid);mset(ins,0,sizeof ins);mset(mrel,0,sizeof mrel);for(i=0;i<NINS;i++)ins[i].vol=64;}
 static void fixCell(Cell*c){if(c->ins>=NINS)c->ins=0;if(c->vol>16)c->vol=0;if(c->note>NOTEMAX&&c->note!=NOTEOFF)c->note=0;c->fx&=15;}
 static void getIns(Ins*x,const u8*b){mcpy(x->name,b,21);x->name[21]=0;
   x->len=g32(b+22)&0x1fffe;x->ls=g32(b+26)&0x1fffe;x->ll=g32(b+30)&0x1fffe;
@@ -544,6 +548,7 @@ static int readChunk(const u8*f,u32 n){
     for(i=0;i<np;i++){Part*p=&song.part[i];p->tp2=f[q+i]<=mx&&f[q+i]!=p->tp&&song.drum[p->trk]?f[q+i]:NONE;for(r=0;r<i;r++)if(song.part[r].tp==p->tp){p->tp2=song.part[r].tp2;break;}}q+=np;}
   if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x54414b54){if(f[q+4]>=32)song.bpm=f[q+4];q+=6;}
   if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x53494453&&f[q+5]==sizeof(Sid)&&e-q>=6+(u32)f[q+4]*(sizeof(Sid)+1)){i=f[q+4];q+=6;while(i--){r=f[q];if(r&&r<=li){mcpy(&sid[r],f+q+1,sizeof(Sid));sidFix(&sid[r]);if(!ins[r].len)sid[r].on=0;}q+=1+sizeof(Sid);}}
+  if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x46494c54&&f[q+5]==3&&e-q>=6+(u32)f[q+4]*3){i=f[q+4];q+=6;while(i--){int b=f[q+1],t=f[q+2];r=f[q];if(r&&r<=li&&b&&b<=li&&b!=r&&t&&t<6&&ins[r].len){vB[r]=b;vT[r]=t;}q+=3;}for(i=1;i<=li;i++)if(vB[i]&&vB[vB[i]])vB[i]=0;}
   if(ver<3)for(i=song.np-1;i>=0;i--)if(tpEmpty(song.part[i].tp))delPart(i);
   reindex();return 1;
 }

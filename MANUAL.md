@@ -18,6 +18,8 @@
 | Ctrl + mouse wheel | Zoom in the track view, scroll sideways in the note editor |
 | Enter (keypad), right Amiga | Play song |
 | 0 (keypad) | Stop |
+| E | Pencil or mouse in the note and drum editor (while recording or entering notes, E stays a note) |
+| V | Enter the volume of the selected notes |
 | Right Alt | Play pattern |
 | Cursor, Tab | Move, next track or next part |
 | Shift + cursor left/right | Change position |
@@ -26,7 +28,7 @@
 | Key left of Z (`<` on German keyboards) | Note off (`===`) |
 
 With Amiga or Ctrl: **N** new, **O** open, **S** save, **Z** undo, **C** and **V** copy and paste a part, **T** split,
-**L** samples, **I** instruments, **E** sample editor, **M** macro, **K** SID synthesizer, **Q** quit.
+**A** select all notes, **L** samples, **I** instruments, **E** sample editor, **M** macro, **K** SID synthesizer, **Q** quit.
 
 The arrows next to a value change it in larger steps with the right mouse button. The mouse wheel scrolls lists and views
 and changes values (with a driver that follows the NewMouse standard).
@@ -51,7 +53,13 @@ The program starts in English. `File > Settings` (the cog) switches to German an
 - Parts may overlap. The one moved last is on top. Where it is empty, the lower one can be heard.
 - Right-click a part to name it (up to 11 characters). Double-click opens the note editor, Return opens the pattern.
   Double-click an empty spot to create a part.
-- Track instrument: click the field on the left. `Per note` uses the instruments from the pattern.
+- Kind of track: click the field on the left. At the top you choose between `Sample`, `Synthesizer (SID)` and `Drum track`.
+  `Sample` opens the sample window, `Synthesizer` creates a SID sound right away and opens its window. You can switch at any time.
+- The button with the small picture next to it shows what is on the track: a wave for a sample, a keyboard for the SID synthesizer,
+  a drum for a drum track. Click it to open the matching editor, click it again to close it. If the track uses several sounds, a list appears.
+- Load another sample for a track: right-click that button, or choose `Sample: load a new one` in the menu of the track.
+  Other tracks that use the same sample keep it.
+- Track instrument: the same field lists the instruments that are already loaded. `Per note` uses the instruments from the pattern.
   An instrument set for a part takes priority. Such parts have a dark dot at the top right.
 - `Split at marker` cuts at the yellow marker, which is where you clicked. Copies share their content,
   `Detach from copies` makes a part independent.
@@ -61,10 +69,25 @@ The program starts in English. `File > Settings` (the cog) switches to German an
 
 ## Notes
 
-A click places a note that fills exactly one grid cell and ends there. `Grid` in the info line sets the note length (default 1/4).
+There are two ways of working. The pointer shows which one is active, the key **E** or the icon bar switches.
+
+**Pencil:** A click places a note that fills exactly one grid cell and ends there. `Grid` in the info line sets the note length (default 1/4).
 Drag the right end to make the note longer or shorter. It only sounds longer than its sample if the sample has a loop.
 A track plays one note at a time, so a note ends at the next one at the latest.
-Drag a note to move it in grid steps, right-click to delete it.
+Drag a note to move it in grid steps, right-click to delete it. Hold Shift and drag to select notes with a frame.
+
+**Mouse:** Places no new notes. Drag a frame around notes to select them, Shift + click adds or removes a single note.
+Drag a selected note to move all of them, Del deletes them. Dragging the right end still changes the length of a note.
+Right-click a selection for its menu:
+
+- **Volume:** from 0 to 127, as a fixed value, louder or quieter. The formats know 16 steps, so the value is rounded to steps of 8.
+- **Filter:** three low-pass and two high-pass filters. The Amiga has no filter per voice, so the tracker creates a filtered copy
+  of the sample for these notes. It needs chip RAM and one of the 31 MOD instruments, and it sounds the same in every player.
+  If you change the original sound, the copies follow. Filtered notes have a small dot.
+
+`Volume` in the info line at the top sets the volume of new notes (default 80) and is remembered. Click the number to type a value.
+In a MOD a volume below 127 uses the effect column of that row. If the row already has an effect, the effect takes priority.
+
 If a part does not fit on the screen, a scroll bar appears at the right above the value strip. Ctrl + mouse wheel scrolls as well.
 Cursor up/down scrolls, with Shift by an octave.
 
@@ -73,14 +96,16 @@ Each row can hold one effect. Rows that are taken show a small dot.
 
 ## Drum track
 
-- To create one, click the instrument of a track on the left and choose `Turn into drum track`. The tracker asks once for one or two tracks.
+- To create one, click the instrument of a track on the left and choose `Drum track`. The tracker asks once for one or two tracks.
   - **1 track:** a new hit replaces the previous one.
   - **2 tracks:** two hits can sound at the same time. The second track is added automatically and the tracker distributes the hits.
     One track has to be free for this.
 - You can switch at any time in the same place. Nothing is lost when going down to one track: hits that no longer sound are shown as outlines.
 - Double-click a part to open the drum editor. Each of the 16 rows is a sample. Click its name to hear it. The arrow next to it
   chooses another sample, loads a new one, picks a SID drum or changes the pitch.
-- Click the grid to set or clear a hit, drag to keep painting. `Grid` sets the spacing.
+- With the pencil, click the grid to set or clear a hit, drag to keep painting. `Grid` sets the spacing.
+- With the mouse (key E) you select hits with a frame and move them, also to another row. The right-click menu for volume and filter
+  is the same as in the note editor.
 - The value strip shows the hits of the selected row, for example their volume.
 - The keys from Z (Y on German keyboards) play the 16 samples. While recording or entering notes they also set hits.
 

@@ -2,10 +2,11 @@
 
 [Back to the front page](../../README.md)
 
-The ready-made text for the latest version is in [v0.13.md](v0.13.md).
+The ready-made text for the latest version is in [v0.14.md](v0.14.md).
 
 | Version | New |
 |---|---|
+| **[v0.14](v0.14.md)** | Kind of track (sample, SID, drums) and editor button per track, selecting notes, volume and filter per note, pencil |
 | **[v0.13](v0.13.md)** | English interface, German selectable in the settings, English manual |
 | **v0.12** | SID synthesizer with 256 sounds, loop bar, live recording, zoom, grid lines, Space for start and stop |
 | **v0.11** | Tempo in BPM, one shared grid in note values, chip and fast RAM display |

@@ -1,5 +1,5 @@
 /* Texte: TX(englisch,deutsch) im Code, T2 in festen Listen; tr waehlt dann beim Zeichnen. cfg[11]: 0 = English, 1 = Deutsch */
-static u8 cfg[12];
+static u8 cfg[14];
 #define TX(e,d) (cfg[11]?d:e)
 #define T2(e,d) "\1" e "\0" d
 static const char*tr(const char*s){if(*s==1){s++;if(cfg[11]){while(*s)s++;s++;}}return s;}

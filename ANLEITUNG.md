@@ -12,6 +12,8 @@
 | F6–F10 | Zeile 0, 16, 32, 48, 63 |
 | Enter (Ziffernblock), rechte Amiga | Song abspielen |
 | 0 (Ziffernblock) | Stopp |
+| E | Stift oder Maus im Noten- und Drum-Editor (bei Aufnahme und Eingabe bleibt E eine Note) |
+| V | Lautstärke der ausgewählten Noten eingeben |
 | rechte Alt | Pattern abspielen |
 | Leertaste | Start und Stopp, wie in Cubase |
 | `*` | Aufnahme an und aus |
@@ -26,7 +28,7 @@
 | Taste links neben Y (<) | Note loslassen (`===`) |
 
 Mit Amiga oder Strg: **N** neu, **O** öffnen, **S** speichern, **Z** zurücknehmen, **C** und **V** Part kopieren und einfügen, **T** teilen,
-**L** Samples, **I** Instrumente, **E** Sample-Editor, **M** Makro, **K** SID-Synthesizer, **Q** beenden.
+**A** alle Noten auswählen, **L** Samples, **I** Instrumente, **E** Sample-Editor, **M** Makro, **K** SID-Synthesizer, **Q** beenden.
 
 Die Pfeile an den Wertfeldern ändern mit der rechten Maustaste in größeren Schritten. Das Mausrad scrollt Listen und Ansichten
 und ändert Wertfelder (Treiber nach dem NewMouse-Standard).
@@ -50,7 +52,13 @@ Das Programm startet auf Englisch. `File > Settings` (Zahnrad) schaltet unter `L
   Eine Zeile ist ein Sechzehntel, wie in einem MOD mit Standardtempo.
 - Parts dürfen sich überlappen. Der zuletzt bewegte liegt oben. Wo er leer ist, klingt der untere durch.
 - Rechtsklick auf einen Part = Name (bis 11 Zeichen). Doppelklick = Noten-Editor, Return = Pattern. Doppelklick ins Leere = neuer Part.
-- Instrument der Spur: links auf das Feld klicken. `je Note` nimmt die Instrumente aus dem Pattern, zum Beispiel für Schlagzeug.
+- Art der Spur: links auf das Feld klicken. Ganz oben stehen `Sample`, `Synthesizer (SID)` und `Drumspur`.
+  `Sample` öffnet das Sample-Fenster, `Synthesizer` legt gleich einen SID-Klang an und öffnet sein Fenster. Umschalten geht jederzeit.
+- Der Knopf mit dem kleinen Bild daneben zeigt, was auf der Spur liegt: Welle = Sample, Tastatur = SID-Synthesizer, Trommel = Drumspur.
+  Ein Klick öffnet den passenden Editor, noch ein Klick schließt ihn. Liegen mehrere Klänge auf der Spur, erscheint eine Liste.
+- Neues Sample für eine Spur laden: Rechtsklick auf diesen Knopf oder `Sample: neues laden` im Menü der Spur.
+  Andere Spuren, die dasselbe Sample benutzen, behalten es.
+- Instrument der Spur: Dasselbe Feld listet die schon geladenen Instrumente. `je Note` nimmt die Instrumente aus dem Pattern, zum Beispiel für Schlagzeug.
   Das Instrument eines Parts geht vor. Solche Parts haben oben rechts einen dunklen Punkt.
 - `Teilen` schneidet an der gelben Marke (Klickstelle). Kopien teilen sich den Inhalt, `Von Kopien trennen` macht einen Part unabhängig.
 - Breite der Spurspalte: am rechten Rand ziehen, oben im Lineal ist ein Anfasser. Höhe aller Spuren: die Unterkante einer Spur ziehen,
@@ -59,10 +67,25 @@ Das Programm startet auf Englisch. `File > Settings` (Zahnrad) schaltet unter `L
 
 ## Noten
 
-Klicken setzt eine Note, die genau ein Rasterfeld füllt und an dessen Ende aufhört. `Raster` in der Infozeile stellt die Notenlänge ein
+Es gibt zwei Arbeitsweisen. Der Mauszeiger zeigt, welche an ist, die Taste **E** oder die Iconleiste schaltet um.
+
+**Stift:** Klicken setzt eine Note, die genau ein Rasterfeld füllt und an dessen Ende aufhört. `Raster` in der Infozeile stellt die Notenlänge ein
 (voreingestellt 1/4). Am rechten Ende ziehen macht die Note länger oder kürzer. Länger als das Sample klingt sie nur, wenn es eine
 Schleife hat. Auf einer Spur klingt immer nur eine Note, deshalb endet sie spätestens an der nächsten.
-Anfassen und ziehen verschiebt in Rasterschritten, Rechtsklick löscht.
+Anfassen und ziehen verschiebt in Rasterschritten, Rechtsklick löscht. Mit Shift ziehen wählt Noten mit einem Rahmen aus.
+
+**Maus:** Setzt keine neuen Noten. Ein Rahmen um die Noten wählt sie aus, Shift + Klick nimmt einzelne dazu oder heraus.
+An einer ausgewählten Note ziehen verschiebt alle, Entf löscht sie. Am rechten Ende lässt sich weiterhin die Länge ändern.
+Rechtsklick auf die Auswahl öffnet ihr Menü:
+
+- **Lautstärke:** 0 bis 127, als fester Wert, lauter oder leiser. Die Formate kennen 16 Stufen, der Wert wird deshalb auf Achterschritte gerundet.
+- **Filter:** drei Tiefpass- und zwei Hochpassfilter. Der Amiga hat keinen Filter je Stimme, deshalb legt der Tracker für diese Noten
+  eine gefilterte Kopie des Samples an. Sie braucht Chip-RAM und eines der 31 MOD-Instrumente und klingt in jedem Player gleich.
+  Änderst du den ursprünglichen Klang, ziehen die Kopien nach. Gefilterte Noten haben einen kleinen Punkt.
+
+`Laut` oben in der Infozeile ist die Lautstärke neuer Noten (voreingestellt 80), der Tracker merkt sie sich. Klick auf die Zahl = Wert eintippen.
+In einem MOD belegt eine Lautstärke unter 127 die Effektspalte der Zeile. Steht dort schon ein Effekt, geht der Effekt vor.
+
 Passt ein Part nicht ganz ins Bild, erscheint über der Werteleiste rechts ein Rollbalken, Strg + Mausrad scrollt ebenfalls.
 Cursor hoch/runter scrollt, mit Shift um eine Oktave.
 
@@ -71,14 +94,16 @@ Pro Zeile ist ein Effekt möglich, belegte Zeilen haben einen kleinen Punkt.
 
 ## Drumspur
 
-- Anlegen: links auf das Instrument der Spur klicken, dann `Drumspur daraus machen`. Der Tracker fragt einmal nach einer oder zwei Spuren.
+- Anlegen: links auf das Instrument der Spur klicken, dann `Drumspur` wählen. Der Tracker fragt einmal nach einer oder zwei Spuren.
   - **1 Spur:** Ein neuer Schlag löst den vorigen ab.
   - **2 Spuren:** Zwei Schläge können gleichzeitig klingen. Die zweite Spur kommt von selbst dazu, der Tracker verteilt die Schläge.
     Dafür muss eine Spur frei sein.
 - Umstellen geht jederzeit an derselben Stelle. Beim Wechsel auf eine Spur geht nichts verloren: Schläge, die nicht mehr klingen, erscheinen als Rahmen.
 - Doppelklick auf einen Part öffnet den Drum-Editor. Jede der 16 Zeilen ist ein Sample. Klick auf den Namen spielt es, der Pfeil daneben
   wählt ein anderes, lädt ein neues oder ändert die Tonhöhe.
-- Klick ins Raster setzt oder löscht einen Schlag, Ziehen malt weiter. `Raster` bestimmt den Abstand beim Malen.
+- Mit dem Stift setzt oder löscht ein Klick ins Raster einen Schlag, Ziehen malt weiter. `Raster` bestimmt den Abstand beim Malen.
+- Mit der Maus (Taste E) wählst du Schläge per Rahmen aus und verschiebst sie, auch in eine andere Zeile.
+  Das Rechtsklick-Menü für Lautstärke und Filter ist dasselbe wie im Noten-Editor.
 - Die Werteleiste unten zeigt die Schläge der gewählten Zeile, zum Beispiel ihre Lautstärke.
 - Tasten ab Y spielen die 16 Samples. Bei eingeschalteter Eingabe setzen sie auch Schläge.
 

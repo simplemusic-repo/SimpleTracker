@@ -13,7 +13,8 @@ Runs on graphics cards with Picasso96 and on the Amiga chipset. Songs can be sav
 | Area | What it does |
 |---|---|
 | **Tracks** | 4, 7 or 8 tracks. Move, copy, shorten, extend, overlap and name parts |
-| **Tools** | Scissors and glue for parts and notes, twelve undo steps |
+| **Tools** | Scissors and glue for parts and notes, pencil and selection frame in the editors, twelve undo steps |
+| **Note selection** | Select notes or drum hits with a frame, then move them, set their volume or add a filter |
 | **Notes** | Piano roll with the mouse, with nine values to paint below it, such as volume and vibrato |
 | **Drums** | Drum editor with 16 samples, one or two hits at a time |
 | **SID** | C64 synthesizer with 256 sounds and knobs |
@@ -33,15 +34,25 @@ Parts sit freely on the timeline and may overlap. The tracker splits them into p
 
 - **Drag** a part to move it, hold **Shift** to copy. Drag its edges to make it shorter or longer, up to 256 rows.
 - **Scissors** and **glue** in the icon bar cut and join.
-- Each track has its instrument on the left, plus **M** (mute), **S** (solo) and **D** (delay).
+- The field on the left of a track sets what kind of track it is: **sample**, **SID synthesizer** or **drum track**.
+  The button with the small picture next to it opens the matching editor, a right-click on it loads a new sample.
+- **M** mutes a track, **S** plays it alone and **D** switches its delay.
 - Drag in the **loop bar** above to set the range that repeats.
+
+![The menu of a track with sample, synthesizer and drum track](docs/track-menu.png)
 
 ## Note editor
 
-Double-click a part to open the piano roll. A click places a note that fills exactly one grid cell. Drag it to move it, drag its right
-end to change its length, right-click to delete it. The strip below shows one of nine values to paint with the mouse.
+Double-click a part to open the piano roll. With the **pencil** a click places a note that fills exactly one grid cell. Drag it to move it,
+drag its right end to change its length, right-click to delete it. `Volume` at the top sets how loud new notes are. The strip below shows one of nine values to paint with the mouse.
 
 ![Note editor with piano roll and volume](docs/notes.png)
+
+The key **E** switches between the pencil and the **mouse**. With the mouse you drag a frame around notes and move them together.
+A right-click sets their volume from 0 to 127 or one of five filters. This works in the drum editor too.
+A filtered note gets its own, already filtered sample, so it sounds the same in every MOD player.
+
+![Selected notes with the menu for volume and filter](docs/select.png)
 
 ## Drum track
 
@@ -101,6 +112,8 @@ The settings offer seven color schemes, the mixing rate, the resolution and the 
 | `*` | Record |
 | `/` (keypad) | Loop on and off |
 | F3, F4, F5 | Pattern, tracks, notes |
+| E | Pencil or mouse in the note and drum editor |
+| V | Volume of the selected notes |
 | Shift + mouse wheel | Zoom |
 | Amiga or Ctrl + L, E, K | Samples, sample editor, SID synthesizer |
 | Amiga or Ctrl + Z | Undo |
@@ -125,7 +138,7 @@ The program starts in English. German can be selected in the settings.
 
 ## Status
 
-v0.13. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
+v0.14. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
 Not yet tested on real hardware. See [Versions](docs/Release/README.md) for what has changed.
 
 ## Building it yourself

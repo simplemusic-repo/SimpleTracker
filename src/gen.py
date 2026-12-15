@@ -69,6 +69,8 @@ def dele(d):
 def spl(d):
     d.rectangle([1,6,8,12],outline=T,fill=G_);d.rectangle([11,6,18,12],outline=T,fill=G_);d.line([(9,1),(9,17)],fill=A,width=2)
 def arw(d): d.polygon([(5,1),(5,14),(8,11),(10,16),(12,15),(10,10),(14,10)],outline=T,fill=255)
+def pen(d):
+    d.polygon([(2,16),(4,11),(13,2),(16,5),(7,14)],outline=T,fill=Y);d.line([(11,4),(14,7)],fill=T);d.polygon([(2,16),(3,13),(5,15)],fill=T);d.line([(13,3),(15,5)],fill=R,width=1)
 def cut(d):
     d.line([(6,1),(12,11)],fill=T,width=2);d.line([(13,1),(7,11)],fill=T,width=2);d.ellipse([2,10,8,16],outline=R,width=2);d.ellipse([11,10,17,16],outline=R,width=2)
 def glu(d):
@@ -104,7 +106,7 @@ def stp(d):
     for k in range(8):
         a=k*math.pi/4;d.line([(9,9),(round(9+8*math.cos(a)),round(9+8*math.sin(a)))],fill=T,width=3)
     d.ellipse([3,3,15,15],fill=T);d.ellipse([7,7,11,11],fill=255)
-for n,f in(('NEW',new),('OPEN',opn),('SAVE',sav),('SAVEAS',sva),('UNDO',und),('COPY',cop),('PASTE',pas),('DEL',dele),('SPLIT',spl),('ARROW',arw),('CUT',cut),('GLUE',glu),('VTR',vtr),('VNO',vno),('VPA',vpa),('SMP',smp),('INS',ins),('SND',snd),('MAC',mac),('SID',sidi),('SET',stp)): icon(n,f)
+for n,f in(('NEW',new),('OPEN',opn),('SAVE',sav),('SAVEAS',sva),('UNDO',und),('COPY',cop),('PASTE',pas),('DEL',dele),('SPLIT',spl),('ARROW',arw),('PEN',pen),('CUT',cut),('GLUE',glu),('VTR',vtr),('VNO',vno),('VPA',vpa),('SMP',smp),('INS',ins),('SND',snd),('MAC',mac),('SID',sidi),('SET',stp)): icon(n,f)
 # Transport
 icon('TOP',lambda d:(d.rectangle([3,3,5,14],fill=T),d.polygon([(16,3),(16,14),(7,8.5)],fill=T)))
 icon('REW',lambda d:(d.polygon([(9,3),(9,14),(2,8.5)],fill=T),d.polygon([(17,3),(17,14),(10,8.5)],fill=T)))

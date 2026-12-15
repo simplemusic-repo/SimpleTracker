@@ -48,27 +48,29 @@ static int trNote(int n){return trBy(n,pTrn());}
 static int noteEnd(int r){int L=pLen();for(r++;r<L;r++)if(pCell(r)->note)break;return r;}
 
 
+#define stdV cfg[12]                               /* Lautstaerke neuer Noten, 1..16 (16 = voll) */
+static u8 sM[PROWS]; static int sFor=-1;          /* ausgewaehlte Noten je Zeile, Bit 1 = zweite Stimme */
 /* ---------- Drumspuren ---------- */
 static int selPad;
 static int drumSel(void){return sel>=0&&song.drum[song.part[sel].trk];}
-static int padOf(const Cell*c){int i;for(i=0;i<KIT;i++)if(song.kit[i].ins&&song.kit[i].ins==c->ins&&song.kit[i].note==c->note)return i;
-  for(i=0;i<KIT;i++)if(song.kit[i].ins&&song.kit[i].ins==c->ins)return i;return -1;}
+static int padOf(const Cell*c){int i,in=bI(c->ins);for(i=0;i<KIT;i++)if(song.kit[i].ins&&song.kit[i].ins==in&&song.kit[i].note==c->note)return i;
+  for(i=0;i<KIT;i++)if(song.kit[i].ins&&song.kit[i].ins==in)return i;return -1;}
 static int isHit(const Cell*c){return c&&c->note&&c->note!=NOTEOFF;}
 static Cell*dCell(const Part*p,int v,int r){int t=v?p->tp2:p->tp;return t==NONE?0:&cells[t][p->off+r];}
 static Cell*hitAt(const Part*p,int r,int pad){int v;for(v=0;v<2;v++){Cell*c=dCell(p,v,r);if(isHit(c)&&padOf(c)==pad)return c;}return 0;}
-static void addPad(int in,int note){int i;if(!in||in>=NINS)return;for(i=0;i<KIT;i++)if(song.kit[i].ins==in)return;for(i=0;i<KIT;i++)if(!song.kit[i].ins){song.kit[i].ins=in;song.kit[i].note=note;return;}}
+static void addPad(int in,int note){int i;in=bI(in);if(!in||in>=NINS)return;for(i=0;i<KIT;i++)if(song.kit[i].ins==in)return;for(i=0;i<KIT;i++)if(!song.kit[i].ins){song.kit[i].ins=in;song.kit[i].note=note;return;}}
 /* Schlaege auf beide Stimmen verteilen: das haeufigste Sample (meist die HiHat) bekommt die zweite, damit es den Rest nicht abschneidet */
 static void drumSpread(const Part*p){static u16 n[NINS];Cell*a=cells[p->tp],*b;int r,i,f=0,m=0;if(p->tp2==NONE||dV(p->trk)<2)return;b=cells[p->tp2];mset(n,0,sizeof n);
-  for(r=0;r<PROWS;r++){if(isHit(a+r))n[a[r].ins]++;if(isHit(b+r))n[b[r].ins]++;}
+  for(r=0;r<PROWS;r++){if(isHit(a+r))n[bI(a[r].ins)]++;if(isHit(b+r))n[bI(b[r].ins)]++;}
   for(i=1;i<NINS;i++)if(n[i]){m++;if(!f||n[i]>n[f])f=i;}if(m<2)f=0;
-  for(r=0;r<PROWS;r++){int x=isHit(a+r),y=isHit(b+r);if((x&&a[r].ins==f&&!(y&&b[r].ins==f))||(!x&&y&&b[r].ins!=f)){Cell c=a[r];a[r]=b[r];b[r]=c;}}}
+  for(r=0;r<PROWS;r++){int x=isHit(a+r),y=isHit(b+r);if((x&&bI(a[r].ins)==f&&!(y&&bI(b[r].ins)==f))||(!x&&y&&bI(b[r].ins)!=f)){Cell c=a[r];a[r]=b[r];b[r]=c;}}}
 /* Schlag setzen oder loeschen; 0 = kein Platz */
 static int drumPut(int i,int r,int pad,int on){Part*p=&song.part[i];Cell*c=hitAt(p,r,pad),*a,*b;int v=dV(p->trk);
   if(!on){if(c){c->note=c->ins=c->vol=0;if(c->fx==14||c->fx==3)c->fx=c->par=0;}drumSpread(p);return 1;}
   if(c||!song.kit[pad].ins)return 1;a=dCell(p,0,r);b=dCell(p,1,r);
   if(v==1){if(isHit(b))mset(b,0,sizeof*b);c=a;}                  /* eine Stimme: der neue Schlag loest den alten ab */
   else c=!isHit(a)?a:!isHit(b)?b:0;
-  if(!c)return 0;c->note=song.kit[pad].note;c->ins=song.kit[pad].ins;c->vol=0;drumSpread(p);return 1;}
+  if(!c)return 0;c->note=song.kit[pad].note;c->ins=song.kit[pad].ins;c->vol=stdV>=16?0:stdV;drumSpread(p);return 1;}
 /* Zelle fuer die Werteleiste */
 static Cell*lCell(int r){static Cell z;Part*p=&song.part[sel];Cell*c;if(!song.drum[p->trk])return pCell(r);
   if(view==2)c=hitAt(p,r,selPad);else{c=dCell(p,0,r);if(!isHit(c))c=dCell(p,1,r);}if(isHit(c))return c;mset(&z,0,sizeof z);return &z;}
@@ -84,7 +86,7 @@ static void setDrum(int t,int n){int o=song.drum[t],i,k,r,np=song.np;
     for(i=0;i<np;i++){Part*p=&song.part[i];int e;if(p->trk!=t)continue;
       for(k=0;k<np;k++)if(song.part[k].tp==p->tp&&(song.part[k].trk!=t||song.part[k].ins!=p->ins||song.part[k].trn!=p->trn))break;
       if(k<np){int v=newTp();if(v==NONE){Enable();return;}mcpy(cells[v],cells[p->tp],sizeof cells[v]);p->tp=v;}
-      e=insAt(i,t);k=p->tp;for(r=0;r<PROWS;r++){Cell*c=&cells[k][r];if(c->note==NOTEOFF){c->note=0;continue;}if(c->note){if(e)c->ins=e;c->note=trBy(c->note,p->trn);}}
+      e=insAt(i,t);k=p->tp;for(r=0;r<PROWS;r++){Cell*c=&cells[k][r];if(c->note==NOTEOFF){c->note=0;continue;}if(c->note){if(e&&(bI(c->ins)!=e||!ins[c->ins].len))c->ins=e;c->note=trBy(c->note,p->trn);}}
       for(k=0;k<np;k++)if(k!=i&&song.part[k].tp==p->tp&&song.part[k].trk==t){song.part[k].ins=song.part[k].trn=0;}
       p->ins=p->trn=0;}
     if(o==0)song.tins[t]=0;}
@@ -101,7 +103,7 @@ static int padDup(int i,int in,int note){int k;for(k=0;k<KIT;k++)if(k!=i&&song.k
 /* alle Schlaege einer Zeile des Drum-Editors auf ein anderes Sample umstellen; in=0 loescht sie */
 static void setPad(int i,int in,int note){int k,r,v,oi=song.kit[i].ins,on=song.kit[i].note;if(oi==in&&on==note)return;
   Disable();if(oi)for(k=0;k<song.np;k++){Part*p=&song.part[k];if(song.drum[p->trk])for(v=0;v<2;v++){int t=v?p->tp2:p->tp;if(t!=NONE)for(r=0;r<PROWS;r++){Cell*c=&cells[t][r];
-      if(isHit(c)&&c->ins==oi&&c->note==on){if(in){c->ins=in|128;c->note=note;}else c->note=c->ins=c->vol=0;}}}}
+      if(isHit(c)&&bI(c->ins)==oi&&c->note==on){if(in){c->ins=(in==oi?c->ins:in)|128;c->note=note;}else c->note=c->ins=c->vol=0;}}}}
   for(k=0;k<song.np;k++){Part*p=&song.part[k];if(song.drum[p->trk])for(v=0;v<2;v++){int t=v?p->tp2:p->tp;if(t!=NONE)for(r=0;r<PROWS;r++)cells[t][r].ins&=127;}}
   song.kit[i].ins=in;song.kit[i].note=note;nUndo=0;Enable();dirty=1;}
 
@@ -132,8 +134,8 @@ static void laneSet(Cell*c,int v){
 static void laneDel(Cell*c){if(lane==0)c->vol=0;else if(lane>2&&c->fx==lanes[lane].fx)c->fx=c->par=0;}
 
 /* ---------- Player-Steuerung ---------- */
-static const u16 mixP[4]={322,202,161,124}; static u8 cfg[12]={'S','V',0,1,0,0,3,32,2,88,0,0};   /* Farbschema, Mischrate, 1 = Chipsatz statt RTG, Spaltenbreite/2, Breite, Hoehe (800x600), Spurhoehe (0 = passend) */
-static void setMacro(int i){static u8 m[MSTEPS*4];mset(m,0,sizeof m);genMacro(i,(u32)ins[i].data,(u32)pool,m);Disable();mcpy(macros[i],m,sizeof m);Enable();}
+static const u16 mixP[4]={322,202,161,124}; static u8 cfg[14]={'S','V',0,1,0,0,3,32,2,88,0,0,11,0};   /* Farbschema, Mischrate, 1 = Chipsatz statt RTG, Spaltenbreite/2, Breite, Hoehe (800x600), Spurhoehe (0 = passend) */
+static void setMacro(int i){static u8 m[MSTEPS*4];insCh[i]=1;mset(m,0,sizeof m);genMacro(i,(u32)ins[i].data,(u32)pool,m);Disable();mcpy(macros[i],m,sizeof m);Enable();}
 static void stopPlay(void){Disable();playing=0;playerReset();Enable();drawTrans();}
 static void startPlay(int m,int r){int a=pos*ROWS+r;if(a>=song.rows)a=0;Disable();playing=0;playerReset();plLo=0;plHi=song.rows;if(m==2){plLo=pos*ROWS;plHi=mn64(plLo+ROWS,song.rows);}plAbs=a;plTick=0;playing=m;Enable();drawTrans();}
 static void audition(const Cell*c){u8 b[16];int n=rowCmds(c,trk,b,0),k;Disable();for(k=0;k<n;k++)patCmd(b+k*4);Enable();}
