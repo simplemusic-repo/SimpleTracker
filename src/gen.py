@@ -95,12 +95,16 @@ def mac(d):
     page(d,1,1)
     for y in(7,9,11,13):d.line([(3,y),(9,y)],fill=D)
     d.polygon([(13,6),(19,11),(13,16)],fill=G_)
+def sidi(d):
+    d.rectangle([1,4,18,13],fill=T)
+    for x in(3,7,11,15):d.rectangle([x,1,x+1,3],fill=D);d.rectangle([x,14,x+1,16],fill=D)
+    d.line([(4,10),(4,7),(7,7),(7,10),(10,10),(10,7),(13,7),(13,10),(15,10)],fill=Y)
 def stp(d):
     import math
     for k in range(8):
         a=k*math.pi/4;d.line([(9,9),(round(9+8*math.cos(a)),round(9+8*math.sin(a)))],fill=T,width=3)
     d.ellipse([3,3,15,15],fill=T);d.ellipse([7,7,11,11],fill=255)
-for n,f in(('NEW',new),('OPEN',opn),('SAVE',sav),('SAVEAS',sva),('UNDO',und),('COPY',cop),('PASTE',pas),('DEL',dele),('SPLIT',spl),('ARROW',arw),('CUT',cut),('GLUE',glu),('VTR',vtr),('VNO',vno),('VPA',vpa),('SMP',smp),('INS',ins),('SND',snd),('MAC',mac),('SET',stp)): icon(n,f)
+for n,f in(('NEW',new),('OPEN',opn),('SAVE',sav),('SAVEAS',sva),('UNDO',und),('COPY',cop),('PASTE',pas),('DEL',dele),('SPLIT',spl),('ARROW',arw),('CUT',cut),('GLUE',glu),('VTR',vtr),('VNO',vno),('VPA',vpa),('SMP',smp),('INS',ins),('SND',snd),('MAC',mac),('SID',sidi),('SET',stp)): icon(n,f)
 # Transport
 icon('TOP',lambda d:(d.rectangle([3,3,5,14],fill=T),d.polygon([(16,3),(16,14),(7,8.5)],fill=T)))
 icon('REW',lambda d:(d.polygon([(9,3),(9,14),(2,8.5)],fill=T),d.polygon([(17,3),(17,14),(10,8.5)],fill=T)))

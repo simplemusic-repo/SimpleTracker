@@ -39,10 +39,10 @@ static u8*loadFile(const char*f,u32*n){
   *n=g32(fib+124);if(!*n||*n>0x200000)return 0;b=(u8*)AllocMem(*n,ANY);if(!b)return 0;
   h=Open((u32)f,1005);if(!h||Read(h,b,*n)!=(s32)*n){if(h)Close(h);FreeMem(b,*n);return 0;}Close(h);return b;}
 /* Beim Durchhoeren bleibt das alte Sample des Instruments aufgehoben, bis uebernommen oder abgebrochen wird */
-static Ins bakI; static int bakN; static u8 bakM[MSTEPS*4];
+static Ins bakI; static Sid bakS; static int bakN; static u8 bakM[MSTEPS*4];
 static void smpKeep(int ok){int i=bakN;if(!i)return;bakN=0;
   if(ok){if(bakI.data)FreeMem(bakI.data,bakI.len);bakI.data=0;return;}
-  insQuiet(i);{s8*d=ins[i].data;u32 n=ins[i].len;Disable();ins[i]=bakI;mcpy(mrel[i],bakM,sizeof bakM);Enable();setMacro(i);if(d)FreeMem(d,n);}bakI.data=0;}
+  insQuiet(i);{s8*d=ins[i].data;u32 n=ins[i].len;Disable();ins[i]=bakI;sid[i]=bakS;mcpy(mrel[i],bakM,sizeof bakM);Enable();setMacro(i);if(d)FreeMem(d,n);}bakI.data=0;}
 static int loadSample(const char*name,int i){
   u32 n;u8*b;Ins t;u32 st;s8*c;Ins*q=&ins[i];
   join(fn,dr[0].path,name);b=loadFile(fn,&n);if(!b){status("Sample nicht ladbar");return 0;}
@@ -50,7 +50,7 @@ static int loadSample(const char*name,int i){
   if(!c){FreeMem(b,n);status(t.len<2?"Leeres Sample":"Zu wenig Chip-RAM");return 0;}
   mcpy(c,b+st,t.len);FreeMem(b,n);
   if(bakN&&bakN!=i)smpKeep(1);
-  if(!bakN){insQuiet(i);bakN=i;bakI=*q;mcpy(bakM,mrel[i],sizeof bakM);q->data=0;q->len=0;}        /* Original beiseite legen */
+  if(!bakN){insQuiet(i);bakN=i;bakI=*q;bakS=sid[i];mcpy(bakM,mrel[i],sizeof bakM);q->data=0;q->len=0;}        /* Original beiseite legen */
   freeSample(i);
   q->len=t.len;q->ls=t.ls;q->ll=t.ll;q->data=c;if(!q->vol)q->vol=64;mset(q->name,0,22);mcpy(q->name,name,slen(name)>21?21:slen(name));
   setMacro(i);dirty=1;return 1;
@@ -177,6 +177,7 @@ static void drawSet(void){int w=wn[SET].iw,h=wn[SET].ih,i;static const char*cons
   tx(BOLD,8,78,"Klang bei 7 und 8 Spuren",TXT);for(i=0;i<4;i++)btn(C_RATE,i,8+i*82,94,78,20,r[i],cfg[3]==i);tx(SMALL,8,118,"Höher klingt klarer und kostet mehr Rechenzeit.",TXT);
   tx(BOLD,8,136,"Auflösung",TXT);drop(C_SIZE,0,8,152,180,rtg?modeName():"Amiga-Chipsatz 640 x 512",1);
   p=add(p,"Jetzt: ");p=add(p,num(SW));p=add(p," x ");p=add(p,num(SH));p=add(p,rtg?", Grafikkarte, 256 Farben":", Amiga-Chipsatz, 16 Farben");tx(SMALL,8,176,b,TXT);to(MAIN);}
+static void openSyn(void); static void drawSyn(void); static void synRight(void);
 /* Delay einer Spur */
 static int dlyT;
 static const char*frac(int n){static char b[12];char*p=b;int d=16;while(d>1&&!(n&1)){n>>=1;d>>=1;}p=add(p,num(n));p=add(p,"/");add(p,num(d));return b;}
@@ -191,15 +192,15 @@ static char askB[24]; static int askWhat;
 static void drawAsk(void){int w=wn[ASK].iw,h=wn[ASK].ih;to(ASK);zclr(ASK);rect(0,0,w,h,PANEL);
   if(askWhat==2){tx(UI,10,12,"Ist das Bild in Ordnung?",TXT);tx(SMALL,10,28,"Ohne Antwort geht es nach 10 Sekunden zurück.",TXT);btn(C_KEEP,2,10,h-25,82,19,"Speichern",0);btn(C_KEEP,1,98,h-25,82,19,"Benutzen",0);btn(C_KEEP,0,w-92,h-25,82,19,"Zurück",0);to(MAIN);return;}
   field(ASK,askB,askWhat==3?3:askWhat?20:PNAME-1,10,12,w-20);btn(C_OK,ASK,w-176,h-25,80,19,"OK",0);btn(C_CANCEL,ASK,w-92,h-25,82,19,"Abbrechen",0);to(MAIN);}
-static void openTool(int i){static const s16 g[NW][4]={{0},{-1,60,380,400},{-1,70,360,330},{-1,60,300,380},{-1,50,584,372},{-1,60,290,380},{-1,80,344,192},{-1,150,250,116},{-1,180,280,72},{0}};
-  static const char*const t[NW]={0,"Samples","Song öffnen","Instrumente","Sample-Editor","TFMX-Makro","Einstellungen","Delay","Name",0};int w=g[i][2],h=g[i][3],x=(SW-w)/2;
+static void openTool(int i){static const s16 g[NW][4]={{0},{-1,60,380,400},{-1,70,360,330},{-1,60,300,380},{-1,50,584,372},{-1,60,290,380},{-1,80,344,192},{-1,150,250,116},{-1,60,584,372},{-1,180,280,72},{0}};
+  static const char*const t[NW]={0,"Samples","Song öffnen","Instrumente","Sample-Editor","TFMX-Makro","Einstellungen","Delay","SID-Synthesizer","Name",0};int w=g[i][2],h=g[i][3],x=(SW-w)/2;
   if(wn[i].w){WindowToFront(wn[i].w);ActivateWindow(wn[i].w);return;}
   if(i==LST||i==MAC)x=SW-w-30;
   if(!openWin(i,x,g[i][1],w,h,i==SNG&&sngSave?"Song speichern":i==ASK?(askWhat==2?"Auflösung":askWhat==3?"BPM (32 bis 255)":askWhat?"Songname":"Name des Parts"):t[i])){status("Fenster geht nicht auf (Speicher?)");return;}
-  if(i==SMP){drawSmp();if(!dr[0].n)rereadSmp();}else if(i==SNG){drawSng();rereadSng();}else if(i==LST)drawLst();else if(i==SND)drawSnd();else if(i==MAC)drawMac();else if(i==SET)drawSet();else if(i==DLY)drawDly();else drawAsk();
+  if(i==SMP){drawSmp();if(!dr[0].n)rereadSmp();}else if(i==SNG){drawSng();rereadSng();}else if(i==LST)drawLst();else if(i==SND)drawSnd();else if(i==MAC)drawMac();else if(i==SET)drawSet();else if(i==DLY)drawDly();else if(i==SID)openSyn();else drawAsk();
   drawTools();}
 static void shutTool(int i){if(!wn[i].w)return;if(i==SMP){smpKeep(1);insQuiet(curIns);}if(edWin==i)edWin=-1;zclr(i);closeWin(i);if(i==SNG)drawTools();ActivateWindow(wn[MAIN].w);drawTools();}
 /* nach einem Wechsel von Instrument/Song alle offenen Fenster nachziehen */
-static void syncWins(void){if(wn[SMP].w){smpHead();smpInfo();}if(wn[LST].w)drawLst();if(wn[SND].w)drawSnd();if(wn[MAC].w){drawMac();}if(wn[DLY].w){if(dlyT>=NT)dlyT=0;drawDly();}to(MAIN);}
+static void syncWins(void){if(wn[SMP].w){smpHead();smpInfo();}if(wn[LST].w)drawLst();if(wn[SND].w)drawSnd();if(wn[MAC].w){drawMac();}if(wn[DLY].w){if(dlyT>=NT)dlyT=0;drawDly();}if(wn[SID].w)synRight();to(MAIN);}
 #define yesN yes                  /* liefert bei mehreren Knoepfen deren Nummer, 0 = der letzte */
 static int yes(const char*txt,const char*gad){static u32 es[5];es[0]=20;es[1]=0;es[2]=(u32)"Simple Tracker";es[3]=(u32)txt;es[4]=(u32)gad;return EasyRequestArgs(wn[cwin].w?wn[cwin].w:wn[MAIN].w,es,0,0);}

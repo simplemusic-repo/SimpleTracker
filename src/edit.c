@@ -139,10 +139,10 @@ static void startPlay(int m,int r){int a=pos*ROWS+r;if(a>=song.rows)a=0;Disable(
 static void audition(const Cell*c){u8 b[16];int n=rowCmds(c,trk,b,0),k;Disable();for(k=0;k<n;k++)patCmd(b+k*4);Enable();}
 static void hear(int n,int i){Cell a;mset(&a,0,sizeof a);a.note=n;a.ins=i;audition(&a);}
 static void insQuiet(int i){Ins*q=&ins[i];int v;Disable();for(v=0;v<NT;v++)if(vo[v].mac==macros[i]||q->own){vo[v].state=0;vo[v].dmaW=-1;vo[v].vol=0;vo[v].eFlag=0;vo[v].abC=0;hwOff(1<<v);hwStart(v,emptySample);hwLen(v,1);}offLater=0;Enable();}
-static void freeSample(int i){Ins*q=&ins[i];s8*d=q->data;u32 n=q->len;insQuiet(i);q->data=0;q->len=q->ls=q->ll=0;if(q->pool)q->own=q->pool=0;setMacro(i);if(d)FreeMem(d,n);}
+static void freeSample(int i){Ins*q=&ins[i];s8*d=q->data;u32 n=q->len;insQuiet(i);sid[i].on=0;q->data=0;q->len=q->ls=q->ll=0;if(q->pool)q->own=q->pool=0;setMacro(i);if(d)FreeMem(d,n);}
 static void freePool(void){if(pool)FreeMem(pool,poolLen);pool=0;poolLen=0;}
 static void setMute(void){int t,m=uSolo?~uSolo&((1<<NT)-1):uMute,neu=m&~mute;mute=m;Disable();for(t=0;t<NT;t++)if(neu&(1<<t)){vo[t].state=0;vo[t].dmaW=-1;vo[t].vol=0;vo[t].eFlag=0;}Enable();}
-static void fresh(void){Disable();mixMode();Enable();mute=uMute=uSolo=0;nUndo=0;pos=row=trk=fld=arX=curAbs=rr=0;sel=-1;curIns=1;dirty=0;}
+static void fresh(void){Disable();mixMode();Enable();mute=uMute=uSolo=0;nUndo=0;lpOn=lpA=lpB=0;pos=row=trk=fld=arX=curAbs=rr=0;sel=-1;curIns=1;dirty=0;}
 static void smpKeep(int ok);
 static void edFree(void);
 static void newSong(void){int i;smpKeep(1);edFree();stopPlay();for(i=0;i<NINS;i++)if(ins[i].data){FreeMem(ins[i].data,ins[i].len);ins[i].data=0;}

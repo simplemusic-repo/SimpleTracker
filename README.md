@@ -12,6 +12,7 @@ Läuft auf Grafikkarten (Picasso96) in jeder Auflösung ab 640x480 und auf dem A
 |---|---|
 | **Spuren** | Parts frei verschieben, kopieren, kürzen, teilen, überlappen lassen und benennen |
 | **Noten** | Klavierrolle mit der Maus, darunter Lautstärke, Tonhöhe, Vibrato und mehr |
+| **SID** | C64-Synthesizer mit 256 Klängen, Ergebnis ist ein normales Sample |
 | **Drums** | Eigener Drum-Editor mit 16 Samples, ein oder zwei Schläge gleichzeitig |
 | **Tempo** | 32 bis 255 BPM, Raster in Notenwerten von 1/16 bis 4 Takte |
 | **Delay** | Pro Spur zuschaltbar, landet als echte Noten im Song |
@@ -61,6 +62,13 @@ Die ADSR-Hüllkurve wird direkt an den Punkten gezogen und als TFMX-Makro gespei
 
 ![Sample-Editor mit Auswahl und ADSR-Kurve](docs/sample-editor.png)
 
+## SID-Synthesizer
+
+Ein eigenes Fenster im Stil eines Plugins macht C64-Klänge: Bässe, Leads, Flächen, Arpeggios, Plucks und Drums. Die Pfeiltasten schalten
+durch 256 Klänge, die Drehregler verändern sie. Heraus kommt ein normales Sample, das in jedem MOD läuft.
+
+![SID-Synthesizer mit Presetliste und Drehreglern](docs/sid.png)
+
 ## Patterns und Makros
 
 Wer lieber tippt, nimmt die Pattern-Ansicht. Jedes Instrument lässt sich außerdem als TFMX-Makro Befehl für Befehl bearbeiten.
@@ -88,7 +96,7 @@ Tasten, Effekte, Makros und Grenzen stehen in der **[Anleitung](ANLEITUNG.md)**.
 
 ## Stand
 
-Version 0.11. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz, mit Picasso96 (uaegfx) und unter AROS.
+Version 0.12. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz, mit Picasso96 (uaegfx) und unter AROS.
 Auf echter Hardware noch nicht getestet. Mit Grafikkarte sollten zu den 2 MB Chip-RAM einige MB Fast-RAM vorhanden sein.
 
 ## Selbst bauen

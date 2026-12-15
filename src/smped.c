@@ -66,7 +66,7 @@ static void euPush(void){Ins*q=&ins[curIns];EU*e;if(nEu==NEU)euDrop(0);e=&eu[nEu
   if(q->len){e->d=(s8*)AllocMem(q->len,ANY);while(!e->d&&nEu){euDrop(0);e=&eu[nEu];e->len=q->len;e->ls=q->ls;e->ll=q->ll;e->ins=curIns;mcpy(e->name,q->name,22);e->d=(s8*)AllocMem(q->len,ANY);}if(!e->d){status("Zu wenig Speicher für Rückgängig");return;}mcpy(e->d,q->data,q->len);}
   nEu++;}
 /* neuen Inhalt einsetzen; d liegt schon im Chip-RAM */
-static void edPut(int i,s8*d,u32 len,u32 ls,u32 ll){Ins*q=&ins[i];s8*o=q->data;u32 n=q->len;insQuiet(i);Disable();q->data=d;q->len=len;if(ls+ll>len||ll<4)ls=ll=0;q->ls=ls;q->ll=ll;Enable();setMacro(i);if(o&&o!=d)FreeMem(o,n);dirty=1;}
+static void edPut(int i,s8*d,u32 len,u32 ls,u32 ll){Ins*q=&ins[i];s8*o=q->data;u32 n=q->len;insQuiet(i);Disable();q->data=d;q->len=len;if(ls+ll>len||ll<4)ls=ll=0;q->ls=ls;q->ll=ll;Enable();setMacro(i);if(o&&o!=d)FreeMem(o,n);sid[i].on=0;dirty=1;}
 static void edUndo(void){EU*e;s8*d=0;if(!nEu){status("Nichts zum Zurückholen");return;}e=&eu[nEu-1];
   if(e->len){d=(s8*)AllocMem(e->len,CHIP);if(!d){status("Zu wenig Chip-RAM");return;}mcpy(d,e->d,e->len);}
   if(bakN==e->ins)smpKeep(1);curIns=e->ins;edPut(e->ins,d,e->len,e->ls,e->ll);mcpy(ins[e->ins].name,e->name,22);euDrop(nEu-1);eFix();status("Zurückgeholt");}

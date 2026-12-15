@@ -2,7 +2,7 @@
 #define AMIGA 1
 #include "core.c"
 #include "amiga.h"
-#define VERSION "0.11"
+#define VERSION "0.12"
 #define CUSTOM ((volatile u16*)0xdff000)
 #define CHIP 0x10002
 #define ANY  0x10000
@@ -20,6 +20,8 @@ static void cfgIo(int wr){u32 h=Open((u32)"PROGDIR:SimpleTracker.cfg",wr?1006:10
   if(wr)Write(h,cfg,12);else if((n=Read(h,b,12))>=6&&b[0]=='S'){cfg[2]=b[2]<NTH?b[2]:0;cfg[3]=b[3]<4?b[3]:1;cfg[5]=b[5];if(n==12)cfg[10]=b[10];if(b[1]=='V'&&n>=10&&g16(b+6)>=640&&g16(b+8)>=480){cfg[4]=b[4]&1;mcpy(cfg+6,b+6,4);}}Close(h);}
 static void playerQuiet(void){Disable();playerReset();Enable();}
 #include "smped.c"
+#include "sid.c"
+#include "syn.c"
 #include "ui.c"
 #ifdef SHOT
 /* nur fuer Tests: Hilfe-Taste schreibt den Bildschirminhalt als Bitplanes */
@@ -46,7 +48,7 @@ static void switchMode(int m){static s16 ow,oh,oc;int w,h,c,back=m<0;
 static u8 port[34],ioa[68]; static u8 chans[1]={15};
 static void follow(void){int a=plAbs,p=a/ROWS,r=a%ROWS;if(wn[POP].w)return;
   if(view==1){if(p!=pos){pos=p;if(!dragK){if(a>=arX+arVis()||a<arX){int t;arX=p*ROWS;arHead();for(t=0;t<NT;t++)drawLane(t);arBar();}else arHead();}}if(a>=arX&&a<arX+arVis())phOn(rowX(a),AY,NT*LH-1);else phOff();}
-  else if(view==2){pos=p;row=r;if(sel>=0){Part*q=&song.part[sel];if(a>=q->st&&a<q->st+q->len){int z=a-q->st;if((z<rX||z>=rX+ROWS)&&!dragN&&!dragV)rScroll(z/ROWS*ROWS);if(z>=rX&&z<rX+ROWS)phOn(NX+(z-rX)*RW,NTY,RN*RH);else phOff();}else phOff();}}
+  else if(view==2){pos=p;row=r;if(sel>=0){Part*q=&song.part[sel];if(a>=q->st&&a<q->st+q->len){int z=a-q->st;if((z<rX||z>=rX+EV)&&!dragN&&!dragV)rScroll(z/EV*EV);if(z>=rX&&z<rX+EV)phOn(NX+(z-rX)*RW,NTY,RN*RH);else phOff();}else phOff();}}
   else if(p!=pos){pos=p;row=r;patHead();showAll();}
   else if(r!=row){row=r;showPattern();}
   drawPos();}
@@ -96,10 +98,10 @@ itMenu=-1;
       mx=(s16)g16((u8*)wn[MAIN].w+14);my=(s16)g16((u8*)wn[MAIN].w+12);
       ptrHover(mx,my);
       if(lmb&&repZ.rep&&--rep<=0){rep=3;cmd(repZ.cmd,repZ.arg,repR);}
-      if(dragV)velAt(mx,my);if(dragN)rollDrag(mx,my);if(dragK)dragArr(mx,my);
+      synTick();if(dragV)velAt(mx,my);if(dragN)rollDrag(mx,my);if(dragK)dragArr(mx,my);
       if(dragE&&wn[SND].w){sedDrag((s16)g16((u8*)wn[SND].w+14)-wn[SND].ox,(s16)g16((u8*)wn[SND].w+12)-wn[SND].oy);to(MAIN);}
       if(dragL){List*l=dragL;int H=l->rows*LR,y=(s16)g16((u8*)wn[l->win].w+12)-wn[l->win].oy-l->y;if(l->n>l->rows)lsTop(l,(y*l->n/H)-l->rows/2);to(MAIN);}
-      if(playing&&rowFlag&&dragK<6){rowFlag=0;follow();}
+      if(playing&&rowFlag&&(dragK<6||dragK==9)){rowFlag=0;follow();}
       vu(0);}
   }
   clockOff();Disable();playing=0;playerReset();Enable();RemIntServer(5,&irq);CUSTOM[0x9a/2]=0x400;CUSTOM[0x96/2]=15;CUSTOM[0x9c/2]=0x400;SetIntVector(10,oldVec);smpKeep(1);edExit();freePool();

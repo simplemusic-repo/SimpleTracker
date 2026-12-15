@@ -29,7 +29,7 @@ static int slen(const char*s){int n=0;while(s[n])n++;return n;}
 static int tw(int f,const char*s){int w=0;while(*s)w+=cw(f,*s++);return w;}
 static int fit(int f,const char*s,int w){int n=0;while(s[n]&&(w-=cw(f,s[n]))>=0)n++;return n;}       /* Zeichen, die in w Pixel passen */
 /* Fenster: alles zeichnet in das aktuelle, Koordinaten ab Innenkante */
-enum {MAIN,SMP,SNG,LST,SND,MAC,SET,DLY,ASK,POP,NW};
+enum {MAIN,SMP,SNG,LST,SND,MAC,SET,DLY,SID,ASK,POP,NW};
 typedef struct {P w,rp;int ox,oy,iw,ih;} Win;
 static Win wn[NW]; static P rp; static int ox,oy,cwin;
 static void to(int i){cwin=i;rp=wn[i].rp;ox=wn[i].ox;oy=wn[i].oy;}
@@ -153,11 +153,11 @@ static void closeWin(int i){Win*q=&wn[i];if(!q->w)return;
   CloseWindow(q->w);q->w=0;q->rp=0;if(cwin==i)to(MAIN);}
 /* klickbare Flaechen */
 typedef struct {s16 x,y,w,h;u8 win,rep;s16 cmd,arg;} Zone;
-static Zone zn[220]; static int nz;
+static Zone zn[320]; static int nz;
 static void zclr(int w){int i,k=0;for(i=0;i<nz;i++)if(zn[i].win!=w)zn[k++]=zn[i];nz=k;}
 static void zcmd(int cmd){int i,k=0;for(i=0;i<nz;i++)if(zn[i].cmd!=cmd||zn[i].win!=cwin)zn[k++]=zn[i];nz=k;}
 static void zone(int cmd,int arg,int x,int y,int w,int h,int rep){int i;Zone*z;for(i=0;i<nz;i++)if(zn[i].win==cwin&&zn[i].cmd==cmd&&zn[i].arg==arg)break;
-  if(i==nz){if(nz==220)return;nz++;}z=&zn[i];z->x=x;z->y=y;z->w=w;z->h=h;z->win=cwin;z->rep=rep;z->cmd=cmd;z->arg=arg;}
+  if(i==nz){if(nz==320)return;nz++;}z=&zn[i];z->x=x;z->y=y;z->w=w;z->h=h;z->win=cwin;z->rep=rep;z->cmd=cmd;z->arg=arg;}
 static const Zone*zhit(int w,int x,int y){int i;for(i=nz-1;i>=0;i--){Zone*z=&zn[i];if(z->win==w&&x>=z->x&&x<z->x+z->w&&y>=z->y&&y<z->y+z->h)return z;}return 0;}
 /* Knopf mit Text, Wertfeld mit Pfeilen, Auswahlfeld */
 static void btn(int cmd,int arg,int x,int y,int w,int h,const char*s,int on){bevel(x,y,w,h,on?ACC:PANEL,on);txc(UI,x+2,y+(h-fd[UI].h+1)/2,w-4,s,on?DARK:TXT);zone(cmd,arg,x,y,w,h,0);}

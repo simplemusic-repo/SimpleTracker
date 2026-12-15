@@ -50,6 +50,9 @@ typedef struct {
 static Song song;
 static Cell cells[NTP][PROWS];
 static Ins ins[NINS];
+/* Einstellungen des SID-Baukastens, damit ein Klang spaeter noch verstellbar ist. fen 100 = kein Filterverlauf; ftm, dur in 1/50 s, dur 0 = endlos */
+typedef struct {u8 on,wave,pw,pwd,pwr,osc2,arp,flt,cut,res,fen,ftm,drop,dur,sp,atk,okt;} Sid;
+static Sid sid[NINS];
 static u8 macros[NINS][MSTEPS*4];            /* spielfertig, absolute Adressen */
 static u8 mrel[NINS][MSTEPS*4];              /* eigene Makros, Adressen relativ zum Sample */
 static s8*pool; static u32 poolLen;
@@ -357,10 +360,13 @@ static void modulate(int vn){
     else{int x=v->vol-v->eSpd;if(x<=v->eTgt){x=v->eTgt;v->eFlag=0;}v->vol=x;}
   }
 }
+static int lpOn,lpA,lpB;          /* Loop-Bereich in Songzeilen */
+static int skA=-1,skT;             /* gerade live eingespielt: diese Zeile klingt schon */
 static void seqRow(int post){
   int t,k,n; u8 b[16];
   for(t=0;t<NT;t++){
     if(mute&(1<<t))continue;
+    if((int)plAbs==skA&&t==skT){if(post||song.speed<3)skA=-1;continue;}
     Cell c;cellAt(plAbs,t,&c);
     n=rowCmds(&c,t,b,post);
     for(k=0;k<n;k++)patCmd(b+k*4);
@@ -371,7 +377,7 @@ static void seqTick(void){
   if(plTick==0){seqRow(0);rowFlag=1;}
   if(plTick==2||(plTick==0&&song.speed<3))seqRow(1);
   if(++plTick>=song.speed){
-    plTick=0; if(++plAbs>=plHi)plAbs=plLo;
+    plTick=0; ++plAbs;if(lpOn&&playing==1&&!sim&&(int)plAbs==(lpB<song.rows?lpB:song.rows))plAbs=lpA;else if(plAbs>=plHi)plAbs=plLo;      /* Loop greift erst an seinem Ende */
   }
 }
 static void playerTick(void){
@@ -449,6 +455,8 @@ static void eChunk(Out*w,int li){
   for(i=0;i<TRACKS&&!song.drum[i]&&!song.dly[i].on;)i++;                  /* Drumspuren und Delay */
   if(i<TRACKS){e32(w,0x4452554d);eb(w,song.drum,TRACKS);eb(w,song.kit,KIT*2);eb(w,song.dly,TRACKS*4);for(i=0;i<song.np;i++)eb(w,&song.part[i].tp2,1);}
   if(song.bpm!=125){h[0]=song.bpm;h[1]=0;e32(w,0x54414b54);eb(w,h,2);}
+  for(i=1,r=0;i<=li;i++)if(sid[i].on&&ins[i].len)r++;
+  if(r){e32(w,0x53494453);h[0]=r;h[1]=sizeof(Sid);eb(w,h,2);for(i=1;i<=li;i++)if(sid[i].on&&ins[i].len){h[0]=i;eb(w,h,1);eb(w,&sid[i],sizeof(Sid));}}
 }
  static u8 mpt[NPOS][TRACKS];
 /* liefert Groesse, 0 = mehr als 127 verschiedene Spalten */
@@ -491,12 +499,14 @@ static u32 exportMdat(u8*o){
   e32(&w,0x5354524b);e32(&w,ck);
   return w.n;
 }
-static void insClear(void){int i;mset(ins,0,sizeof ins);mset(mrel,0,sizeof mrel);for(i=0;i<NINS;i++)ins[i].vol=64;}
+static void insClear(void){int i;mset(sid,0,sizeof sid);mset(ins,0,sizeof ins);mset(mrel,0,sizeof mrel);for(i=0;i<NINS;i++)ins[i].vol=64;}
 static void fixCell(Cell*c){if(c->ins>=NINS)c->ins=0;if(c->vol>16)c->vol=0;if(c->note>NOTEMAX&&c->note!=NOTEOFF)c->note=0;c->fx&=15;}
 static void getIns(Ins*x,const u8*b){mcpy(x->name,b,21);x->name[21]=0;
   x->len=g32(b+22)&0x1fffe;x->ls=g32(b+26)&0x1fffe;x->ll=g32(b+30)&0x1fffe;
   if(x->ls+x->ll>x->len)x->ls=x->ll=0;
   x->vol=b[34]>64?64:b[34];x->trans=b[35];x->fine=b[36];x->decS=b[37];x->decT=b[38];x->rel=b[39];x->vDel=b[40];x->vSpd=b[41];x->vDep=b[42];}
+static void sidFix(Sid*p){if(p->wave>5)p->wave=0;if(p->pw<5||p->pw>95)p->pw=50;if(p->pwd>45)p->pwd=0;if(p->pwr<1||p->pwr>20)p->pwr=2;if(p->osc2>6)p->osc2=0;if(p->arp>14)p->arp=0;if(p->flt>3)p->flt=0;
+  if(p->cut>100)p->cut=100;if(p->res>100)p->res=0;if(p->fen>200)p->fen=100;if(p->ftm<1||p->ftm>60)p->ftm=10;if(p->drop>100)p->drop=0;if(p->dur>90)p->dur=0;if(p->sp<1||p->sp>6)p->sp=1;if(p->atk>2)p->atk=0;if(p->okt>2)p->okt=1;p->on&=1;}
 /* Anhang lesen: 1 = ok, -1 = keiner/kaputt. Prueft alles, bevor etwas ueberschrieben wird. */
 static int readChunk(const u8*f,u32 n){
   u32 q,e,z,pl=0; int i,r,mx,L,ver,li=31,mode=0,np=0,rows=0,ti=0,pb=7;
@@ -533,6 +543,7 @@ static int readChunk(const u8*f,u32 n){
     for(i=0;i<TRACKS;i++,q+=4){Dly*d=&song.dly[i];mcpy(d,f+q,4);d->on&=1;if(d->time<1||d->time>32)d->time=4;if(d->vol<10||d->vol>90)d->vol=50;if(d->rep<1||d->rep>8)d->rep=3;}
     for(i=0;i<np;i++){Part*p=&song.part[i];p->tp2=f[q+i]<=mx&&f[q+i]!=p->tp&&song.drum[p->trk]?f[q+i]:NONE;for(r=0;r<i;r++)if(song.part[r].tp==p->tp){p->tp2=song.part[r].tp2;break;}}q+=np;}
   if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x54414b54){if(f[q+4]>=32)song.bpm=f[q+4];q+=6;}
+  if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x53494453&&f[q+5]==sizeof(Sid)&&e-q>=6+(u32)f[q+4]*(sizeof(Sid)+1)){i=f[q+4];q+=6;while(i--){r=f[q];if(r&&r<=li){mcpy(&sid[r],f+q+1,sizeof(Sid));sidFix(&sid[r]);if(!ins[r].len)sid[r].on=0;}q+=1+sizeof(Sid);}}
   if(ver<3)for(i=song.np-1;i>=0;i--)if(tpEmpty(song.part[i].tp))delPart(i);
   reindex();return 1;
 }

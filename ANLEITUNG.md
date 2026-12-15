@@ -13,7 +13,12 @@
 | Enter (Ziffernblock), rechte Amiga | Song abspielen |
 | 0 (Ziffernblock) | Stopp |
 | rechte Alt | Pattern abspielen |
-| Leertaste | Stopp, sonst Noteneingabe an und aus |
+| Leertaste | Start und Stopp, wie in Cubase |
+| `*` | Aufnahme an und aus |
+| `/` (Ziffernblock) | Loop an und aus |
+| Shift + Leertaste | Noten im Stand eingeben |
+| Shift + Mausrad | waagerecht zoomen |
+| Strg + Mausrad | zoomen, im Noten-Editor waagerecht scrollen |
 | Cursor, Tab | bewegen, nächste Spur oder nächster Part |
 | Shift + Cursor links/rechts | Position wechseln |
 | Strg + Cursor links/rechts | Part im Raster schieben |
@@ -21,10 +26,10 @@
 | Taste links neben Y (<) | Note loslassen (`===`) |
 
 Mit Amiga oder Strg: **N** neu, **O** öffnen, **S** speichern, **Z** zurücknehmen, **C** und **V** Part kopieren und einfügen, **T** teilen,
-**L** Samples, **I** Instrumente, **E** Sample-Editor, **M** Makro, **Q** beenden.
+**L** Samples, **I** Instrumente, **E** Sample-Editor, **M** Makro, **K** SID-Synthesizer, **Q** beenden.
 
 Die Pfeile an den Wertfeldern ändern mit der rechten Maustaste in größeren Schritten. Das Mausrad scrollt Listen und Ansichten
-und ändert Wertfelder (Treiber nach dem NewMouse-Standard), mit Strg zoomt es die Spuransicht.
+und ändert Wertfelder (Treiber nach dem NewMouse-Standard).
 
 ## Effekte
 
@@ -54,7 +59,7 @@ Klicken setzt eine Note, die genau ein Rasterfeld füllt und an dessen Ende aufh
 (voreingestellt 1/4). Am rechten Ende ziehen macht die Note länger oder kürzer. Länger als das Sample klingt sie nur, wenn es eine
 Schleife hat. Auf einer Spur klingt immer nur eine Note, deshalb endet sie spätestens an der nächsten.
 Anfassen und ziehen verschiebt in Rasterschritten, Rechtsklick löscht.
-Parts mit mehr als 64 Zeilen haben über der Werteleiste rechts einen Rollbalken, Shift + Mausrad scrollt ebenfalls.
+Passt ein Part nicht ganz ins Bild, erscheint über der Werteleiste rechts ein Rollbalken, Strg + Mausrad scrollt ebenfalls.
 Cursor hoch/runter scrollt, mit Shift um eine Oktave.
 
 Die Werteleiste unten gibt es in beiden Ansichten. Das Auswahlfeld darüber bestimmt den Wert. Ziehen malt, Rechtsklick löscht.
@@ -96,6 +101,29 @@ Backspace geht eine Ebene höher, bis zur Liste der Laufwerke. Return übernimmt
   Die Anschlagstärke der Note bleibt in acht Stufen erhalten. Eine lange Note braucht eine Schleife im Sample.
 
 Ein Sample kann höchstens 131070 Bytes lang sein.
+
+## Aufnahme
+
+`*` oder der rote Knopf startet Wiedergabe und Aufnahme. Gespielte Tasten landen auf der nächstgelegenen Zeile der gewählten Spur,
+Loslassen beendet die Note. Im Noten- und Drum-Editor wird in den geöffneten Part aufgenommen. `*` beendet die Aufnahme, der Song läuft
+weiter, die Leertaste stoppt beides.
+
+## Loop
+
+Die Leiste ganz oben über Spuren und Noten legt den Loop fest: ziehen setzt den Bereich, die Enden und die Mitte lassen sich verschieben,
+ein Klick darauf schaltet ihn an und aus, Rechtsklick löscht ihn. Die Wiedergabe läuft dabei weiter und springt erst am Loop-Ende zurück.
+
+## SID-Synthesizer
+
+`Instrument > SID-Synthesizer` (Amiga K oder der Chip in der Iconleiste) erzeugt C64-Klänge als Samples.
+
+- 256 Klänge in sechs Gruppen: Bass, Lead, Pad, Arp, Pluck, Drums. Cursor hoch/runter wechselt und spielt den Klang, links/rechts die Gruppe.
+- Drehregler: mit der Maus nach oben oder unten ziehen oder Mausrad, Rechtsklick stellt den Wert des Presets wieder her.
+- Wellenformen: Dreieck, Säge, Puls, Rauschen und zwei Mischformen. Dazu zweite Stimme, Ringmodulation, Sync, Arpeggios und drei Filter.
+- `Zufall` würfelt einen Klang aus der gewählten Gruppe, `Als neues Instrument` legt eine Kopie an.
+- Ein neuer Klang kommt in ein freies Instrument. Er ist ein normales Sample und läuft in jedem MOD-Player. Die Reglerstellungen stehen
+  zusätzlich in der Datei, solange sie nicht mit einem anderen Programm gespeichert wird. Schneiden im Sample-Editor trennt sie vom Klang.
+- Auf einem A1200 ohne Turbokarte dauert das Rechnen eines Klangs ein bis zwei Sekunden.
 
 ## Speicheranzeige
 
