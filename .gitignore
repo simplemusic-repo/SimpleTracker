@@ -1,0 +1,5 @@
+*.o
+src/start.s
+src/l.ld
+src/SimpleTracker
+__pycache__/
