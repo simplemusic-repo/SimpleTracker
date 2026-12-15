@@ -18,8 +18,9 @@
 | Ctrl + mouse wheel | Zoom in the track view, scroll sideways in the note editor |
 | Enter (keypad), right Amiga | Play song |
 | 0 (keypad) | Stop |
-| E | Pencil or mouse in the note and drum editor (while recording or entering notes, E stays a note) |
-| V | Enter the volume of the selected notes |
+| A | Switch between pencil and mouse in the note and drum editor |
+| 1, 8, 4 | Mouse (arrow), pencil and glue, as in Cubase. 1 and 4 also work in the track view |
+| F | Enter the volume of the selected notes, or of new notes if none is selected |
 | Right Alt | Play pattern |
 | Cursor, Tab | Move, next track or next part |
 | Shift + cursor left/right | Change position |
@@ -32,6 +33,10 @@ With Amiga or Ctrl: **N** new, **O** open, **S** save, **Z** undo, **C** and **V
 
 The arrows next to a value change it in larger steps with the right mouse button. The mouse wheel scrolls lists and views
 and changes values (with a driver that follows the NewMouse standard).
+
+## Hints
+
+Rest the pointer on an icon or a track button for a moment to see its name and its key.
 
 ## Language
 
@@ -69,7 +74,7 @@ The program starts in English. `File > Settings` (the cog) switches to German an
 
 ## Notes
 
-There are two ways of working. The pointer shows which one is active, the key **E** or the icon bar switches.
+There are two ways of working. The pointer shows which one is active, the key **A** or the icon bar switches.
 
 **Pencil:** A click places a note that fills exactly one grid cell and ends there. `Grid` in the info line sets the note length (default 1/4).
 Drag the right end to make the note longer or shorter. It only sounds longer than its sample if the sample has a loop.
@@ -104,7 +109,7 @@ Each row can hold one effect. Rows that are taken show a small dot.
 - Double-click a part to open the drum editor. Each of the 16 rows is a sample. Click its name to hear it. The arrow next to it
   chooses another sample, loads a new one, picks a SID drum or changes the pitch.
 - With the pencil, click the grid to set or clear a hit, drag to keep painting. `Grid` sets the spacing.
-- With the mouse (key E) you select hits with a frame and move them, also to another row. The right-click menu for volume and filter
+- With the mouse (key A) you select hits with a frame and move them, also to another row. The right-click menu for volume and filter
   is the same as in the note editor.
 - The value strip shows the hits of the selected row, for example their volume.
 - The keys from Z (Y on German keyboards) play the 16 samples. While recording or entering notes they also set hits.

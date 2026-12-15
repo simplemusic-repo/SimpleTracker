@@ -2,7 +2,7 @@
 #define AMIGA 1
 #include "core.c"
 #include "amiga.h"
-#define VERSION "0.14"
+#define VERSION "0.15"
 #define CUSTOM ((volatile u16*)0xdff000)
 #define CHIP 0x10002
 #define ANY  0x10000
@@ -81,7 +81,7 @@ itMenu=-1;
   while(!quit){
     u32 s=Wait(vblSig|winSig);P m;
     while((m=(P)GetMsg(port0))){u8*u=m;u32 cl=g32(u+20);int cd=g16(u+24),q=g16(u+26),x=(s16)g16(u+32),y=(s16)g16(u+34),w;P iw=*(P*)(u+44);ReplyMsg(m);
-      for(w=0;w<NW&&wn[w].w!=iw;)w++;if(w==NW)continue;x-=wn[w].ox;y-=wn[w].oy;
+      for(w=0;w<NW&&wn[w].w!=iw;)w++;if(w==NW)continue;if((cl==8&&!(cd&0x80))||(cl==0x400&&!(cd&0x80)))tipHide();if(w==TIP)continue;x-=wn[w].ox;y-=wn[w].oy;
       if(cl==0x400){
 #ifdef SHOT
 #endif
@@ -94,7 +94,7 @@ itMenu=-1;
     if(newMode){int k=newMode;newMode=0;switchMode(k);if(quit)break;continue;}
     if(smpWant){smpTry();to(MAIN);}
     if(s&vblSig){frames++;if(frames%25==0){drawMem(0);to(MAIN);}
-      if(wn[POP].w)popHover();popWatch();to(MAIN);
+      if(wn[POP].w)popHover();popWatch();tipTick();to(MAIN);
       if(frames%25==12&&!lmb&&!bakN&&!smpWant&&!syWant&&syK<0)varSync();
       if(cfgD&&frames-cfgD>150){cfgD=0;cfgIo(1);}
       mx=(s16)g16((u8*)wn[MAIN].w+14);my=(s16)g16((u8*)wn[MAIN].w+12);

@@ -2,10 +2,11 @@
 
 [Back to the front page](../../README.md)
 
-The ready-made text for the latest version is in [v0.14.md](v0.14.md).
+The ready-made text for the latest version is in [v0.15.md](v0.15.md).
 
 | Version | New |
 |---|---|
+| **[v0.15](v0.15.md)** | Keys that do not clash with the piano keys, hints with name and key on all icons |
 | **[v0.14](v0.14.md)** | Kind of track (sample, SID, drums) and editor button per track, selecting notes, volume and filter per note, pencil |
 | **[v0.13](v0.13.md)** | English interface, German selectable in the settings, English manual |
 | **v0.12** | SID synthesizer with 256 sounds, loop bar, live recording, zoom, grid lines, Space for start and stop |

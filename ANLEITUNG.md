@@ -12,8 +12,9 @@
 | F6–F10 | Zeile 0, 16, 32, 48, 63 |
 | Enter (Ziffernblock), rechte Amiga | Song abspielen |
 | 0 (Ziffernblock) | Stopp |
-| E | Stift oder Maus im Noten- und Drum-Editor (bei Aufnahme und Eingabe bleibt E eine Note) |
-| V | Lautstärke der ausgewählten Noten eingeben |
+| A | zwischen Stift und Maus umschalten, im Noten- und Drum-Editor |
+| 1, 8, 4 | Maus (Pfeil), Stift und Kleber, wie in Cubase. 1 und 4 gehen auch in der Spuransicht |
+| F | Lautstärke der ausgewählten Noten eingeben, ohne Auswahl die der neuen Noten |
 | rechte Alt | Pattern abspielen |
 | Leertaste | Start und Stopp, wie in Cubase |
 | `*` | Aufnahme an und aus |
@@ -32,6 +33,10 @@ Mit Amiga oder Strg: **N** neu, **O** öffnen, **S** speichern, **Z** zurückneh
 
 Die Pfeile an den Wertfeldern ändern mit der rechten Maustaste in größeren Schritten. Das Mausrad scrollt Listen und Ansichten
 und ändert Wertfelder (Treiber nach dem NewMouse-Standard).
+
+## Hinweise
+
+Bleibt der Mauszeiger kurz auf einem Icon oder Spurknopf stehen, erscheinen Name und Taste.
 
 ## Sprache
 
@@ -67,7 +72,7 @@ Das Programm startet auf Englisch. `File > Settings` (Zahnrad) schaltet unter `L
 
 ## Noten
 
-Es gibt zwei Arbeitsweisen. Der Mauszeiger zeigt, welche an ist, die Taste **E** oder die Iconleiste schaltet um.
+Es gibt zwei Arbeitsweisen. Der Mauszeiger zeigt, welche an ist, die Taste **A** oder die Iconleiste schaltet um.
 
 **Stift:** Klicken setzt eine Note, die genau ein Rasterfeld füllt und an dessen Ende aufhört. `Raster` in der Infozeile stellt die Notenlänge ein
 (voreingestellt 1/4). Am rechten Ende ziehen macht die Note länger oder kürzer. Länger als das Sample klingt sie nur, wenn es eine
@@ -102,7 +107,7 @@ Pro Zeile ist ein Effekt möglich, belegte Zeilen haben einen kleinen Punkt.
 - Doppelklick auf einen Part öffnet den Drum-Editor. Jede der 16 Zeilen ist ein Sample. Klick auf den Namen spielt es, der Pfeil daneben
   wählt ein anderes, lädt ein neues oder ändert die Tonhöhe.
 - Mit dem Stift setzt oder löscht ein Klick ins Raster einen Schlag, Ziehen malt weiter. `Raster` bestimmt den Abstand beim Malen.
-- Mit der Maus (Taste E) wählst du Schläge per Rahmen aus und verschiebst sie, auch in eine andere Zeile.
+- Mit der Maus (Taste A) wählst du Schläge per Rahmen aus und verschiebst sie, auch in eine andere Zeile.
   Das Rechtsklick-Menü für Lautstärke und Filter ist dasselbe wie im Noten-Editor.
 - Die Werteleiste unten zeigt die Schläge der gewählten Zeile, zum Beispiel ihre Lautstärke.
 - Tasten ab Y spielen die 16 Samples. Bei eingeschalteter Eingabe setzen sie auch Schläge.

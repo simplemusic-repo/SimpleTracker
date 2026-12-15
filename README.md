@@ -48,7 +48,7 @@ drag its right end to change its length, right-click to delete it. `Volume` at t
 
 ![Note editor with piano roll and volume](docs/notes.png)
 
-The key **E** switches between the pencil and the **mouse**. With the mouse you drag a frame around notes and move them together.
+The key **A** switches between the pencil and the **mouse**. With the mouse you drag a frame around notes and move them together.
 A right-click sets their volume from 0 to 127 or one of five filters. This works in the drum editor too.
 A filtered note gets its own, already filtered sample, so it sounds the same in every MOD player.
 
@@ -112,13 +112,14 @@ The settings offer seven color schemes, the mixing rate, the resolution and the 
 | `*` | Record |
 | `/` (keypad) | Loop on and off |
 | F3, F4, F5 | Pattern, tracks, notes |
-| E | Pencil or mouse in the note and drum editor |
-| V | Volume of the selected notes |
+| A | Pencil or mouse in the note and drum editor |
+| 1, 8, 4 | Mouse, pencil, glue |
+| F | Volume of the selected notes |
 | Shift + mouse wheel | Zoom |
 | Amiga or Ctrl + L, E, K | Samples, sample editor, SID synthesizer |
 | Amiga or Ctrl + Z | Undo |
 
-All keys, effects and limits are in the **[manual](MANUAL.md)**.
+Rest the pointer on an icon to see its name and key. All keys, effects and limits are in the **[manual](MANUAL.md)**.
 
 ## Requirements
 
@@ -138,7 +139,7 @@ The program starts in English. German can be selected in the settings.
 
 ## Status
 
-v0.14. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
+v0.15. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
 Not yet tested on real hardware. See [Versions](docs/Release/README.md) for what has changed.
 
 ## Building it yourself

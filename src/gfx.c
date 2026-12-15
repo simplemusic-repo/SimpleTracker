@@ -34,7 +34,7 @@ static int slen(const char*s){int n=0;while(s[n])n++;return n;}
 static int tw(int f,const char*s){s=tr(s);int w=0;while(*s)w+=cw(f,*s++);return w;}
 static int fit(int f,const char*s,int w){s=tr(s);int n=0;while(s[n]&&(w-=cw(f,s[n]))>=0)n++;return n;}       /* Zeichen, die in w Pixel passen */
 /* Fenster: alles zeichnet in das aktuelle, Koordinaten ab Innenkante */
-enum {MAIN,SMP,SNG,LST,SND,MAC,SET,DLY,SID,ASK,POP,NW};
+enum {MAIN,SMP,SNG,LST,SND,MAC,SET,DLY,SID,ASK,POP,TIP,NW};
 typedef struct {P w,rp;int ox,oy,iw,ih;} Win;
 static Win wn[NW]; static P rp; static int ox,oy,cwin;
 static void to(int i){cwin=i;rp=wn[i].rp;ox=wn[i].ox;oy=wn[i].oy;}
@@ -142,10 +142,10 @@ static int openScr(int w,int h,int chips){
     scr=OpenScreenTagList(0,t);if(scr||!rtg)break;rtg=0;depth=4;SW=640;SH=512;id=0x29004;}
   return scr!=0;}
 static P port0;
-static int openWin(int i,int x,int y,int w,int h,const char*title){Win*q=&wn[i];u8 nw[48];int tool=i!=MAIN&&i!=POP,bt=tool?fd[UI].h+3:0,bb=tool?2:0,bl=tool?4:0;
+static int openWin(int i,int x,int y,int w,int h,const char*title){Win*q=&wn[i];u8 nw[48];int tool=i!=MAIN&&i<POP,bt=tool?fd[UI].h+3:0,bb=tool?2:0,bl=tool?4:0;
   w+=2*bl;h+=bt+bb;if(w>SW)w=SW;if(h>SH)h=SH;if(x<0)x=0;if(y<0)y=0;if(x+w>SW)x=SW-w;if(y+h>SH)y=SH-h;
   mset(nw,0,48);p16(nw,x);p16(nw+2,y);p16(nw+4,w);p16(nw+6,h);nw[8]=0xff;nw[9]=0xff;
-  p32(nw+14,i==MAIN?0x31900:i==POP?0x30800:0x3100e);*(const char**)(nw+26)=title;p32(nw+30,(u32)scr);p16(nw+46,15);
+  p32(nw+14,i==MAIN?0x31900:i>=POP?0x30800:0x3100e);*(const char**)(nw+26)=title;p32(nw+30,(u32)scr);p16(nw+46,15);
   q->w=OpenWindow(nw);if(!q->w)return 0;
   q->rp=*(P*)((u8*)q->w+50);q->ox=((u8*)q->w)[54];q->oy=((u8*)q->w)[55];q->iw=(s16)g16((u8*)q->w+8)-q->ox-((u8*)q->w)[56];q->ih=(s16)g16((u8*)q->w+10)-q->oy-((u8*)q->w)[57];
   if(i==MAIN){ModifyIDCMP(q->w,0x608);port0=*(P*)((u8*)q->w+86);}else{*(P*)((u8*)q->w+86)=port0;ModifyIDCMP(q->w,0x608);}

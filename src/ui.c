@@ -5,7 +5,7 @@ static Item it[NINS+12]; static int itN,itHot,itMenu,itCol,itRow,itW,itX,itY,itD
 static int recOn,recKey=-1,recA,recTp=-1; static void cmd(int c,int a,int right); static void hZoom(int d,int x);
 static const struct {u8 m;const char*l,*k;s16 cmd,arg;} menu[]={
  {0,T2("New","Neu"),"Amiga N",C_NEW,0},{0,T2("Open...","Öffnen..."),"Amiga O",C_OPEN,0},{0,T2("Save","Speichern"),"Amiga S",C_SAVE,0},{0,T2("Save as...","Speichern unter..."),"",C_SAVEAS,0},{0,0},{0,T2("Song name...","Songname..."),"",C_SONGNAME,0},{0,T2("Settings...","Einstellungen..."),"",C_SETUP,0},{0,0},{0,T2("Quit","Beenden"),"Amiga Q",C_QUIT,0},
- {1,T2("Undo","Rückgängig"),"Amiga Z",C_UNDO,0},{1,0},{1,T2("Copy part","Part kopieren"),"Amiga C",C_PART,B_COPY},{1,T2("Paste part","Part einfügen"),"Amiga V",C_PART,B_PASTE},{1,T2("Delete part","Part löschen"),T2("Del","Entf"),C_PART,B_DEL},{1,0},{1,T2("Arrow tool","Werkzeug Pfeil"),"Esc",C_TOOL,0},{1,T2("Pencil tool","Werkzeug Stift"),"E",C_TOOL,3},{1,T2("Scissors tool","Werkzeug Schere"),"",C_TOOL,1},{1,T2("Glue tool","Werkzeug Kleber"),"",C_TOOL,2},{1,0},{1,T2("Duplicate position","Position verdoppeln"),"",C_PART,B_DUP},{1,T2("Insert empty position","Leere Position einfügen"),"",C_PART,B_INSPOS},{1,T2("Delete position","Position löschen"),"",C_PART,B_DELPOS},{1,0},{1,T2("Coarser grid","Raster gröber"),"",C_RASTER,1},{1,T2("Finer grid","Raster feiner"),"",C_RASTER,-1},
+ {1,T2("Undo","Rückgängig"),"Amiga Z",C_UNDO,0},{1,0},{1,T2("Copy part","Part kopieren"),"Amiga C",C_PART,B_COPY},{1,T2("Paste part","Part einfügen"),"Amiga V",C_PART,B_PASTE},{1,T2("Delete part","Part löschen"),T2("Del","Entf"),C_PART,B_DEL},{1,0},{1,T2("Arrow tool","Werkzeug Pfeil"),"1 / A",C_TOOL,0},{1,T2("Pencil tool","Werkzeug Stift"),"8 / A",C_TOOL,3},{1,T2("Scissors tool","Werkzeug Schere"),"",C_TOOL,1},{1,T2("Glue tool","Werkzeug Kleber"),"4",C_TOOL,2},{1,0},{1,T2("Duplicate position","Position verdoppeln"),"",C_PART,B_DUP},{1,T2("Insert empty position","Leere Position einfügen"),"",C_PART,B_INSPOS},{1,T2("Delete position","Position löschen"),"",C_PART,B_DELPOS},{1,0},{1,T2("Coarser grid","Raster gröber"),"",C_RASTER,1},{1,T2("Finer grid","Raster feiner"),"",C_RASTER,-1},
  {2,T2("New part","Neuer Part"),"",C_PART,B_NEW},{2,T2("Rename...","Umbenennen..."),T2("Right-click","Rechtsklick"),C_RENAME,0},{2,T2("Edit notes","Noten bearbeiten"),T2("Double-click","Doppelklick"),C_EDITPART,0},{2,T2("Edit in pattern","Im Pattern bearbeiten"),"Return",C_PATPART,0},{2,0},{2,T2("Split at marker","An der Marke teilen"),"Amiga T",C_PART,B_SPLIT},{2,T2("Detach from copies","Von Kopien trennen"),"",C_PART,B_ALONE},{2,0},
  {2,T2("Semitone up","Halbton höher"),"",C_TRN,1},{2,T2("Semitone down","Halbton tiefer"),"",C_TRN,-1},{2,T2("Octave up","Oktave höher"),"",C_TRN,12},{2,T2("Octave down","Oktave tiefer"),"",C_TRN,-12},
  {3,T2("Load sample...","Sample laden..."),"Amiga L",C_SMP,0},{3,T2("Instrument list...","Instrumentenliste..."),"Amiga I",C_LST,0},{3,T2("Sample editor...","Sample-Editor..."),"Amiga E",C_SND,0},{3,T2("TFMX macro...","TFMX-Makro..."),"Amiga M",C_MAC,0},{3,T2("SID synthesizer...","SID-Synthesizer..."),"Amiga K",C_SYN,0},{3,0},{3,T2("Previous instrument","Voriges Instrument"),"",C_INS,-1},{3,T2("Next instrument","Nächstes Instrument"),"",C_INS,1},{3,T2("Clear instrument","Instrument leeren"),"",C_DELINS,0},{3,0},{3,T2("Kind of track...","Art der Spur..."),"",C_TINSPOP,-1},{3,T2("Edit the sound of the track","Klang der Spur bearbeiten"),"",C_EDINS,-1},{3,T2("Drum track...","Drumspur..."),"",C_DRUMNEW,-1},{3,T2("Track delay...","Delay der Spur..."),"",C_DLYWIN,-1},{3,0},{3,T2("Octave up","Oktave höher"),"F2",C_OCT,1},{3,T2("Octave down","Oktave tiefer"),"F1",C_OCT,-1},{3,T2("Larger step","Schritt größer"),"",C_STEP,1},{3,T2("Smaller step","Schritt kleiner"),"",C_STEP,-1},
@@ -402,6 +402,30 @@ static void ptrHover(int x,int y){int k,h;
   if(view==2&&y>=NTY&&y<NTY+RN*RH&&x>=NX&&x<NX+EV*RW){if(tool&&tool<3&&!drumSel())ptrSet(tool==1?M_CUT:M_GLUE);else if(!drumSel()&&noteHit(x,y,&k)==2)ptrSet(M_LR);else ptrSet(nDr()?M_PEN:M_STD);return;}
   ptrSet(M_STD);}
 
+/* ---------- Hinweise an den Icons: Name und Taste, aus den Menues genommen ---------- */
+static const char*tipGet(const Zone*z,const char**kp){int i;*kp=0;
+  switch(z->cmd){
+  case C_EDINS:if(song.drum[mst(z->arg)])return TX("Open the sound editor","Klang-Editor öffnen");*kp=TX("Right-click: new sample","Rechtsklick: neues Sample");return TX("Open the sound editor","Klang-Editor öffnen");
+  case C_MUTE:return TX("Mute track","Spur stumm schalten");
+  case C_SOLO:return TX("Solo: play only this track","Solo: nur diese Spur spielen");
+  case C_DLY:*kp=TX("Right-click: settings","Rechtsklick: Einstellungen");return TX("Delay on or off","Delay an oder aus");
+  case C_TINSPOP:return TX("Kind of track and instrument","Art der Spur und Instrument");
+  case C_SVOL:*kp=view==2?"F":0;return TX("Volume of new notes","Lautstärke neuer Noten");}
+  for(i=0;i<(int)(sizeof menu/sizeof*menu);i++)if(menu[i].l&&menu[i].cmd==z->cmd&&menu[i].arg==z->arg){const char*k=menu[i].k;if(k)k=tr(k);if(k&&*k)*kp=k;
+    if(z->cmd==C_TOOL&&z->arg==3&&view!=2)*kp=TX("in the note editor","im Noten-Editor");else if(z->cmd==C_TOOL&&!view)*kp=0;else if(z->cmd==C_TOOL&&z->arg==0&&view==1)*kp="1";return tr(menu[i].l);}
+  return 0;}
+static int tipId,tipT,tipOff;
+static void tipHide(void){tipT=0;if(wn[TIP].w){int o=cwin;closeWin(TIP);to(o==TIP?MAIN:o);tipOff=frames;}}
+static void tipTick(void){const Zone*z=0;const char*l=0,*k=0;char b[60];int i,id=0,x=scrX(),y=scrY(),n,w,kw,h=19,ty;
+  if(lmb||wn[POP].w){tipHide();return;}                  /* nach einem Klick erst beim naechsten Icon wieder */
+  {for(i=1;i<POP;i++)if(wn[i].w){u8*q=(u8*)wn[i].w;int a=(s16)g16(q+4),c=(s16)g16(q+6);if(x>=a&&x<a+(s16)g16(q+8)&&y>=c&&y<c+(s16)g16(q+10))break;}
+    if(i==POP)z=zhit(MAIN,x,y);if(z&&(l=tipGet(z,&k)))id=(z->cmd<<16|(z->arg&0xffff))+1;}
+  if(id!=tipId){int q=wn[TIP].w||frames-tipOff<20;tipHide();tipId=id;tipT=q?18:1;return;}
+  if(!id||!tipT||wn[TIP].w)return;if(++tipT<28)return;tipT=0;                /* nach gut einer halben Sekunde, beim Weitergehen schneller */
+  n=slen(l);if(n>3&&l[n-1]=='.'&&l[n-2]=='.')n-=3;if(n>58)n=58;mcpy(b,l,n);b[n]=0;kw=k?tw(BOLD,k)+12:0;w=tw(UI,b)+14+(k?kw+4:0);
+  ty=z->y+z->h;if(ty<y+17)ty=y+17;ty+=3;if(ty+h>SH)ty=z->y-h-4;
+  if(!openWin(TIP,x-8,ty,w,h,0))return;to(TIP);rect(0,0,w,h,LIGHT);frame(0,0,w,h,DARK,DARK);tx(UI,7,4,b,TXT);if(k){rect(w-kw-4,3,kw,h-6,FLD);txc(BOLD,w-kw-4,4,kw,k,LCD);}to(MAIN);}
+
 /* ---------- Tastatur ---------- */
 static const u8 lowK[]={0x31,0x21,0x32,0x22,0x33,0x34,0x24,0x35,0x25,0x36,0x26,0x37,0x38,0x28,0x39,0x29,0x3a};
 static const u8 upK[]={0x10,0x02,0x11,0x03,0x12,0x13,0x05,0x14,0x06,0x15,0x07,0x16,0x17,0x09,0x18,0x0a,0x19};
@@ -474,8 +498,11 @@ static void key(int w,int k,int q){
   if(k==0x5e){cmd(C_ZOOM,1,0);return;} if(k==0x4a){cmd(C_ZOOM,-1,0);return;}
   if(k>=0x55&&k<=0x59&&view!=1){static const u8 f[]={0,16,32,48,63};if(!playing){if(view==2){rr=f[k-0x55]>=pLen()?pLen()-1:f[k-0x55];rollCur();drawPos();}else{row=f[k-0x55]>=winLen()?winLen()-1:f[k-0x55];showAll();drawPos();}}return;}
   if(k==0x4e&&sh){cmd(C_SEEK,1,0);return;} if(k==0x4f&&sh){cmd(C_SEEK,-1,0);return;}
-  if(view==2&&k==0x12&&!edit){cmd(C_TOOL,nDr()?0:3,0);return;}             /* E: Stift an/aus; bei Aufnahme und Eingabe bleibt E eine Note */
-  if(view==2&&selCnt()){if(k==0x34&&!edit){cmd(C_SVASK,1,0);return;}if(k==0x46){selDel();return;}if(k==0x45){selClr();selShow();status("");return;}}
+  /* A, F, 1, 4 und 8 liegen nicht auf der Klaviatur. Im Pattern sind es Hex-Ziffern, deshalb dort nicht */
+  if(view&&(k==0x01||k==0x04||k==0x08)){cmd(C_TOOL,k==0x01?0:k==0x04?2:3,0);return;}
+  if(view==2&&k==0x20){cmd(C_TOOL,nDr()?0:3,0);return;}
+  if(view==2&&k==0x23){cmd(C_SVASK,selCnt()>0,0);return;}
+  if(view==2&&selCnt()){if(k==0x46){selDel();return;}if(k==0x45){selClr();selShow();status("");return;}}
   if(k==0x45&&tool&&tool<3){cmd(C_TOOL,view==2?edT:0,0);return;}
   if(view==1){
     if(k>=0x4c&&k<=0x4f){int a=arX;
