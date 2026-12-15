@@ -18,6 +18,10 @@ F_A1(CloseLibrary,-414) F_A1(FindTask,-294) F_A1(ReplyMsg,-378) F_A1(CloseDevice
 F_A0(WaitPort,-384) F_A0(GetMsg,-372)
 F_D0(Wait,-318) F_D0(AllocSignal,-330) F_D0(FreeSignal,-336)
 NI static void Signal(P t,u32 m){LIB(SysBase);R(P,a1,"a1",t);R(u32,d0,"d0",m);asm volatile(J(-324):"+r"(d0),"+r"(a1):"r"(_a6):"a0","d1",C);}
+NI static P OpenResource(const char*s){LIB(SysBase);R(const char*,a1,"a1",s);RET;asm volatile(J(-498):"=r"(_d0),"+r"(a1):"r"(_a6):"a0","d1",C);return (P)_d0;}
+NI static void Cause(P i){LIB(SysBase);R(P,a1,"a1",i);asm volatile(J(-180):"+r"(a1):"r"(_a6):"a0","d0","d1",C);}
+NI static P AddICR(P res,u32 n,P i){LIB(res);R(P,a1,"a1",i);R(u32,d0,"d0",n);asm volatile(J(-6):"+r"(d0),"+r"(a1):"r"(_a6):"a0","d1",C);return (P)d0;}
+NI static void RemICR(P res,u32 n,P i){LIB(res);R(P,a1,"a1",i);R(u32,d0,"d0",n);asm volatile(J(-12):"+r"(d0),"+r"(a1):"r"(_a6):"a0","d1",C);}
 NI static void AddIntServer(u32 n,P i){LIB(SysBase);R(P,a1,"a1",i);R(u32,d0,"d0",n);asm volatile(J(-168):"+r"(d0),"+r"(a1):"r"(_a6):"a0","d1",C);}
 NI static void RemIntServer(u32 n,P i){LIB(SysBase);R(P,a1,"a1",i);R(u32,d0,"d0",n);asm volatile(J(-174):"+r"(d0),"+r"(a1):"r"(_a6):"a0","d1",C);}
 NI static P SetIntVector(u32 n,P i){LIB(SysBase);R(P,a1,"a1",i);R(u32,d0,"d0",n);asm volatile(J(-162):"+r"(d0),"+r"(a1):"r"(_a6):"a0","d1",C);return (P)d0;}

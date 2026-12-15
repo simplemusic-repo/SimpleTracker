@@ -2,7 +2,7 @@
 #define AMIGA 1
 #include "core.c"
 #include "amiga.h"
-#define VERSION "0.10"
+#define VERSION "0.11"
 #define CUSTOM ((volatile u16*)0xdff000)
 #define CHIP 0x10002
 #define ANY  0x10000
@@ -74,7 +74,7 @@ itMenu=-1;
   irq3.type=2;irq3.name="SimpleTracker";irq3.code=mixStub;oldVec=SetIntVector(10,&irq3);
   lg("draw ",0);newSong();layout();drawMain();lg("ok ",0);status(audioOk?"Simple Tracker " VERSION:"Audio ist von einem anderen Programm belegt!");
   i=AllocSignal(-1);vblSig=1UL<<i;
-  irq.type=2;irq.pri=-10;irq.name="SimpleTracker";irq.code=vblStub;AddIntServer(5,&irq);
+  irq.type=2;irq.pri=-10;irq.name="SimpleTracker";irq.code=vblStub;AddIntServer(5,&irq);clockOn();lg("cia ",ciaT);
   while(!quit){
     u32 s=Wait(vblSig|winSig);P m;
     while((m=(P)GetMsg(port0))){u8*u=m;u32 cl=g32(u+20);int cd=g16(u+24),q=g16(u+26),x=(s16)g16(u+32),y=(s16)g16(u+34),w;P iw=*(P*)(u+44);ReplyMsg(m);
@@ -91,7 +91,7 @@ itMenu=-1;
     if(modeEnd&&(s32)(ticks-modeEnd)>=0)newMode=-1;
     if(newMode){int k=newMode;newMode=0;switchMode(k);if(quit)break;continue;}
     if(smpWant){smpTry();to(MAIN);}
-    if(s&vblSig){frames++;
+    if(s&vblSig){frames++;if(frames%25==0){drawMem(0);to(MAIN);}
       if(wn[POP].w)popHover();
       mx=(s16)g16((u8*)wn[MAIN].w+14);my=(s16)g16((u8*)wn[MAIN].w+12);
       ptrHover(mx,my);
@@ -102,7 +102,7 @@ itMenu=-1;
       if(playing&&rowFlag&&dragK<6){rowFlag=0;follow();}
       vu(0);}
   }
-  Disable();playing=0;playerReset();Enable();RemIntServer(5,&irq);CUSTOM[0x9a/2]=0x400;CUSTOM[0x96/2]=15;CUSTOM[0x9c/2]=0x400;SetIntVector(10,oldVec);smpKeep(1);edExit();freePool();
+  clockOff();Disable();playing=0;playerReset();Enable();RemIntServer(5,&irq);CUSTOM[0x9a/2]=0x400;CUSTOM[0x96/2]=15;CUSTOM[0x9c/2]=0x400;SetIntVector(10,oldVec);smpKeep(1);edExit();freePool();
   for(i=0;i<NINS;i++)if(ins[i].data){FreeMem(ins[i].data,ins[i].len);ins[i].data=0;}
   if(audioOk)CloseDevice(ioa);
   FreeSignal(port[15]);for(i=0;i<32;i++)if(vblSig>>i&1)FreeSignal(i);

@@ -1,6 +1,7 @@
 /* ---------- Hauptfenster ---------- */
 enum {C_NONE,C_NEW,C_OPEN,C_SAVE,C_SAVEAS,C_SONGNAME,C_SETUP,C_QUIT,C_UNDO,C_PART,C_EDITPART,C_PATPART,C_RENAME,C_TRN,C_SMP,C_LST,C_SND,C_MAC,
- C_PLAY,C_PLAYPAT,C_STOP,C_REC,C_TOP,C_SEEK,C_VIEW,C_ZOOM,C_LH,C_TOOL,C_RSCR,C_DRUM,C_DRUMNEW,C_SETPAD,C_PADNEW,C_PADTUNE,C_DLY,C_DLYWIN,C_DTIME,C_DVOL,C_DREP,C_UNMUTE,C_MODE,C_MENU,
+ C_PLAY,C_PLAYPAT,C_STOP,C_REC,C_TOP,C_SEEK,C_VIEW,C_ZOOM,C_LH,C_TOOL,C_RSCR,C_DRUM,C_DRUMNEW,C_SETPAD,C_PADNEW,C_PADTUNE,C_DLY,C_DLYWIN,C_DTIME,C_DVOL,C_DREP,C_MEM,C_UNMUTE,C_MODE,C_MENU,
+ C_RASSET,
  C_TEMPO,C_LEN,C_OCT,C_STEP,C_INS,C_RASTER,C_PST,C_PLEN,C_PTRN,C_CONT,C_LANEPOP,C_PINSPOP,C_TINSPOP,C_SETLANE,C_SETPINS,C_SETTINS,C_MUTE,C_SOLO,C_ROLLUP,
  C_PARENT,C_DISK,C_OK,C_CANCEL,C_FMT,C_KVAL,C_SED,C_ENV,C_AUTO,C_THEME,C_RATE,C_SIZE,C_SETSIZE,C_KEEP,C_FIELD,C_SBAR,C_DELINS};
 #define MBH 19
@@ -26,13 +27,22 @@ static void layout(void){
 static int phX=-1,phY,phH;
 static void phOff(void){int o=cwin;if(phX<0)return;to(MAIN);xorr(phX,phY,1,phH);phX=-1;to(o);}
 static void phOn(int x,int y,int h){if(x==phX)return;phOff();if(x<0)return;phX=x;phY=y;phH=h;xorr(x,y,1,h);}
-static char stB[80];
-static void drawStatus(void){int o=cwin,x=SW>=780?470:430;to(MAIN);rect(x,1,SW-x-2,MBH-3,PANEL);{int w=tw(UI,stB);if(w>SW-x-8)w=SW-x-8;txw(UI,SW-6-w,4,w,stB,TXT);}to(o);}
+static char stB[80]; static s16 mnX[8];
+/* Speicheranzeige rechts oben: belegter Anteil von Chip- und Fast-RAM */
+static u32 memT[2],memF[2]; static s16 memO[2]={-1,-1};
+static void memRead(void){u8*h,*n;memT[0]=memT[1]=memF[0]=memF[1]=0;Forbid();for(h=*(u8**)((u8*)SysBase+322);(n=*(u8**)h);h=n){int k=g16(h+14)&2?0:1;memT[k]+=g32(h+24)-g32(h+20);memF[k]+=g32(h+28);}Permit();}
+static int memPc(int k){u32 t=memT[k]>>10,u=(memT[k]-memF[k])>>10;return t?(u*100+t/2)/t:-1;}
+static int memX(void){return SW-(memT[1]&&SW>=780?112:56);}
+static void drawMem(int all){int k,x,o=cwin,n;memRead();n=memT[1]&&SW>=780?2:1;x=memX();to(MAIN);if(all)rect(x-4,0,SW-x+4,MBH-1,PANEL);
+  for(k=0;k<n;k++,x+=56){int p=memPc(k),w;char b[12],*q;if(p==memO[k]&&!all)continue;memO[k]=p;q=add(b,k?"Fast ":"Chip ");q=add(q,num(p));add(q,"%");
+    rect(x,1,52,MBH-3,PANEL);tx(SMALL,x,2,b,TXT);rect(x,13,50,3,FLD);w=p*50/100;if(w>50)w=50;rect(x,13,w,3,p>=85?TC+3:TC+1);}
+  zone(C_MEM,0,memX(),0,SW-memX(),MBH,0);to(o);}
+static void drawStatus(void){int o=cwin,x=mnX[7]+6,e=memX()-8;to(MAIN);rect(x,1,e-x,MBH-3,PANEL);{int w=tw(UI,stB);if(w>e-x-2)w=e-x-2;txw(UI,e-w,4,w,stB,TXT);}to(o);}
 static void status(const char*s){int n=slen(s);if(n>79)n=79;if(s!=stB)mcpy(stB,s,n);stB[n]=0;if(wn[MAIN].w)drawStatus();}
 
-static const char*const mnT[7]={"Datei","Bearbeiten","Part","Instrument","Transport","Ansicht","Modus"}; static s16 mnX[8];
+static const char*const mnT[7]={"Datei","Bearbeiten","Part","Instrument","Transport","Ansicht","Modus"};
 static void drawMenuBar(int on){int i,x=6;rect(0,0,SW,MBH-1,PANEL);rect(0,MBH-1,SW,1,DARK);
-  for(i=0;i<7;i++){int w=tw(BOLD,mnT[i])+14;mnX[i]=x;if(i==on)rect(x,1,w,MBH-2,ACC);tx(BOLD,x+7,4,mnT[i],i==on?DARK:TXT);zone(C_MENU,i,x,0,w,MBH,0);x+=w;}mnX[7]=x;drawStatus();}
+  for(i=0;i<7;i++){int w=tw(BOLD,mnT[i])+14;mnX[i]=x;if(i==on)rect(x,1,w,MBH-2,ACC);tx(BOLD,x+7,4,mnT[i],i==on?DARK:TXT);zone(C_MENU,i,x,0,w,MBH,0);x+=w;}mnX[7]=x;drawMem(1);drawStatus();}
 typedef struct {u8 ic;s16 cmd,arg;} Tool;
 static const Tool tools[]={{I_NEW,C_NEW,0},{I_OPEN,C_OPEN,0},{I_SAVE,C_SAVE,0},{I_SAVEAS,C_SAVEAS,0},{255},{I_UNDO,C_UNDO,0},{I_COPY,C_PART,B_COPY},{I_PASTE,C_PART,B_PASTE},{I_DEL,C_PART,B_DEL},{255},{I_ARROW,C_TOOL,0},{I_CUT,C_TOOL,1},{I_GLUE,C_TOOL,2},{255},
  {I_VTR,C_VIEW,1},{I_VNO,C_VIEW,2},{I_VPA,C_VIEW,0},{255},{I_SMP,C_SMP,0},{I_INS,C_LST,0},{I_SND,C_SND,0},{I_MAC,C_MAC,0},{I_SET,C_SETUP,0}};
@@ -44,6 +54,8 @@ static void drawTools(void){int i,x=4,y=MBH,o=cwin;to(MAIN);rect(0,y,SW,TBH-1,PA
   to(o);}
 static const char*insName(int k){return ins[k].name[0]?ins[k].name:ins[k].len?"(ohne Namen)":"leer";}
 static const char*partIns(void){int k=sel<0?0:song.part[sel].ins;return k?insName(k):"wie die Spur";}
+static const u8 rs[7]={1,2,4,8,16,32,64}; static const char*const rsN[7]={"1/16","1/8","1/4","1/2","1/1","2 Takte","4 Takte"};
+static int rsI(void){int i=0;while(i<6&&rs[i]<raster)i++;return i;}
 /* Infozeile wie in Cubase: Werte des gewaehlten Parts */
 static int ilX; static void ilab(const char*s){tx(SMALL,ilX,CY-ILH+6,s,TXT);ilX+=tw(SMALL,s)+3;}
 static void ilspin(int cmd,const char*l,int w,const char*v){ilab(l);spin(cmd,ilX,CY-ILH+2,w,v);ilX+=w+7;}
@@ -51,8 +63,8 @@ static void posStr(char*o,int a){mcpy(o,dec(a/ROWS,3),3);o[3]='.';mcpy(o+4,dec(a
 static void drawInfo(void){char b[12];int y=CY-ILH,o=cwin;to(MAIN);rect(0,y,SW,ILH-1,PANEL);rect(0,y,SW,1,LIGHT);rect(0,y+ILH-1,SW,1,DARK);
   {int c;for(c=C_RASTER;c<=C_CONT;c++)zcmd(c);zcmd(C_RENAME);}
   ilX=6;
-  if(view){ilspin(C_RASTER,"Raster",38,num(view!=2?raster:drumSel()?dRas:nRas));
-    if(sel>=0){Part*p=&song.part[sel];int w=SW>=780?110:80;
+  if(view){ilab("Raster");drop(C_RASTER,0,ilX,y+2,66,rsN[rsI()],1);ilX+=73;
+    if(sel>=0){Part*p=&song.part[sel];int w=SW>=780?110:66;
       ilab("Name");frame(ilX,y+2,w,17,DARK,LIGHT);rect(ilX+1,y+3,w-2,15,FLD);txw(UI,ilX+5,y+5,w-8,p->name[0]?p->name:"-",LCD);zone(C_RENAME,0,ilX,y+2,w,17,0);ilX+=w+7;
       posStr(b,p->st);ilspin(C_PST,"Start",62,b);ilspin(C_PLEN,"Länge",40,num(p->len));if(song.drum[p->trk]){ilX+=4;tx(UI,ilX,y+5,dV(p->trk)==2?"Drums, 2 Schläge gleichzeitig":"Drums, 1 Schlag gleichzeitig",DIM);}
       else{int w;ilspin(C_PTRN,"Ton",42,sgn(p->trn));w=mn64(SW-ilX-36,150);ilab(SW>=780?"Instrument":"Ins");w=mn64(SW-ilX-6,150);drop(C_PINSPOP,0,ilX,y+2,w,partIns(),p->ins!=0);}}
@@ -71,7 +83,7 @@ static void drawTrans(void){int i,x=6,y=CB,bw=SW>=780?31:26,o=cwin;if(!wn[MAIN].
   for(i=0;i<7;i++){const Tool*t=&trn[i];int on=(t->cmd==C_PLAY&&playing==1)||(t->cmd==C_PLAYPAT&&playing==2)||(t->cmd==C_REC&&edit)||(t->cmd==C_STOP&&!playing);
     bevel(x,y+7,bw-1,29,on?LIGHT:PANEL,on);icon(t->ic,x+(bw-21)/2,y+13,0);zone(t->cmd,t->arg,x,y+7,bw-1,29,t->cmd==C_SEEK);x+=bw;}
   x+=6;trPX=x;{int w=SW>=780?108:86;frame(x,y+7,w,29,DARK,LIGHT);x+=w+8;}drawPos();
-  {int w=SW>=780?48:42;trLab(x,"Tempo");spin(C_TEMPO,x,y+17,w,num(song.speed));x+=w+4;trLab(x,"Länge");spin(C_LEN,x,y+17,w,num(npos()));x+=w+4;
+  {int w=SW>=780?48:42;trLab(x,"BPM");spin(C_TEMPO,x,y+17,w,num(bpmGet()));x+=w+4;trLab(x,"Länge");spin(C_LEN,x,y+17,w,num(npos()));x+=w+4;
    trLab(x,"Oktave");spin(C_OCT,x,y+17,w-4,num(oct));x+=w;trLab(x,"Schritt");spin(C_STEP,x,y+17,w-4,num(step));x+=w+4;}
   {int w=SW-x-NT*9-12;char b[30];trLab(x,"Instrument");mcpy(b,hex2(curIns),2);b[2]=' ';mcpy(b+3,insName(curIns),slen(insName(curIns))+1);
    spin(C_INS,x,y+17,w,"");txw(UI,x+5,y+20,w-21,b,LCD);x+=w+6;}
@@ -156,11 +168,13 @@ static void apply(int t,int u){grow(0);partsChanged();if(playing==1)plHi=song.ro
 static int rollY(int n){return NTY+(RN-1-(n-rollLo))*RH;}
 static void rollCur(void){int o=cwin;if(view!=2)return;to(MAIN);rect(NX,NTY-4,ROWS*RW,3,PANEL);if(rr>=rX&&rr<rX+ROWS)rect(NX+(rr-rX)*RW,NTY-4,RW,3,ACC);to(o);}
 static void rollFix(void){rollLo=clampi(rollLo,1,NOTEMAX-RN+1);}
+/* Linien im Raster, Viertel kraeftiger, Takte doppelt */
+static void rollGrid(int ve){int r,st=raster<4?raster:4;for(r=rX+st;r<ve;r+=st)rect(NX+(r-rX)*RW-(r&15?1:2),NTY,r&15?1:2,RN*RH,r&3?PANEL:st<4||!(r&15)?DIM:GRID);}
 static void drumAll(void){int i,r,v,L=pLen(),W,o=cwin,cl,ve,d,k;Part*p=&song.part[sel];if(sel<0||view!=2)return;to(MAIN);phOff();rXfix();ve=L<rX+ROWS?L:rX+ROWS;W=(ve-rX)*RW;cl=TC+(p->trk&3);d=dV(p->trk);
   for(i=0;i<KIT;i++){int y=NTY+i*RH,on=i==selPad,in=song.kit[i].ins;rect(NX,y,W,RH,i&1?BG2:BG);rect(NX,y+RH-1,W,1,GRID);bevel(0,y,NX-4,RH,on?LIGHT:PANEL,0);
     txw(UI,5,y+(RH-11)/2,NX-28,in?insName(in):"Sample wählen",in?TXT:DIM);tri(NX-18,y+RH/2-2,4,1,TXT);}
   rect(NX-4,NTY,4,RN*RH,PANEL);rect(0,NTY+RN*RH,SW,SY-NTY-RN*RH,PANEL);
-  for(r=rX+4;r<ve;r+=4)rect(NX+(r-rX)*RW-1,NTY,1,RN*RH,r&15?GRID:DIM);
+  rollGrid(ve);
   rect(NX+W,NTY,SW-NX-W,RN*RH,PANEL);
   for(v=0;v<2;v++)for(r=rX;r<ve;r++){Cell*c=dCell(p,v,r);int x=NX+(r-rX)*RW,y;if(!c)break;if(!isHit(c))continue;k=padOf(c);if(k<0){tri(x+1,NTY+RN*RH-5,4,1,ACC);continue;}
     y=NTY+k*RH+2;if(v&&d==1&&isHit(dCell(p,0,r))){frame(x,y,RW-1,RH-5,DIM,DIM);continue;}          /* klingt nur mit zwei Spuren */
@@ -173,7 +187,7 @@ static void rollAll(void){
     rect(0,r,NX-4,RH,keyW);if(bk[(n-1)%12])rect(0,r,36,RH,keyB);else if((n-1)%12==0||(n-1)%12==5)rect(0,r+RH-1,NX-4,1,DIM);
     if((n-1)%12==0){rect(NX,r+RH-1,W,1,GRID);note3(n,t);t[1]=t[2];t[2]=0;tx(SMALL,NX-20,r,t,keyW==LIGHT?BTX:DARK);}}
   rect(NX-4,NTY,4,RN*RH,PANEL);rect(0,NTY+RN*RH,SW,SY-NTY-RN*RH,PANEL);
-  for(r=rX+4;r<ve;r+=4)rect(NX+(r-rX)*RW-1,NTY,1,RN*RH,r&15?GRID:DIM);
+  rollGrid(ve);
   rect(NX+W,NTY,SW-NX-W,RN*RH,PANEL);
   for(r=0;r<L;r++){Cell*c=pCell(r);int x,e,w,y,s=r==rollSel,vor=r<rX;
     if(!c->note||c->note==NOTEOFF||r>=ve)continue;

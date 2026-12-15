@@ -7,7 +7,7 @@ static const char*sgn(int v){static char b[12];const char*s=num(v);if(v<=0)retur
 static char*add(char*o,const char*s){while(*s)*o++=*s++;*o=0;return o;}
 static int mn64(int a,int b){return a<b?a:b;}
 static int clampi(int v,int a,int b){return v<a?a:v>b?b:v;}
-static int pos,row,trk,fld,oct=1,step=1,edit,curIns=1,view=1,dirty,sel=-1,curAbs,rr,raster=1,nRas=4,tool,rX,quit,hasFile,saveFmt;
+static int pos,row,trk,fld,oct=1,step=1,edit,curIns=1,view=1,dirty,sel=-1,curAbs,rr,raster=4,tool,rX,quit,hasFile,saveFmt;
 static int arX,zoom=1,rollLo=13,rollSel=-1,lane,clipOk,nUndo; static Part clip1; static u8 uMute,uSolo;
 static void status(const char*s); static void drawView(void); static void drawInfo(void); static void drawTrans(void); static void stopPlay(void); static void apply(int t,int u); static void syncWins(void);
 static int lastRow(void){int i,e=song.rows;for(i=0;i<song.np;i++)if(song.part[i].st+song.part[i].len>e)e=song.part[i].st+song.part[i].len;return e;}
@@ -49,7 +49,7 @@ static int noteEnd(int r){int L=pLen();for(r++;r<L;r++)if(pCell(r)->note)break;r
 
 
 /* ---------- Drumspuren ---------- */
-static int selPad,dRas=1;
+static int selPad;
 static int drumSel(void){return sel>=0&&song.drum[song.part[sel].trk];}
 static int padOf(const Cell*c){int i;for(i=0;i<KIT;i++)if(song.kit[i].ins&&song.kit[i].ins==c->ins&&song.kit[i].note==c->note)return i;
   for(i=0;i<KIT;i++)if(song.kit[i].ins&&song.kit[i].ins==c->ins)return i;return -1;}
@@ -146,7 +146,7 @@ static void fresh(void){Disable();mixMode();Enable();mute=uMute=uSolo=0;nUndo=0;
 static void smpKeep(int ok);
 static void edFree(void);
 static void newSong(void){int i;smpKeep(1);edFree();stopPlay();for(i=0;i<NINS;i++)if(ins[i].data){FreeMem(ins[i].data,ins[i].len);ins[i].data=0;}
-  freePool();insClear();Disable();songClear();Enable();fresh();for(i=0;i<NINS;i++)setMacro(i);hasFile=0;}
+  freePool();insClear();Disable();songClear();song.bpm=120;Enable();fresh();for(i=0;i<NINS;i++)setMacro(i);hasFile=0;}
 static void useRate(void){int i;Disable();mper=mixP[cfg[3]];for(i=0;i<5;i++)if(mv[i].per)mv[i].inc=((u32)mper<<16)/(u32)mv[i].per;if(MIX)CUSTOM[0xd6/2]=mper;Enable();}
 
 /* ---------- Parts ---------- */

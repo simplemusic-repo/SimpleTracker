@@ -37,7 +37,8 @@ und ändert Wertfelder (Treiber nach dem NewMouse-Standard), mit Strg zoomt es d
 - Werkzeuge in der Iconleiste: **Pfeil** für alles Normale, **Schere** schneidet an der Klickstelle, **Kleber** verbindet einen Part
   mit dem nächsten auf derselben Spur. Schere und Kleber gehen auch bei Noten. Esc schaltet zurück auf den Pfeil.
 - Die Infozeile oben zeigt Name, Start, Länge, Tonhöhe und Instrument des gewählten Parts, alles dort änderbar.
-  `Raster` stellt ein, auf wie viele Zeilen Parts einrasten (1 bis 64).
+  `Raster` gilt für Parts, Noten und Drums gemeinsam und wird als Notenwert gewählt: 1/16, 1/8, 1/4, 1/2, 1/1, 2 oder 4 Takte.
+  Eine Zeile ist ein Sechzehntel, wie in einem MOD mit Standardtempo.
 - Parts dürfen sich überlappen. Der zuletzt bewegte liegt oben. Wo er leer ist, klingt der untere durch.
 - Rechtsklick auf einen Part = Name (bis 11 Zeichen). Doppelklick = Noten-Editor, Return = Pattern. Doppelklick ins Leere = neuer Part.
 - Instrument der Spur: links auf das Feld klicken. `je Note` nimmt die Instrumente aus dem Pattern, zum Beispiel für Schlagzeug.
@@ -49,8 +50,8 @@ und ändert Wertfelder (Treiber nach dem NewMouse-Standard), mit Strg zoomt es d
 
 ## Noten
 
-Klicken setzt eine Note, die genau ein Rasterfeld füllt und an dessen Ende aufhört. `Raster` in der Infozeile stellt die Feldgröße ein
-(voreingestellt 4 Zeilen). Am rechten Ende ziehen macht die Note länger oder kürzer. Länger als das Sample klingt sie nur, wenn es eine
+Klicken setzt eine Note, die genau ein Rasterfeld füllt und an dessen Ende aufhört. `Raster` in der Infozeile stellt die Notenlänge ein
+(voreingestellt 1/4). Am rechten Ende ziehen macht die Note länger oder kürzer. Länger als das Sample klingt sie nur, wenn es eine
 Schleife hat. Auf einer Spur klingt immer nur eine Note, deshalb endet sie spätestens an der nächsten.
 Anfassen und ziehen verschiebt in Rasterschritten, Rechtsklick löscht.
 Parts mit mehr als 64 Zeilen haben über der Werteleiste rechts einen Rollbalken, Shift + Mausrad scrollt ebenfalls.
@@ -74,7 +75,7 @@ Pro Zeile ist ein Effekt möglich, belegte Zeilen haben einen kleinen Punkt.
 
 ## Delay
 
-Der Knopf **D** neben M und S schaltet das Delay der Spur an und aus. Rechtsklick öffnet die Einstellungen: Zeit in Zeilen,
+Der Knopf **D** neben M und S schaltet das Delay der Spur an und aus. Rechtsklick öffnet die Einstellungen: Zeit als Notenwert,
 Lautstärke je Echo und Wiederholungen. Im Noten-Editor bleiben nur die eigenen Noten stehen, die Pattern-Ansicht zeigt auch die Echos.
 Beim Speichern werden sie als leisere Noten in die Spuren geschrieben und klingen deshalb in jedem Player. Eigene Noten haben Vorrang,
 ein Echo klingt nur, wo die Spur frei ist.
@@ -95,6 +96,18 @@ Backspace geht eine Ebene höher, bis zur Liste der Laufwerke. Return übernimmt
   Die Anschlagstärke der Note bleibt in acht Stufen erhalten. Eine lange Note braucht eine Schleife im Sample.
 
 Ein Sample kann höchstens 131070 Bytes lang sein.
+
+## Speicheranzeige
+
+Ganz oben rechts steht, wie viel Prozent von Chip- und Fast-RAM belegt sind, ab 85 Prozent wird der Balken rot. Ein Klick zeigt die freien KB.
+Samples liegen immer im Chip-RAM, weil Paula nur von dort abspielen kann. Auf schmalen Bildschirmen steht dort nur das Chip-RAM,
+der Klick zeigt beides.
+
+## Tempo
+
+Unten steht das Tempo in BPM, von 32 bis 255, neue Songs beginnen mit 120. Die Pfeile ändern es um 1, mit der rechten Maustaste um 10.
+Ein Klick auf die Zahl öffnet die Eingabe. Im MOD wird daraus der Befehl `Fxx`, im TFMX das Tempo im Kopf der Datei.
+Hüllkurven und Vibrato laufen im selben Takt mit. TFMX mit 7 Spuren spielen andere Programme nur zwischen 55 und 183 BPM im richtigen Tempo.
 
 ## Modus und Formate
 
@@ -132,9 +145,10 @@ Die Makros bleiben erhalten. Das Original wird nicht verändert, solange man nic
 
 ## Grenzen
 
-- Drumspuren und Delay bleiben nur in TFMX-Dateien einstellbar. In MODs stehen sie als fertige Noten.
+- Drums und Delay stehen im MOD als normale Noten. Simple Tracker merkt sich die Einstellungen zusätzlich in der Datei,
+  andere Programme lassen sie beim Speichern weg.
 - Songs mit Parts über 64 Zeilen lassen sich erst ab Version 0.9 wieder bearbeiten, alle anderen auch mit 0.8
 - 127 Instrumente, 400 Parts, 128 Positionen zu 64 Zeilen
 - TFMX: höchstens 127 verschiedene Abschnitte (Spur × Position), MOD: höchstens 100 Patterns
 - Zufalls- und SID-Makrobefehle werden gespeichert, aber nicht abgespielt
-- Beim Import: ein Effekt pro Zeile, Songs mit BPM-Tempo werden auf 50 Hz gerundet, sehr lange Songs gekürzt
+- Beim Import: ein Effekt pro Zeile, sehr lange Songs gekürzt

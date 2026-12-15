@@ -13,6 +13,7 @@ Läuft auf Grafikkarten (Picasso96) in jeder Auflösung ab 640x480 und auf dem A
 | **Spuren** | Parts frei verschieben, kopieren, kürzen, teilen, überlappen lassen und benennen |
 | **Noten** | Klavierrolle mit der Maus, darunter Lautstärke, Tonhöhe, Vibrato und mehr |
 | **Drums** | Eigener Drum-Editor mit 16 Samples, ein oder zwei Schläge gleichzeitig |
+| **Tempo** | 32 bis 255 BPM, Raster in Notenwerten von 1/16 bis 4 Takte |
 | **Delay** | Pro Spur zuschaltbar, landet als echte Noten im Song |
 | **Pattern** | Scrollende Patterns und Noteneingabe wie im ProTracker |
 | **Samples** | Durchhören mit den Pfeiltasten, schneiden, blenden, Schleifen setzen, ADSR-Hüllkurve |
@@ -87,7 +88,7 @@ Tasten, Effekte, Makros und Grenzen stehen in der **[Anleitung](ANLEITUNG.md)**.
 
 ## Stand
 
-Version 0.10. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz, mit Picasso96 (uaegfx) und unter AROS.
+Version 0.11. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz, mit Picasso96 (uaegfx) und unter AROS.
 Auf echter Hardware noch nicht getestet. Mit Grafikkarte sollten zu den 2 MB Chip-RAM einige MB Fast-RAM vorhanden sein.
 
 ## Selbst bauen

@@ -50,7 +50,24 @@ static void hwPV(int v,int per,int vol){
 
 static P me; static u32 vblSig,winSig;
 static volatile u32 ticks;
-static int vblank(void){ticks++;if(!sim)playerTick();Signal(me,vblSig);return 0;}
+/* Der Player laeuft im BPM-Takt: CIA-B-Timer -> Softint, damit der Mischer (Level 4) weiter dazwischen darf.
+   Ist kein Timer frei, zaehlt die Bildfrequenz im richtigen Verhaeltnis. */
+static struct {P s,p;u8 type,pri;const char*name;P data;void(*code)(void);} irqC,irqS;
+static P ciaB; static int ciaT=-1; static u8 curBpm; static int bpmAcc;
+#define CIAB(o) (*(volatile u8*)(0xbfd000+(o)))
+static int tick(void){if(!sim)playerTick();return 0;}
+static int ciaInt(void){Cause(&irqS);return 0;}
+static void setRate(void){u32 e=*(u32*)((u8*)SysBase+568);curBpm=song.bpm;if(ciaT<0)return;if(e<600000||e>800000)e=709379;e=e*5/2/(curBpm<32?125:curBpm);if(e>65535)e=65535;
+  if(ciaT){CIAB(0x600)=e;CIAB(0x700)=e>>8;}else{CIAB(0x400)=e;CIAB(0x500)=e>>8;}}
+static void clockOn(void);
+static void clockOff(void){if(ciaT<0)return;Disable();if(ciaT)CIAB(0xf00)&=0xfe;else CIAB(0xe00)&=0xfe;Enable();RemICR(ciaB,ciaT,&irqC);ciaT=-1;}
+static int vblank(void){ticks++;if(song.bpm!=curBpm)setRate();if(ciaT<0){bpmAcc+=song.bpm;while(bpmAcc>=125){bpmAcc-=125;tick();}}Signal(me,vblSig);return 0;}
+static int tick(void) __attribute__((used)); static int ciaInt(void) __attribute__((used));
+asm("	.text\n	.even\nciaStub:	movem.l %d2-%d7/%a2-%a6,-(%sp)\n	jsr ciaInt\n	movem.l (%sp)+,%d2-%d7/%a2-%a6\n	moveq #0,%d0\n	rts\n");
+asm("	.text\n	.even\ntickStub:	movem.l %d2-%d7/%a2-%a6,-(%sp)\n	jsr tick\n	movem.l (%sp)+,%d2-%d7/%a2-%a6\n	moveq #0,%d0\n	rts\n");
+extern void ciaStub(void),tickStub(void);
+static void clockOn(void){int k;irqS.type=2;irqS.pri=32;irqS.name="SimpleTracker";irqS.code=tickStub;irqC.type=2;irqC.name="SimpleTracker";irqC.code=ciaStub;
+  ciaB=OpenResource("ciab.resource");if(ciaB)for(k=1;k>=0;k--)if(!AddICR(ciaB,k,&irqC)){Disable();ciaT=k;setRate();if(k)CIAB(0xf00)=(CIAB(0xf00)&0x80)|0x11;else CIAB(0xe00)=(CIAB(0xe00)&0xc0)|0x11;Enable();break;}}
 asm("	.text\n	.even\nvblStub:	movem.l %d2-%d7/%a2-%a6,-(%sp)\n	jsr vblank\n	movem.l (%sp)+,%d2-%d7/%a2-%a6\n	moveq #0,%d0\n	rts\n");
 extern void vblStub(void);
 static int vblank(void) __attribute__((used));

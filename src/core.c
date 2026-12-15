@@ -37,6 +37,7 @@ typedef struct {u8 on,time,vol,rep;} Dly;                  /* Delay je Spur: Zei
         /* ins: eigenes Instrument, 0 = wie Spur */
 typedef struct {
   char name[24];
+  u8 bpm;                                    /* Takt des Players wie Fxx im MOD: 125 = 50 Hz */
   u8 speed; u8 mode;                         /* 0: 4 Spuren, 1: 7 Spuren TFMX, 2: 8 Spuren MOD */
   u16 rows,np;                               /* Songlaenge in Zeilen, Anzahl Parts */
   u8 tins[TRACKS];                           /* Instrument der Spur, 0 = je Note */
@@ -74,6 +75,12 @@ static u32 g16(const u8*p){return ((u32)p[0]<<8)|p[1];}
 static u32 g32(const u8*p){return ((u32)p[0]<<24)|((u32)p[1]<<16)|((u32)p[2]<<8)|p[3];}
 static void mset(void*d,int c,u32 n){u8*p=d;while(n--)*p++=c;}
 static void mcpy(void*d,const void*s,u32 n){u8*a=d;const u8*b=s;while(n--)*a++=*b++;}
+
+/* angezeigte BPM und zurueck. Andere Speed-Werte als 6 bleiben erhalten, solange der Takt reicht. */
+static int bpmGet(void){if(!song.speed)return 120;return (song.bpm*12+song.speed)/(song.speed*2);}
+static void bpmSet(int v){int s=song.speed,d,k;v=v<32?32:v>255?255:v;
+  for(d=0;d<32;d++)for(k=0;k<2;k++){int x=k?s+d:s-d,b;if(x<1||x>31)continue;b=(v*x+3)/6;if(b<32||b>255||(x!=6&&(b*12+x)/(x*2)!=v))continue;song.speed=x;song.bpm=b;return;}
+  song.speed=6;song.bpm=v;}
 
 /* ---- Parts ---- */
 static u16 pidx[NPART],pfrom[TRACKS+1];      /* Parts nach Spur sortiert, unten zuerst */
@@ -382,7 +389,7 @@ static void playerReset(void){
 }
 
 /* ---- Song ---- */
-static void songClear(void){mset(&song,0,sizeof song);mset(cells,0,sizeof cells);mcpy(song.name,"neu",4);song.speed=6;song.rows=ROWS;reindex();}
+static void songClear(void){mset(&song,0,sizeof song);mset(cells,0,sizeof cells);mcpy(song.name,"neu",4);song.speed=6;song.bpm=125;song.rows=ROWS;reindex();}
 
 /* ---- TFMX-Export ---- */
 typedef struct {u8*o;u32 n;} Out;         /* o==0: nur zaehlen */
@@ -441,6 +448,7 @@ static void eChunk(Out*w,int li){
   if(i<=li){e32(w,0x41445352);for(i=1;i<=li;i++)eb(w,&ins[i].env,5);}
   for(i=0;i<TRACKS&&!song.drum[i]&&!song.dly[i].on;)i++;                  /* Drumspuren und Delay */
   if(i<TRACKS){e32(w,0x4452554d);eb(w,song.drum,TRACKS);eb(w,song.kit,KIT*2);eb(w,song.dly,TRACKS*4);for(i=0;i<song.np;i++)eb(w,&song.part[i].tp2,1);}
+  if(song.bpm!=125){h[0]=song.bpm;h[1]=0;e32(w,0x54414b54);eb(w,h,2);}
 }
  static u8 mpt[NPOS][TRACKS];
 /* liefert Groesse, 0 = mehr als 127 verschiedene Spalten */
@@ -452,10 +460,11 @@ static u32 exportMdat(u8*o){
     mset(o+16,' ',240); for(i=0;song.name[i];i++)o[16+i]=song.name[i];
     mcpy(o+56,"made with Simple Tracker",24);
     for(i=1;i<32;i++){p16(o+0x100+i*2,0x1ff);p16(o+0x140+i*2,0x1ff);p16(o+0x180+i*2,5);}
-    p16(o+0x100,0);p16(o+0x140,np_-1+(v7?1:0));p16(o+0x180,0);  /* 1 Schritt = 1 VBL */
+    p16(o+0x100,0);p16(o+0x140,np_-1+(v7?1:0));p16(o+0x180,song.bpm==125?0:song.bpm);  /* 1 Schritt = 1 Takt; ab 16 ist der Wert ein BPM-Tempo */
   }
   w.n=0x800;
-  if(v7){e32(&w,0xeffe0003);e32(&w,0);e32(&w,0);e32(&w,0);}   /* 7-Stimmen-Modus */
+  if(v7){int x=(12500+song.bpm/2)/song.bpm-100;if(x<-32)x=-32;if(x>127)x=127;                     /* dieser Schritt setzt auch das Tempo, in Prozent der Taktlaenge */
+    e32(&w,0xeffe0003);e32(&w,x&255);e32(&w,0);e32(&w,0);}   /* 7-Stimmen-Modus */
   for(p=0;p<np_;p++){
     for(t=0;t<nt;t++)if(o){o[w.n+t*2]=mpt[p][t];o[w.n+t*2+1]=0;}
     for(t=nt;t<8;t++)if(o){o[w.n+t*2]=0xff;o[w.n+t*2+1]=0;}
@@ -523,6 +532,7 @@ static int readChunk(const u8*f,u32 n){
     for(i=0;i<KIT;i++,q+=2){song.kit[i].ins=f[q]<NINS?f[q]:0;song.kit[i].note=f[q+1]&&f[q+1]<=NOTEMAX?f[q+1]:25;}
     for(i=0;i<TRACKS;i++,q+=4){Dly*d=&song.dly[i];mcpy(d,f+q,4);d->on&=1;if(d->time<1||d->time>32)d->time=4;if(d->vol<10||d->vol>90)d->vol=50;if(d->rep<1||d->rep>8)d->rep=3;}
     for(i=0;i<np;i++){Part*p=&song.part[i];p->tp2=f[q+i]<=mx&&f[q+i]!=p->tp&&song.drum[p->trk]?f[q+i]:NONE;for(r=0;r<i;r++)if(song.part[r].tp==p->tp){p->tp2=song.part[r].tp2;break;}}q+=np;}
+  if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x54414b54){if(f[q+4]>=32)song.bpm=f[q+4];q+=6;}
   if(ver<3)for(i=song.np-1;i>=0;i--)if(tpEmpty(song.part[i].tp))delPart(i);
   reindex();return 1;
 }
@@ -641,7 +651,7 @@ static int convert(const u8*f,u32 n,u32 smplLen){
   while((cvTot+k-1)/k>(u32)NPOS*ROWS){k++;} if(k>31)k=31;
   i=cv.v7; songClear();insClear();song.mode=i?1:0;
   mset(song.name,0,24);{int a=0;for(i=0;i<20;i++){int c=f[16+i];if(c<32||c>126)break;song.name[i]=c;if(c!=' ')a=i+1;}song.name[a]=0;if(!a)mcpy(song.name,"import",7);}
-  i=g16(f+0x180);song.speed=k;if(i>15){i=(k*125+i/2)/i;song.speed=i<1?1:i>31?31:i;}   /* BPM-Songs auf 50 Hz umrechnen */
+  i=g16(f+0x180);song.speed=k;if(i>=32&&i<256)song.bpm=i;else if(i>15){i=(k*125+i/2)/i;song.speed=i<1?1:i>31?31:i;}   /* BPM-Songs auf 50 Hz umrechnen */
   cvRowT=k;cvPass=1;cvPos=0;cvUsed[0]=0;mset(cvB,0,sizeof cvB);cvInit(0);
   while(!cv.end&&cvTick<cvTot){
     while(cvTick/k/ROWS>(u32)cvPos)if(!cvFlush()){res=2;goto full;}
@@ -754,6 +764,7 @@ static u32 exportMod(u8*o,u32 cap,void(*prog)(int,int)){
     L=posLen(p);mset(mpat,0,sz);
     for(r=0;r<L;r++)modRow(p*ROWS+r,mpat+r*4*nt);
     if(p==0&&song.speed!=6)putFx(mpat,nt,0xf,song.speed);
+    if(p==0&&song.bpm!=125)putFx(mpat,nt,0xf,song.bpm);
     if(L<ROWS)putFx(mpat+(L-1)*4*nt,nt,0xb,0);
     for(i=0;i<np;i++){u8*q=o+1084+(u32)i*sz;u32 k;for(k=0;k<sz&&q[k]==mpat[k];k++);if(k==sz)break;}
     if(i==np){if(np>=100||1084+(np+1)*sz>cap){playing=0;playerReset();sim=0;return 0;}mcpy(o+1084+(u32)np*sz,mpat,sz);np++;}
@@ -780,7 +791,8 @@ static int importMod(const u8*f,u32 n,u32*so){
     if(pt>=np)continue;
     for(r=0;r<ROWS&&L==ROWS;r++)for(t=0;t<nt;t++){const u8*c=f+1084+pt*sz+(r*nt+t)*4;int fx=c[2]&15;
       if(fx==13||fx==11){L=r+1;if(fx==11&&c[3]<=i)br=1;}
-      if(fx==15&&c[3]&&c[3]<32&&!at&&!r)speed=c[3];}
+      if(fx==15&&c[3]&&c[3]<32&&!at&&!r)speed=c[3];
+      if(fx==15&&c[3]>=32&&!at&&!r)song.bpm=c[3];}
     if(speed)song.speed=speed;
     if(at+L>MAXROWS){res=2;break;}
     for(t=0;t<nt;t++){
