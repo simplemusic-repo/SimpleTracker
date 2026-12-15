@@ -43,9 +43,9 @@ static Ins bakI; static Sid bakS; static int bakN; static u8 bakM[MSTEPS*4];
 static void smpKeep(int ok){int i=bakN;if(!i)return;bakN=0;
   if(ok){if(bakI.data)FreeMem(bakI.data,bakI.len);bakI.data=0;return;}
   insQuiet(i);{s8*d=ins[i].data;u32 n=ins[i].len;Disable();ins[i]=bakI;sid[i]=bakS;mcpy(mrel[i],bakM,sizeof bakM);Enable();setMacro(i);if(d)FreeMem(d,n);}bakI.data=0;}
-static int loadSample(const char*name,int i){
+static int loadSample(const char*dir,const char*name,int i){
   u32 n;u8*b;Ins t;u32 st;s8*c;Ins*q=&ins[i];
-  join(fn,dr[0].path,name);b=loadFile(fn,&n);if(!b){status(TX("Cannot load sample","Sample nicht ladbar"));return 0;}
+  join(fn,dir,name);b=loadFile(fn,&n);if(!b){status(TX("Cannot load sample","Sample nicht ladbar"));return 0;}
   st=parseSample(b,n,&t);c=t.len>=2?(s8*)AllocMem(t.len,CHIP):0;
   if(!c){FreeMem(b,n);status(t.len<2?TX("Empty sample","Leeres Sample"):TX("Not enough chip RAM","Zu wenig Chip-RAM"));return 0;}
   mcpy(c,b+st,t.len);FreeMem(b,n);
@@ -133,18 +133,21 @@ static void field(int w,char*b,int max,int x,int y,int wd){edWin=w;edB=b;edMax=m
 
 /* ---------- Werkzeugfenster ---------- */
 static List lSmp,lSng,lIns,lMac; static int sngSave,fmt; static void pickSmp(int); static void pickSng(int); static void pickIns(int); static void pickMac(int);
+static void rowFound(List*l,int i,int y);
 static void rowFile(List*l,int i,int y){Dir*d=&dr[l==&lSng];Ent*e=&d->e[d->x[i]];int c=i==l->sel?DARK:BTX;if(e->dir){rect(l->x+5,y+2,9,7,c==DARK?DARK:TC+2);rect(l->x+5,y+1,4,1,c==DARK?DARK:TC+2);}txw(UI,l->x+19,y,l->w-40,e->n,c);}
 static void rowIns(List*l,int i,int y){int k=i+1,c=i==l->sel?DARK:BTX;tx(UI,l->x+6,y,hex2(k),i==l->sel?DARK:DIM);if(ins[k].len||ins[k].own){txw(UI,l->x+30,y,l->w-110,insName(k),c);if(ins[k].len){const char*s=num(ins[k].len);tx(SMALL,l->x+l->w-20-tw(SMALL,s),y+1,s,i==l->sel?DARK:DIM);}}}
 static void wave(int i,int x,int y,int w,int h){Ins*q=&ins[i];int k;rect(x,y,w,h,FLD);rect(x,y+h/2,w,1,DIM);
   if(q->data&&q->len)for(k=0;k<w;k++){u32 a=q->len>0x100000?q->len/w*k:q->len*k/w,n=q->len/w+1,j,st=n>32?n/32:1;int lo=127,hi=-128;if(a>=q->len)break;for(j=0;j<n&&a+j<q->len;j+=st){int s=q->data[a+j];if(s<lo)lo=s;if(s>hi)hi=s;}
       rect(x+k,y+h/2-hi*(h/2-1)/128,1,(hi-lo)*(h/2-1)/128+1,LCD);}
   if(q->ll&&q->len){int a=q->ls/(q->len/w+1),b=(q->ls+q->ll)/(q->len/w+1);rect(x+a,y,1,h,ACC);rect(x+(b<w?b:w-1),y,1,h,ACC);}}
-static void smpInfo(void){char b[60],*p=b;int o=cwin;if(!wn[SMP].w)return;to(SMP);wave(curIns,8,wn[SMP].ih-92,wn[SMP].iw-16,50);rect(8,wn[SMP].ih-40,wn[SMP].iw-16,12,PANEL);
+#define SML 380                  /* Breite der linken Haelfte, rechts daneben die Suche */
+static int srOn; static char srRoot[170]; static void srPanel(void);
+static void smpInfo(void){char b[60],*p=b;int o=cwin;if(!wn[SMP].w)return;to(SMP);wave(curIns,8,wn[SMP].ih-92,SML-16,50);rect(8,wn[SMP].ih-40,SML-16,12,PANEL);
   p=add(p,insName(curIns));if(ins[curIns].len){p=add(p,"   ");p=add(p,num(ins[curIns].len));p=add(p," Bytes");if(ins[curIns].ll)p=add(p,TX(", with loop",", mit Schleife"));}tx(UI,8,wn[SMP].ih-40,b,TXT);to(o);}
-static void smpHead(void){int o=cwin,w=wn[SMP].iw;to(SMP);rect(0,0,w,46,PANEL);btn(C_PARENT,0,8,5,62,18,TX("Back","Zurück"),0);btn(C_DISK,-1,74,5,72,18,TX("< Folder","< Ordner"),0);btn(C_DISK,1,150,5,72,18,TX("Folder >","Ordner >"),0);
-  tx(SMALL,w-128,10,TX("to instrument","in Instrument"),TXT);spin(C_INS,w-62,6,54,hex2(curIns));{const char*s=dr[0].path;while(tw(UI,s)>w-20)s++;tx(UI,8,30,*s?s:TX("Drives","Laufwerke"),TXT);}to(o);}
+static void smpHead(void){int o=cwin,w=SML;to(SMP);rect(0,0,w-2,46,PANEL);btn(C_PARENT,0,8,5,62,18,TX("Back","Zurück"),0);btn(C_DISK,-1,74,5,72,18,TX("< Folder","< Ordner"),0);btn(C_DISK,1,150,5,72,18,TX("Folder >","Ordner >"),0);
+  tx(SMALL,w-128,10,TX("to instrument","in Instrument"),TXT);spin(C_INS,w-62,6,54,hex2(curIns));{const char*s=srOn?srRoot:dr[0].path;if(srOn)tx(UI,8,30,TX("Search in","Suche in"),TXT);while(tw(UI,s)>w-76)s++;tx(UI,srOn?62:8,30,*s?s:TX("Drives","Laufwerke"),TXT);}to(o);}
 static void rereadSmp(void){status(TX("Reading directory...","Lese Verzeichnis..."));if(!readDir(&dr[0]))status(TX("Directory not found","Verzeichnis nicht gefunden"));else status("");lSmp.n=dr[0].n;lSmp.top=lSmp.sel=0;smpHead();lsDraw(&lSmp);}
-static void drawSmp(void){int w=wn[SMP].iw,h=wn[SMP].ih;to(SMP);zclr(SMP);rect(0,0,w,h,PANEL);smpHead();lSmp.win=SMP;lSmp.x=9;lSmp.y=47;lSmp.w=w-18;lSmp.rows=(h-47-98)/LR;lSmp.row=rowFile;lSmp.pick=pickSmp;lsDraw(&lSmp);frame(7,h-93,w-14,52,DARK,LIGHT);smpInfo();
+static void drawSmp(void){int w=SML,h=wn[SMP].ih;to(SMP);zclr(SMP);rect(0,0,wn[SMP].iw,h,PANEL);smpHead();lSmp.win=SMP;lSmp.x=9;lSmp.y=47;lSmp.w=w-18;lSmp.rows=(h-47-98)/LR;lSmp.row=rowFound;lSmp.pick=pickSmp;lsDraw(&lSmp);srPanel();frame(7,h-93,w-14,52,DARK,LIGHT);smpInfo();
   btn(C_OK,SMP,w-196,h-23,92,19,TX("Apply","Übernehmen"),0);btn(C_CANCEL,SMP,w-100,h-23,92,19,TX("Cancel","Abbrechen"),0);tx(SMALL,8,h-18,TX("Arrow keys: audition","Pfeiltasten: durchhören"),TXT);to(MAIN);}
 static void sngHead(void){int o=cwin,w=wn[SNG].iw;to(SNG);rect(0,0,w,28,PANEL);btn(C_PARENT,1,8,5,62,18,TX("Back","Zurück"),0);{const char*s=dr[1].path;while(tw(UI,s)>w-90)s++;tx(UI,78,9,*s?s:TX("Drives","Laufwerke"),TXT);}to(o);}
 static void rereadSng(void){if(!readDir(&dr[1]))status(TX("Directory not found","Verzeichnis nicht gefunden"));lSng.n=dr[1].n;lSng.top=lSng.sel=0;sngHead();lsDraw(&lSng);}
@@ -194,12 +197,12 @@ static void drawAsk(void){int w=wn[ASK].iw,h=wn[ASK].ih;to(ASK);zclr(ASK);rect(0
   if(askWhat==2){tx(UI,10,12,TX("Does the picture look right?","Ist das Bild in Ordnung?"),TXT);tx(SMALL,10,28,TX("Without an answer it reverts after 10 seconds.","Ohne Antwort geht es nach 10 Sekunden zurück."),TXT);btn(C_KEEP,2,10,h-25,82,19,TX("Save","Speichern"),0);btn(C_KEEP,1,98,h-25,82,19,TX("Use","Benutzen"),0);btn(C_KEEP,0,w-92,h-25,82,19,TX("Back","Zurück"),0);to(MAIN);return;}
   field(ASK,askB,askWhat>=3?3:askWhat?20:PNAME-1,10,12,w-20);btn(C_OK,ASK,w-176,h-25,80,19,"OK",0);btn(C_CANCEL,ASK,w-92,h-25,82,19,TX("Cancel","Abbrechen"),0);to(MAIN);}
 static const char*const toolT[NW]={0,"Samples",T2("Open song","Song öffnen"),T2("Instruments","Instrumente"),T2("Sample Editor","Sample-Editor"),T2("TFMX Macro","TFMX-Makro"),T2("Settings","Einstellungen"),"Delay",T2("SID Synthesizer","SID-Synthesizer"),"Name",0};
-static void openTool(int i){static const s16 g[NW][4]={{0},{-1,60,380,400},{-1,70,360,330},{-1,60,300,380},{-1,50,584,372},{-1,60,290,380},{-1,80,344,238},{-1,150,250,116},{-1,60,584,372},{-1,180,280,72},{0}};
+static void openTool(int i){static const s16 g[NW][4]={{0},{-1,60,570,400},{-1,70,360,330},{-1,60,300,380},{-1,50,584,372},{-1,60,290,380},{-1,80,344,238},{-1,150,250,116},{-1,60,584,372},{-1,180,280,72},{0}};
   int w=g[i][2],h=g[i][3],x=(SW-w)/2;
   if(wn[i].w){WindowToFront(wn[i].w);ActivateWindow(wn[i].w);return;}
   if(i==LST||i==MAC)x=SW-w-30;
   if(!openWin(i,x,g[i][1],w,h,i==SNG&&sngSave?TX("Save song","Song speichern"):i==ASK?(askWhat==2?TX("Resolution","Auflösung"):askWhat==3?TX("BPM (32 to 255)","BPM (32 bis 255)"):askWhat==4?TX("Volume of new notes (0 to 127)","Lautstärke neuer Noten (0-127)"):askWhat==5?TX("Volume (0 to 127)","Lautstärke (0 bis 127)"):askWhat?TX("Song name","Songname"):TX("Part name","Name des Parts")):tr(toolT[i]))){status(TX("Cannot open window (memory?)","Fenster geht nicht auf (Speicher?)"));return;}
-  if(i==SMP){drawSmp();if(!dr[0].n)rereadSmp();}else if(i==SNG){drawSng();rereadSng();}else if(i==LST)drawLst();else if(i==SND)drawSnd();else if(i==MAC)drawMac();else if(i==SET)drawSet();else if(i==DLY)drawDly();else if(i==SID)openSyn();else drawAsk();
+  if(i==SMP){drawSmp();if(!dr[0].n&&!srOn)rereadSmp();}else if(i==SNG){drawSng();rereadSng();}else if(i==LST)drawLst();else if(i==SND)drawSnd();else if(i==MAC)drawMac();else if(i==SET)drawSet();else if(i==DLY)drawDly();else if(i==SID)openSyn();else drawAsk();
   drawTools();}
 static void shutTool(int i){if(!wn[i].w)return;if(i==SMP){ttT=-1;smpKeep(1);insQuiet(curIns);}if(edWin==i)edWin=-1;zclr(i);closeWin(i);if(i==SNG)drawTools();ActivateWindow(wn[MAIN].w);drawTools();}
 /* nach einem Wechsel von Instrument/Song alle offenen Fenster nachziehen */

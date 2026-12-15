@@ -87,8 +87,14 @@ static void nextDir(int d){char last[40];Dir*q=&dr[0];int i,k=-1;if(!q->path[0])
     readDir(q);for(i=0;i<q->n&&q->e[q->x[i]].dir;i++){const char*a=q->e[q->x[i]].n;int j=0;while(a[j]&&ci((u8)a[j])==ci((u8)last[j]))j++;if(!a[j]&&!last[j])k=i;}
     k+=d;if(k>=0&&k<i)enterDir(0,q->e[q->x[k]].n);else mcpy(q->path,old,170);}rereadSmp();}
 static int smpWant;
-static void pickSmp(int dbl){Ent*e=&dr[0].e[dr[0].x[lSmp.sel]];if(!dr[0].n)return;if(e->dir){if(dbl){enterDir(0,e->n);rereadSmp();}return;}smpWant=1;}
-static void smpTry(void){Ent*e=&dr[0].e[dr[0].x[lSmp.sel]];smpWant=0;if(!wn[SMP].w||!dr[0].n||e->dir)return;if(loadSample(e->n,curIns)){ttDone();hear(25,curIns);status("");drawTrans();smpInfo();if(wn[LST].w)drawLst();if(wn[SND].w)drawSnd();if(wn[MAC].w)drawMac();if(view==1)heads();else if(view==2&&drumSel())drumAll();}}
+static void okWin(int w); static int keyChar(int k,int q); static void pickSmp(int dbl);
+#include "srch.c"
+static void rowFound(List*l,int i,int y){const char*d;int w,c=i==l->sel?DARK:BTX;if(!srOn){rowFile(l,i,y);return;}d=(char*)srBuf+srDir[srD[i]];w=tw(SMALL,d);if(w>110)w=110;txw(UI,l->x+6,y,l->w-34-w,(char*)srBuf+srR[i],c);txw(SMALL,l->x+l->w-20-w,y+1,w+2,d,i==l->sel?DARK:DIM);}
+static void pickSmp(int dbl){if(srOn){srNew=0;if(srN)smpWant=1;return;}{Ent*e=&dr[0].e[dr[0].x[lSmp.sel]];if(!dr[0].n)return;if(e->dir){if(dbl){enterDir(0,e->n);rereadSmp();}return;}smpWant=1;}}
+static void smpTry(void){Ent*e=&dr[0].e[dr[0].x[lSmp.sel]];char t[210];const char*n;smpWant=0;if(!wn[SMP].w)return;
+  if(srOn){const char*d;if(!srN)return;d=(char*)srBuf+srDir[srD[lSmp.sel]];n=(char*)srBuf+srR[lSmp.sel];if(slen(srRoot)+slen(d)>205)return;if(d[0]=='.'&&!d[1])mcpy(t,srRoot,slen(srRoot)+1);else join(t,srRoot,d);}
+  else{if(!dr[0].n||e->dir)return;n=e->n;mcpy(t,dr[0].path,slen(dr[0].path)+1);}
+  if(loadSample(t,n,curIns)){ttDone();hear(25,curIns);status("");drawTrans();smpInfo();if(wn[LST].w)drawLst();if(wn[SND].w)drawSnd();if(wn[MAC].w)drawMac();if(view==1)heads();else if(view==2&&drumSel())drumAll();}}
 static void openSong(void){Ent*e=&dr[1].e[dr[1].x[lSng.sel]];char n[32];if(!dr[1].n)return;if(e->dir){enterDir(1,e->n);rereadSng();return;}
   mcpy(n,e->n,31);if(!sure())return;shutTool(SNG);loadSong(n);afterSong();drawStatus();}
 static void pickSng(int dbl){Ent*e=&dr[1].e[dr[1].x[lSng.sel]];if(!dr[1].n)return;
@@ -198,8 +204,11 @@ static void cmd(int c,int a,int right){
   case C_DREP:song.dly[dlyT].rep=clampi(song.dly[dlyT].rep+a,1,8);dirty=1;drawDly();break;
   case C_MUTE:a=mst(a);v=dV(a)==2?3:1;if(uMute>>a&1)uMute&=~(v<<a);else uMute|=v<<a;setMute();if(view)laneHead(a);else{patHead();showAll();}break;
   case C_SOLO:a=mst(a);v=dV(a)==2?3:1;if(uSolo>>a&1)uSolo&=~(v<<a);else uSolo|=v<<a;setMute();if(view)laneHead(a);else{patHead();showAll();}break;
-  case C_PARENT:if(cutDir(dr[a].path,0)){if(a)rereadSng();else rereadSmp();}break;
-  case C_DISK:nextDir(a);break;
+  case C_SRFLD:srFocus(1);break;
+  case C_SRCAT:srSet(a);break;
+  case C_SRNEW:srAgain();break;
+  case C_PARENT:if(!a&&srOn){srOff();break;}if(cutDir(dr[a].path,0)){if(a)rereadSng();else rereadSmp();}break;
+  case C_DISK:if(srOn)srOff();nextDir(a);break;
   case C_OK:okWin(a);break; case C_CANCEL:cancelWin(a);break;
   case C_FMT:if((a&&song.mode==1)||(!a&&song.mode==2)){status(a?TX("7 tracks can only be saved as TFMX","7 Spuren gehen nur als TFMX"):TX("8 tracks can only be saved as MOD","8 Spuren gehen nur als MOD"));break;}fmt=a;fmtBtns();break;
   case C_KVAL:klChange(a>>1,(a&1?1:-1)*(right?10:1));break;
@@ -468,7 +477,8 @@ static void key(int w,int k,int q){
   if(wn[POP].w){if(k==0x45)popShut();else if(k==0x44||k==0x43)popPick(itHot);else if(k==0x4c||k==0x4d){int o=itHot,d=k==0x4c?itN-1:1;i=o<0?(d==1?-1:0):o;do i=(i+d)%itN;while(it[i].sep);itHot=i;itDrag=0;to(POP);itDraw(o);itDraw(i);to(MAIN);}
     else if((k==0x4e||k==0x4f)&&itMenu>=0)menuOpen((itMenu+(k==0x4e?1:6))%7);return;}
   if(w==ASK&&askWhat==2){if(k==0x44||k==0x43)cmd(C_KEEP,1,0);else if(k==0x45)cmd(C_KEEP,0,0);return;}
-  if(w==edWin){                                                  /* Eingabefeld */
+  if(w==SMP&&srKey(k,q))return;
+  if(w==edWin&&w!=SMP){                                                  /* Eingabefeld */
     if(k==0x44||k==0x43){okWin(w);return;}if(k==0x45){cancelWin(w);return;}n=slen(edB);
     if(k==0x4c||k==0x4d){if(l){lsSel(l,l->sel+(k==0x4c?-1:1));}return;}
     if(k==0x41){if(n)edB[n-1]=0;}else if(k==0x46)edB[0]=0;else{ch=keyChar(k,q);if((ch&127)<32||ch==127||n>=edMax)return;edB[n]=ch;edB[n+1]=0;}

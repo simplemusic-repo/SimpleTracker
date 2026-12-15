@@ -19,6 +19,7 @@ Runs on graphics cards with Picasso96 and on the Amiga chipset. Songs can be sav
 | **Drums** | Drum editor with 16 samples, one or two hits at a time |
 | **SID** | C64 synthesizer with 256 sounds and knobs |
 | **Delay** | Echo per track, saved as real notes |
+| **Sample search** | Type to search all folders at once, 24 groups such as kick, strings and voice |
 | **Samples** | Audition with the arrow keys, cut, fade, loop, ADSR envelope |
 | **Pattern** | Scrolling patterns with keyboard entry as in ProTracker |
 | **Recording** | Play along live, note lengths are recorded too |
@@ -83,6 +84,11 @@ In the sample window, up and down change the sample, left and right change the f
 
 ![Sample window with selected sample and waveform](docs/samples.png)
 
+The search goes through all folders at once while you type. Group buttons show only kicks, strings, voices and so on,
+and can be combined with the text. Groups are recognized by the file names.
+
+![Searching for "syn" with the group Bass switched on](docs/search.png)
+
 The sample editor cuts, copies and fades ranges, sets loops and turns selections into new instruments.
 Drag the points of the ADSR envelope directly.
 
@@ -139,7 +145,7 @@ The program starts in English. German can be selected in the settings.
 
 ## Status
 
-v0.15. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
+v0.16. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
 Not yet tested on real hardware. See [Versions](docs/Release/README.md) for what has changed.
 
 ## Building it yourself

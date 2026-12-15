@@ -2,7 +2,7 @@
 #define AMIGA 1
 #include "core.c"
 #include "amiga.h"
-#define VERSION "0.15"
+#define VERSION "0.16"
 #define CUSTOM ((volatile u16*)0xdff000)
 #define CHIP 0x10002
 #define ANY  0x10000
@@ -72,7 +72,7 @@ itMenu=-1;
   i=AllocSignal(-1);port[8]=4;port[15]=i;*(P*)(port+16)=me;{u8*l=port+20;*(P*)l=l+4;*(P*)(l+4)=0;*(P*)(l+8)=l;}
   *(P*)(ioa+14)=port;ioa[9]=127;*(const u8**)(ioa+34)=chans;p32(ioa+38,1);
   if(!OpenDevice("audio.device",0,ioa,0))audioOk=ioa;
-  {static const char*const p[3]={"PROGDIR:ST-XX","SYS:ST-XX",""};for(i=0;i<3;i++){u32 l;mcpy(dr[0].path,p[i],slen(p[i])+1);if(!p[i][0])break;l=Lock((u32)p[i],-2);if(l){UnLock(l);break;}}}      /* Sampledisks neben dem Programm oder im Hauptverzeichnis */
+  {static const char*const p[3]={"PROGDIR:ST-XX","SYS:ST-XX",""};for(i=0;i<3;i++){u32 l;mcpy(dr[0].path,p[i],slen(p[i])+1);if(!p[i][0])break;l=Lock((u32)p[i],-2);if(l){UnLock(l);mcpy(srBase,p[i],slen(p[i])+1);break;}}}      /* Sampledisks neben dem Programm oder im Hauptverzeichnis */
   mcpy(dr[1].path,"PROGDIR:Songs",14);{u32 l=Lock((u32)dr[1].path,-2);if(!l)l=CreateDir((u32)dr[1].path);if(l)UnLock(l);}
   irq3.type=2;irq3.name="SimpleTracker";irq3.code=mixStub;oldVec=SetIntVector(10,&irq3);
   lg("draw ",0);newSong();layout();drawMain();lg("ok ",0);status(audioOk?"Simple Tracker " VERSION:TX("Audio is in use by another program!","Audio ist von einem anderen Programm belegt!"));
@@ -92,7 +92,7 @@ itMenu=-1;
     if(quit)break;
     if(modeEnd&&(s32)(ticks-modeEnd)>=0)newMode=-1;
     if(newMode){int k=newMode;newMode=0;switchMode(k);if(quit)break;continue;}
-    if(smpWant){smpTry();to(MAIN);}
+    if(srWant)srRun();if(smpWant){smpTry();to(MAIN);}
     if(s&vblSig){frames++;if(frames%25==0){drawMem(0);to(MAIN);}
       if(wn[POP].w)popHover();popWatch();tipTick();to(MAIN);
       if(frames%25==12&&!lmb&&!bakN&&!smpWant&&!syWant&&syK<0)varSync();
@@ -114,7 +114,7 @@ itMenu=-1;
   for(i=NW-1;i>=0;i--)closeWin(i);
 scrc:if(scr)CloseScreen(scr);
 font:RemFont(tf[UI]);
-mem:if(mData)FreeMem(mData,NM*MDW*4);if(pc_)FreeMem(pc_,PCSZ);fontExit();for(i=0;i<2;i++){if(dr[i].e)FreeMem(dr[i].e,MAXENT*sizeof(Ent));if(dr[i].x)FreeMem(dr[i].x,MAXENT*2);}if(emptySample)FreeMem((P)emptySample,8);if(mbuf)FreeMem(mbuf,MN*2);
+mem:srExit();if(mData)FreeMem(mData,NM*MDW*4);if(pc_)FreeMem(pc_,PCSZ);fontExit();for(i=0;i<2;i++){if(dr[i].e)FreeMem(dr[i].e,MAXENT*sizeof(Ent));if(dr[i].x)FreeMem(dr[i].x,MAXENT*2);}if(emptySample)FreeMem((P)emptySample,8);if(mbuf)FreeMem(mbuf,MN*2);
   *(u32*)(proc+184)=oldWin;
 out:if(KeyBase)CloseLibrary(KeyBase);if(GfxBase)CloseLibrary(GfxBase);if(IntBase)CloseLibrary(IntBase);if(DosBase)CloseLibrary(DosBase);
   if(wbm)ReplyMsg(wbm);

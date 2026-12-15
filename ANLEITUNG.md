@@ -124,6 +124,22 @@ ein Echo klingt nur, wo die Spur frei ist.
 Cursor hoch/runter wählt und spielt ein Sample, links/rechts wechselt in den Nachbarordner (zum Beispiel die nächste ST-Disk),
 Backspace geht eine Ebene höher, bis zur Liste der Laufwerke. Return übernimmt, Esc holt das alte Sample zurück.
 
+### Samples suchen
+
+Die rechte Hälfte des Sample-Fensters durchsucht alle Ordner auf einmal.
+
+- Ins Suchfeld klicken oder **Tab** drücken und einen Teil des Namens tippen. Die Liste wird mit jedem Buchstaben kürzer.
+  Mehrere Wörter grenzen weiter ein, ein Wort darf auch der Ordnername sein: `bass st-01`.
+- Die Gruppen-Knöpfe zeigen alle Bassdrums, Streicher, Stimmen und so weiter und lassen sich mit dem Text kombinieren.
+  Noch ein Klick schaltet die Gruppe wieder aus. Erkannt werden sie am Dateinamen, auch an Kürzeln wie `bd`, `hh` oder `str`.
+  Nichtssagende Namen stehen unter `Sonstige`.
+- Cursor hoch/runter spielt die Treffer, auch während des Tippens. Links/rechts wechselt die Gruppe, ohne Gruppe wird geblättert.
+- **Tab** wechselt zwischen Tippen und Spielen. Ist das Feld aktiv, landen die Buchstaben in der Suche, sonst spielen sie Noten.
+- Esc leert den Text und verlässt danach das Feld. `Alle` oder Backspace führt zurück zu den Ordnern.
+- Die erste Suche liest einmal alle Ordner ein, das kann auf einem A1200 eine Minute oder länger dauern. Danach liegt die Liste
+  als `Samples.idx` neben dem Programm. Nach neuen Samples auf `Ordner neu einlesen` klicken. Soll woanders gesucht werden,
+  erst den Ordner dort öffnen, dann denselben Knopf drücken. 10.000 Samples brauchen etwa 200 KB Speicher.
+
 ### Sample-Editor
 
 - Mit der Maus einen Bereich markieren. Ohne Markierung wirken die Befehle der zweiten Reihe auf das ganze Sample.

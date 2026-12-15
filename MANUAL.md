@@ -126,6 +126,21 @@ an echo only sounds where the track is free.
 Cursor up/down selects and plays a sample, left/right changes to the neighbouring folder (for example the next ST disk),
 Backspace goes up one level to the list of drives. Return applies, Esc brings the old sample back.
 
+### Finding samples
+
+The right half of the sample window searches all folders at once.
+
+- Click the search field or press **Tab**, then type a part of the name. The list gets shorter with every letter.
+  Several words narrow it down further, a word can also be the name of a folder: `bass st-01`.
+- The group buttons show all kicks, strings, voices and so on. They can be combined with the text. Click the button again to switch it off.
+  The tracker recognizes groups by the file name, including usual short forms such as `bd`, `hh` or `str`. Names that say nothing are under `Other`.
+- Cursor up/down plays the results even while you are typing. Cursor left/right changes the group, without a group it turns the page.
+- **Tab** switches between typing and playing. While the field is active, the letters go into the search, otherwise they play notes.
+- Esc clears the text, then leaves the field. `All` or Backspace returns to the folders.
+- The first search reads all folders once, which can take a minute or more on an A1200. The list is then kept next to the program
+  in `Samples.idx`. After adding samples, click `Read folders again`. To search another place, open its folder first and click the same button.
+  10,000 samples need about 200 KB of memory.
+
 ### Sample editor
 
 - Select a range with the mouse. Without a selection the commands in the second row affect the whole sample.
