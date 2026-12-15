@@ -189,7 +189,7 @@ static void drawDly(void){int w=wn[DLY].iw,h=wn[DLY].ih,o=cwin;Dly*d=&song.dly[d
   p=add(p,TX("Track ","Spur "));p=add(p,num(dlyT+1));tx(BOLD,10,12,b,TXT);btn(C_DLY,dlyT|64,w-100,8,90,20,d->on?TX("Switched on","Eingeschaltet"):TX("Switched off","Ausgeschaltet"),d->on);
   tx(UI,10,42,TX("Time (note value)","Zeit (Notenwert)"),TXT);spin(C_DTIME,w-66,39,56,frac(d->time));
   tx(UI,10,66,TX("Volume per echo %","Lautstärke je Echo %"),TXT);spin(C_DVOL,w-66,63,56,num(d->vol));
-  tx(UI,10,90,TX("Repeats","Wiederholungen"),TXT);spin(C_DREP,w-66,87,56,num(d->rep));to(o);}
+  tx(UI,10,90,TX("Repeats","Wiederholungen"),TXT);spin(C_DREP,w-66,87,56,num(d->rep));if(!song.drum[dlyT])btn(C_PING,dlyT,10,113,w-20,19,TX("Ping-pong with a second track","Ping-Pong mit einer zweiten Spur"),0);to(o);}
 
 /* kleines Fenster fuer einen Namen */
 static char askB[24]; static int askWhat;
@@ -197,7 +197,7 @@ static void drawAsk(void){int w=wn[ASK].iw,h=wn[ASK].ih;to(ASK);zclr(ASK);rect(0
   if(askWhat==2){tx(UI,10,12,TX("Does the picture look right?","Ist das Bild in Ordnung?"),TXT);tx(SMALL,10,28,TX("Without an answer it reverts after 10 seconds.","Ohne Antwort geht es nach 10 Sekunden zurück."),TXT);btn(C_KEEP,2,10,h-25,82,19,TX("Save","Speichern"),0);btn(C_KEEP,1,98,h-25,82,19,TX("Use","Benutzen"),0);btn(C_KEEP,0,w-92,h-25,82,19,TX("Back","Zurück"),0);to(MAIN);return;}
   field(ASK,askB,askWhat>=3?3:askWhat?20:PNAME-1,10,12,w-20);btn(C_OK,ASK,w-176,h-25,80,19,"OK",0);btn(C_CANCEL,ASK,w-92,h-25,82,19,TX("Cancel","Abbrechen"),0);to(MAIN);}
 static const char*const toolT[NW]={0,"Samples",T2("Open song","Song öffnen"),T2("Instruments","Instrumente"),T2("Sample Editor","Sample-Editor"),T2("TFMX Macro","TFMX-Makro"),T2("Settings","Einstellungen"),"Delay",T2("SID Synthesizer","SID-Synthesizer"),T2("Mixer","Mischpult"),"Name",0};
-static void openTool(int i){static const s16 g[NW][4]={{0},{-1,60,570,400},{-1,70,360,330},{-1,60,300,380},{-1,50,584,372},{-1,60,290,380},{-1,80,344,238},{-1,150,250,116},{-1,60,584,372},{-1,200,0,0},{-1,180,280,72},{0}};
+static void openTool(int i){static const s16 g[NW][4]={{0},{-1,60,570,400},{-1,70,360,330},{-1,60,300,380},{-1,50,584,372},{-1,60,290,380},{-1,80,344,238},{-1,150,250,142},{-1,60,584,372},{-1,200,0,0},{-1,180,280,72},{0}};
   int w=g[i][2],h=g[i][3],x=(SW-w)/2;
   if(wn[i].w){WindowToFront(wn[i].w);ActivateWindow(wn[i].w);return;}
   if(i==MXW){w=NT*(NT==4?100:76)+90;h=SH>=580?196:170;x=(SW-w)/2;}if(i==LST||i==MAC)x=SW-w-30;

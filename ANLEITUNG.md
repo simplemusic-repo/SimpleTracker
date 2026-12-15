@@ -152,7 +152,10 @@ Dünne Linien über der Note zeigen die übrigen Töne. Für einen ganzen Akkord
 `Part` den Befehl zum Zusammenfassen wählen. Noten auf derselben Zeile werden ein Akkord, die anderen Spuren werden frei.
 Das lässt sich nicht zurücknehmen.
 
-**Effekte:** Chorus, Verzerrung und Hall, jeweils in zwei Stärken. Für einzelne Noten mit `Effekt...` im Rechtsklick-Menü, für eine ganze
+**Arpeggio:** Noten mit Akkord auswählen, Rechtsklick, `Arpeggio aus dem Akkord...`: aufwärts, abwärts, auf und ab oder über zwei Oktaven.
+Aus jedem Akkord wird eine Folge einzelner Noten, eine je Rasterfeld. Also vorher `Raster` einstellen. Es sind normale Noten ohne zusätzliche Samples.
+
+**Effekte:** Chorus, Verzerrung und Hall, jeweils in zwei Stärken, dazu eine leichte Verstimmung. Für einzelne Noten mit `Effekt...` im Rechtsklick-Menü, für eine ganze
 Spur mit `F` im Mischpult oder `Klang` im Inspektor. Filter, Effekt und Akkord lassen sich kombinieren.
 
 **Speicher:** Jede Kombination braucht ein eigenes Sample im Chip-RAM und eines der 31 Instrumente eines MOD. Nach jeder Änderung zeigt der
@@ -160,6 +163,28 @@ Tracker die Größe, das freie Chip-RAM und wie viele MOD-Samples noch frei sind
 
 **In die Samples einrechnen...** im Menü der Spur macht aus dem Ergebnis normale Instrumente. Danach ist die Spur frei für einen weiteren
 Effekt, und der Klang lässt sich im Sample-Editor weiter bearbeiten.
+
+## Breites Stereo und Ping-Pong
+
+Beides nutzt eine zweite Spur auf der anderen Seite. Es steht im Menü von `Klang` im Inspektor und von `F` im Mischpult, Ping-Pong auch im
+Delay-Fenster.
+
+- **Breites Stereo:** Die zweite Spur spielt dieselben Noten leicht verstimmt. Hat die Spur schon einen Effekt, spielt sie stattdessen etwas später.
+- **Ping-Pong-Delay:** Die Echos wechseln zwischen links und rechts. Zeit und Lautstärke des Delays vorher einstellen.
+
+Beide Spuren teilen sich die Noten, eine Änderung gilt also für beide. Mit 4 Spuren tauscht der Tracker die Seiten, wenn die freie Spur auf der
+falschen liegt. Mit 7 und 8 Spuren spielen rechts nur Spur 2 und 3, eine davon muss frei sein. Zum Entfernen die Parts der zweiten Spur löschen
+und das Delay ausschalten.
+
+## Zwei Spuren in eine rechnen
+
+`Part > Zwei Spuren in eine rechnen...` macht aus Noten auf derselben Zeile, etwa Bassdrum und HiHat, ein gemeinsames Sample.
+Danach ist die zweite Spur frei. Eine Drumspur mit zwei Spuren kommt dann mit einer aus.
+
+- Jede Kombination aus Klang, Tonhöhe und Lautstärke braucht ein eigenes Sample, höchstens 16. Der Tracker nennt die Zahl, bevor er anfängt.
+- Klänge mit Schleife gehen nicht, weil sie nie von selbst aufhören.
+- Klingt ein Ton noch, schneidet die nächste Note ihn ab. Zwei laute Klänge zusammen werden etwas leiser, weil ein Kanal nicht lauter kann.
+- Das lässt sich nicht zurücknehmen, also vorher speichern.
 
 ## Drumspur
 
@@ -213,6 +238,8 @@ Die rechte Hälfte des Sample-Fensters durchsucht alle Ordner auf einmal.
 - `Rückgängig` nimmt bis zu acht Schritte zurück. Mausrad oder `+` und `-` zoomen.
 - `Automatisch stimmen` erkennt die Tonhöhe des Samples und stellt Tonhöhe und Feinstimmung so ein, dass es zu den anderen Klängen passt.
   Rechtsklick korrigiert nur die Feinstimmung und behält den Ton. Drums und Geräusche haben meist keine klare Tonhöhe, dann ändert sich nichts.
+- `Auf Pads zerteilen...` schneidet einen Drum-Loop oder die Auswahl in Stücke und legt sie auf freie Zeilen des Drum-Editors: an den Anschlägen
+  oder in 4, 8 oder 16 gleiche Teile. Das Original bleibt, wie es ist.
 - ADSR: Punkte ziehen oder Werte einstellen. Die Zeiten laufen in Schritten von 20 ms bis 5 Sekunden.
   Die Anschlagstärke der Note bleibt in acht Stufen erhalten. Eine lange Note braucht eine Schleife im Sample.
 

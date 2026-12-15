@@ -153,7 +153,10 @@ Thin lines above a note show the other notes of its chord. One track is enough f
 **Join tracks into chords:** put the same sound on two or more tracks, click the part that should stay and choose
 `Part > Join tracks into chords...`. Notes that start on the same row become one chord and the other tracks become free. This cannot be undone.
 
-**Effects:** chorus, distortion and reverb, each in two strengths. For single notes with `Effect...` in the right-click menu, for a whole
+**Arpeggio:** select notes that have a chord, right-click and choose `Arpeggio from the chord...`: up, down, up and down or over two octaves.
+Each chord becomes a run of single notes, one per grid cell, so set `Grid` first. These are normal notes and need no extra samples.
+
+**Effects:** chorus, distortion and reverb, each in two strengths, and a slight detuning. For single notes with `Effect...` in the right-click menu, for a whole
 track with `F` in the mixer or `Sound` in the inspector. Filter, effect and chord can be combined.
 
 **Memory:** every combination needs its own sample in chip RAM and one of the 31 instruments of a MOD. After each change the tracker shows
@@ -161,6 +164,28 @@ its size, the free chip RAM and how many MOD samples are left. If something does
 
 **Render into the samples...** in the track menu turns the result into normal instruments. The track is then free for another effect,
 and the sound can be edited further in the sample editor.
+
+## Wide stereo and ping-pong
+
+Both use a second track on the other side. You find them in the menu of `Sound` in the inspector and of `F` in the mixer, ping-pong also in the
+delay window.
+
+- **Wide stereo:** the second track plays the same notes slightly detuned. If the track already has an effect, it plays a little later instead.
+- **Ping-pong delay:** the echoes alternate between left and right. Set time and volume of the delay first.
+
+Both tracks share their notes, so a change in one part applies to both. With 4 tracks the tracker swaps sides if the free track is on the wrong
+one. With 7 and 8 tracks only tracks 2 and 3 play on the right, so one of them must be free. To undo it, delete the parts of the second track
+and switch off the delay.
+
+## Merging two tracks
+
+`Part > Merge two tracks into one...` calculates notes that start on the same row, such as bass drum and hi-hat, into one sample.
+The second track is free afterwards. A drum track with two tracks becomes one with a single track.
+
+- Each different combination of sound, pitch and volume needs its own sample, at most 16. The tracker shows the number before it starts.
+- Sounds with a loop cannot be merged, because they never end by themselves.
+- A sound still ringing is cut off by the next note. Two loud sounds together become a little quieter, because one channel cannot play louder.
+- This cannot be undone, so save first.
 
 ## Drum track
 
@@ -213,6 +238,8 @@ The right half of the sample window searches all folders at once.
 - `Undo` goes back up to eight steps. Mouse wheel or `+` and `-` zoom.
 - `Tune automatically` finds the pitch of the sample and sets `Pitch` and `Fine tune` so that it fits the other sounds.
   A right-click only corrects the fine tuning and keeps the note. Drums and noises usually have no clear pitch, then nothing changes.
+- `Slice to pads...` cuts a drum loop, or the selection, into pieces and puts them on free rows of the drum editor: at its hits or into 4, 8 or 16
+  equal parts. The original stays as it is.
 - ADSR: drag the points or set the values. Times run in steps of 20 ms up to 5 seconds.
   The note volume is kept in eight levels. A long note needs a loop in the sample.
 

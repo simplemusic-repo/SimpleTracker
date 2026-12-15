@@ -4,8 +4,8 @@
 #define NFT 6
 static const char*const ftN[NFT]={T2("No filter","Kein Filter"),T2("Low-pass light","Tiefpass leicht"),T2("Low-pass medium","Tiefpass mittel"),T2("Low-pass strong","Tiefpass stark"),T2("High-pass light","Hochpass leicht"),T2("High-pass strong","Hochpass stark")};
 static const char*const ftS[NFT]={""," LP1"," LP2"," LP3"," HP1"," HP2"};
-static const char*const fxN[NFX]={T2("No effect","Kein Effekt"),T2("Chorus light","Chorus leicht"),T2("Chorus strong","Chorus stark"),T2("Distortion light","Verzerrer leicht"),T2("Distortion strong","Verzerrer stark"),T2("Reverb small room","Hall kleiner Raum"),T2("Reverb large hall","Hall großer Saal")};
-static const char*const fxS[NFX]={""," Cho"," Ch2"," Dst"," Ds2"," Rev"," Rv2"};
+static const char*const fxN[NFX]={T2("No effect","Kein Effekt"),T2("Chorus light","Chorus leicht"),T2("Chorus strong","Chorus stark"),T2("Distortion light","Verzerrer leicht"),T2("Distortion strong","Verzerrer stark"),T2("Reverb small room","Hall kleiner Raum"),T2("Reverb large hall","Hall großer Saal"),T2("Slightly detuned","Leicht verstimmt")};
+static const char*const fxS[NFX]={""," Cho"," Ch2"," Dst"," Ds2"," Rev"," Rv2"," Det"};
 static const char*const chN[NCHD]={T2("No chord","Kein Akkord"),T2("Major","Dur"),T2("Minor","Moll"),T2("Major 7 (dominant)","Dur 7 (Dominante)"),T2("Minor 7","Moll 7"),T2("Major 7 (maj7)","Dur maj7"),"Sus 4",T2("Diminished","Vermindert"),T2("Fifth","Quinte"),T2("Octave","Oktave")};
 static const char*const chS[NCHD]={""," Maj"," Min"," 7"," m7"," M7"," sus"," dim"," 5th"," Oct"};
 static const u8 ftA[NFT]={0,150,84,42,36,90};
@@ -59,7 +59,8 @@ static void varName(int s){const Rec*r=&rec[vT[s]];char x[16],*p=x;const char*t;
   i=slen(ins[vB[s]].name);if(i>21-n)i=21-n;mcpy(ins[s].name,ins[vB[s]].name,i);mcpy(ins[s].name+i,x,n+1);}
 static int varRender(int s){int b=vB[s],g,pk,i,po=1;Rec r=rec[vT[s]];Ins*q=&ins[b],*v=&ins[s];u32 n=q->len,ls=q->ls,ll=q->ll,k;s8*d;if(!n||!q->data||q->pool)return 0;
   for(k=0;k<n;k++){i=q->data[k];if(i<0)i=-i;if(i>po)po=i;}
-  if(!r.x&&!r.c){d=(s8*)AllocMem(n,CHIP);if(!d){noChip(n);return 0;}
+  if(r.x==7&&!r.c&&!r.f){d=(s8*)AllocMem(n,CHIP);if(!d){noChip(n);return 0;}mcpy(d,q->data,n);}
+  else if((!r.x||r.x==7)&&!r.c){d=(s8*)AllocMem(n,CHIP);if(!d){noChip(n);return 0;}
     pk=fltRun(q->data,0,n,ls,ll,r.f,0);g=((po<<7)*256)/pk;if(g>640)g=640;if(g<128)g=128;      /* Lautheit halten, hoechstens 2,5-fach */
     fltRun(q->data,d,n,ls,ll,r.f,g);}
   else{Wk w;int P=0,ok=1;w.b=wkBuf(n);if(!w.b)return 0;w.n=w.cap=n;w.ls=ls;w.ll=ll;for(k=0;k<n;k++)w.b[k]=q->data[k]<<5;if(ll)P=pitchOf(q->data,n,ls,ll);
@@ -68,7 +69,7 @@ static int varRender(int s){int b=vB[s],g,pk,i,po=1;Rec r=rec[vT[s]];Ins*q=&ins[
     if(po<100)po=100;pk=wkPeak(&w);g=((po<<14)+pk-1)/pk;for(k=0;k<n;k++){i=(w.b[k]*(g>>2)+2048)>>12;d[k]=i>127?127:i<-127?-127:i;}FreeMem(w.b,w.cap*2);
     if(r.f){s8*t=(s8*)AllocMem(n,ANY);if(!t){status(TX("Not enough memory to calculate this sound","Zu wenig Speicher, um diesen Klang zu rechnen"));FreeMem(d,n);return 0;}mcpy(t,d,n);pk=fltRun(t,0,n,ls,ll,r.f,0);g=((po<<7)*256)/pk;if(g>640)g=640;if(g<128)g=128;fltRun(t,d,n,ls,ll,r.f,g);FreeMem(t,n);}}
   edPut(s,d,n,ls,ll);
-  Disable();{Ins c=*q;c.data=d;c.len=n;c.ls=ls;c.ll=ll;*v=c;}if(q->own)mcpy(mrel[s],mrel[b],sizeof mrel[0]);Enable();
+  Disable();{Ins c=*q;c.data=d;c.len=n;c.ls=ls;c.ll=ll;if(r.x==7)c.fine=c.fine>120?c.fine:c.fine+2;*v=c;}if(q->own)mcpy(mrel[s],mrel[b],sizeof mrel[0]);Enable();
   varName(s);setMacro(s);return 1;}
 /* nicht mehr benutzte Varianten freigeben; die Zuordnung bleibt, dann klingt die Vorlage */
 static void varGc(void){static u8 us[NINS];int i,r,n=0;for(i=1;i<NINS;i++)if(vB[i]&&ins[i].len)n++;if(!n)return;mset(us,0,sizeof us);

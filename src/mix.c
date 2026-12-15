@@ -75,7 +75,7 @@ static void mxBake(int t){static u8 l[NINS],to_[NINS];int i,k,n,r,v,m=0,many;Par
   song.tflt[t]=song.tfx[t]=0;nUndo=0;Enable();dirty=1;drawView();syncWins();{char b[70],*q=b;q=add(q,num(m));add(q,TX(" sounds rendered. Track effects are free again"," Klänge eingerechnet. Die Spureffekte sind wieder frei"));status(b);}}
 /* Menue fuer Filter und Effekt einer Spur */
 static void mxFxMenu(int t,int what){int i;popShut();if(what&1)for(i=0;i<NFT;i++)item(ftN[i],C_MXFLT,t<<4|i,song.tflt[t]==i);if(what==3)item(0,0,0,0);if(what&2)for(i=0;i<NFX;i++)item(fxN[i],C_MXFX,t<<4|i,song.tfx[t]==i);
-  if(song.tflt[t]||song.tfx[t]){item(0,0,0,0);item(TX("Render into the samples...","In die Samples einrechnen..."),C_MXBAKE,t,0);}popOpen(scrX()-20,scrY()-40,170);}
+  if(song.tflt[t]||song.tfx[t]){item(0,0,0,0);item(TX("Render into the samples...","In die Samples einrechnen..."),C_MXBAKE,t,0);}if(what&2&&!song.drum[t]){item(0,0,0,0);item(TX("Wide stereo on a second track","Breites Stereo auf zweiter Spur"),C_WIDE,t,0);item(TX("Ping-pong delay on a second track","Ping-Pong-Delay auf zweiter Spur"),C_PING,t,0);}popOpen(scrX()-20,scrY()-40,170);}
 /* neue Klaenge auf einer gefilterten Spur nachziehen: reihum eine Spur je halber Sekunde */
 static void mxSync(void){static int t;t=(t+1)%NT;if((song.tflt[t]||song.tfx[t])&&!slave(t)&&!mxBad[t]&&mxFlt(t,1,0))mxBad[t]=1;}
 /* ---- links/rechts: der Amiga hat zwei Kanaele je Seite, also muss eine andere Spur tauschen ---- */

@@ -6,7 +6,7 @@ static int recOn,recKey=-1,recA,recTp=-1; static void cmd(int c,int a,int right)
 static const struct {u8 m;const char*l,*k;s16 cmd,arg;} menu[]={
  {0,T2("New","Neu"),"Amiga N",C_NEW,0},{0,T2("Open...","Öffnen..."),"Amiga O",C_OPEN,0},{0,T2("Save","Speichern"),"Amiga S",C_SAVE,0},{0,T2("Save as...","Speichern unter..."),"",C_SAVEAS,0},{0,0},{0,T2("Song name...","Songname..."),"",C_SONGNAME,0},{0,T2("Settings...","Einstellungen..."),"",C_SETUP,0},{0,0},{0,T2("Quit","Beenden"),"Amiga Q",C_QUIT,0},
  {1,T2("Undo","Rückgängig"),"Amiga Z",C_UNDO,0},{1,0},{1,T2("Copy part","Part kopieren"),"Amiga C",C_PART,B_COPY},{1,T2("Paste part","Part einfügen"),"Amiga V",C_PART,B_PASTE},{1,T2("Delete part","Part löschen"),T2("Del","Entf"),C_PART,B_DEL},{1,0},{1,T2("Arrow tool","Werkzeug Pfeil"),"1 / A",C_TOOL,0},{1,T2("Pencil tool","Werkzeug Stift"),"8 / A",C_TOOL,3},{1,T2("Scissors tool","Werkzeug Schere"),"",C_TOOL,1},{1,T2("Glue tool","Werkzeug Kleber"),"4",C_TOOL,2},{1,0},{1,T2("Duplicate position","Position verdoppeln"),"",C_PART,B_DUP},{1,T2("Insert empty position","Leere Position einfügen"),"",C_PART,B_INSPOS},{1,T2("Delete position","Position löschen"),"",C_PART,B_DELPOS},{1,0},{1,T2("Coarser grid","Raster gröber"),"",C_RASTER,1},{1,T2("Finer grid","Raster feiner"),"",C_RASTER,-1},
- {2,T2("New part","Neuer Part"),"",C_PART,B_NEW},{2,T2("Rename...","Umbenennen..."),T2("Right-click","Rechtsklick"),C_RENAME,0},{2,T2("Edit notes","Noten bearbeiten"),T2("Double-click","Doppelklick"),C_EDITPART,0},{2,T2("Edit in pattern","Im Pattern bearbeiten"),"Return",C_PATPART,0},{2,0},{2,T2("Split at marker","An der Marke teilen"),"Amiga T",C_PART,B_SPLIT},{2,T2("Detach from copies","Von Kopien trennen"),"",C_PART,B_ALONE},{2,T2("Join tracks into chords...","Spuren zu Akkorden zusammenfassen..."),"",C_CHJOIN,0},{2,0},
+ {2,T2("New part","Neuer Part"),"",C_PART,B_NEW},{2,T2("Rename...","Umbenennen..."),T2("Right-click","Rechtsklick"),C_RENAME,0},{2,T2("Edit notes","Noten bearbeiten"),T2("Double-click","Doppelklick"),C_EDITPART,0},{2,T2("Edit in pattern","Im Pattern bearbeiten"),"Return",C_PATPART,0},{2,0},{2,T2("Split at marker","An der Marke teilen"),"Amiga T",C_PART,B_SPLIT},{2,T2("Detach from copies","Von Kopien trennen"),"",C_PART,B_ALONE},{2,T2("Join tracks into chords...","Spuren zu Akkorden zusammenfassen..."),"",C_CHJOIN,0},{2,T2("Merge two tracks into one...","Zwei Spuren in eine rechnen..."),"",C_MERGEPOP,0},{2,0},
  {2,T2("Semitone up","Halbton höher"),"",C_TRN,1},{2,T2("Semitone down","Halbton tiefer"),"",C_TRN,-1},{2,T2("Octave up","Oktave höher"),"",C_TRN,12},{2,T2("Octave down","Oktave tiefer"),"",C_TRN,-12},
  {3,T2("Load sample...","Sample laden..."),"Amiga L",C_SMP,0},{3,T2("Instrument list...","Instrumentenliste..."),"Amiga I",C_LST,0},{3,T2("Sample editor...","Sample-Editor..."),"Amiga E",C_SND,0},{3,T2("TFMX macro...","TFMX-Makro..."),"Amiga M",C_MAC,0},{3,T2("SID synthesizer...","SID-Synthesizer..."),"Amiga K",C_SYN,0},{3,0},{3,T2("Previous instrument","Voriges Instrument"),"",C_INS,-1},{3,T2("Next instrument","Nächstes Instrument"),"",C_INS,1},{3,T2("Clear instrument","Instrument leeren"),"",C_DELINS,0},{3,0},{3,T2("Add track...","Spur hinzufügen..."),"",C_ADDTRK,0},{3,T2("Kind of track...","Art der Spur..."),"",C_TINSPOP,-1},{3,T2("Edit the sound of the track","Klang der Spur bearbeiten"),"",C_EDINS,-1},{3,T2("Drum track...","Drumspur..."),"",C_DRUMNEW,-1},{3,T2("Track delay...","Delay der Spur..."),"",C_DLYWIN,-1},{3,0},{3,T2("Octave up","Oktave höher"),"F2",C_OCT,1},{3,T2("Octave down","Oktave tiefer"),"F1",C_OCT,-1},{3,T2("Larger step","Schritt größer"),"",C_STEP,1},{3,T2("Smaller step","Schritt kleiner"),"",C_STEP,-1},
  {4,T2("Play song","Song abspielen"),T2("Space","Leertaste"),C_PLAY,0},{4,T2("Loop on or off","Loop an oder aus"),"/",C_LOOP,0},{4,T2("Play pattern","Pattern abspielen"),T2("Right Alt","rechte Alt"),C_PLAYPAT,0},{4,T2("Stop","Stopp"),T2("Space","Leertaste"),C_STOP,0},{4,T2("Record","Aufnahme"),"*",C_RECORD,0},{4,T2("Enter notes while stopped","Noten im Stand eingeben"),T2("Shift Space","Shift Leertaste"),C_REC,0},{4,0},{4,T2("To start","Zum Anfang"),"",C_TOP,0},{4,T2("Position back","Position zurück"),T2("Shift left","Shift links"),C_SEEK,-1},{4,T2("Position forward","Position vor"),T2("Shift right","Shift rechts"),C_SEEK,1},{4,0},{4,T2("Enter BPM...","BPM eingeben..."),"",C_TEMPO,0},{4,T2("Faster","Schneller"),"",C_TEMPO,1},{4,T2("Slower","Langsamer"),"",C_TEMPO,-1},{4,T2("Longer song","Song länger"),"",C_LEN,1},{4,T2("Shorter song","Song kürzer"),"",C_LEN,-1},
@@ -118,6 +118,8 @@ static void cancelWin(int w){if(w==ASK&&askWhat==2){newMode=-1;return;}if(w==SNG
 
 #include "mix.c"
 #include "insp.c"
+static void drumAll(void); static int sFor; static u8 sM[PROWS]; static Cell*sCell(int r,int v); static void selShow(void);
+#include "tools.c"
 static int newMode; static u32 modeEnd; static void setCfgMode(void){cfg[4]=!rtg;if(rtg){p16(cfg+6,SW);p16(cfg+8,SH);}}
 static void cmd(int c,int a,int right){
   Part*p=sel>=0?&song.part[sel]:0;int v,i,d=a*(right?10:1);const Zone*z;
@@ -185,6 +187,14 @@ static void cmd(int c,int a,int right){
   case C_FXPOP:popShut();for(i=0;i<NFX;i++)item(fxN[i],C_SFX,i,0);popOpen(scrX()-10,scrY()-60,170);break;
   case C_CHOWN:chStart();break;
   case C_CHJOIN:chJoin();break;
+  case C_WIDE:pairTrk(a,0);break;
+  case C_PING:pairTrk(a,1);drawDly();to(MAIN);break;
+  case C_ARPPOP:popShut();item(TX("Up","Aufwärts"),C_ARP,0,0);item(TX("Down","Abwärts"),C_ARP,1,0);item(TX("Up and down","Auf und ab"),C_ARP,2,0);item(TX("Up over two octaves","Aufwärts über zwei Oktaven"),C_ARP,3,0);popOpen(scrX()-10,scrY()-20,170);break;
+  case C_ARP:selArp(a);break;
+  case C_MERGEPOP:mgMenu();break;
+  case C_MERGE:mgGo(mst(trk),a);break;
+  case C_SLICEPOP:slMenu();break;
+  case C_SLICE:slGo(a);break;
   case C_MXFX:mxSetFx(a>>4,a&15);mxDraw();break;
   case C_MXBAKE:mxBake(a);mxDraw();break;
   case C_TUNE:tuneIns(right);break;

@@ -16,7 +16,7 @@ typedef unsigned int u32; typedef int s32;
 #define NOTEOFF 255
 #define MSTEPS 96
 #define NOTEMAX 64
-#define NFX 7
+#define NFX 8                   /* 7 = leicht verstimmt, fuer breites Stereo */
 #define NCHD 10
 #define NOWN 12                 /* eigene Akkorde je Song */
 #define NREC 120

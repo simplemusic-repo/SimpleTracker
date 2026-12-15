@@ -2,10 +2,11 @@
 
 [Back to the front page](../../README.md)
 
-The ready-made text for the latest version is in [v0.22.md](v0.22.md).
+The ready-made text for the latest version is in [v0.23.md](v0.23.md).
 
 | Version | New |
 |---|---|
+| **[v0.23](v0.23.md)** | Merge two tracks into one, arpeggio, wide stereo, ping-pong delay, slice loops to pads |
 | **[v0.22](v0.22.md)** | Chords on one track, chorus, distortion, reverb, automatic tuning, joining tracks |
 | **[v0.21](v0.21.md)** | Mixer, inspector, swing, pumping, track filter, transpose and shift per track |
 | **[v0.20](v0.20.md)** | Every preview is short, plucked sounds end properly |

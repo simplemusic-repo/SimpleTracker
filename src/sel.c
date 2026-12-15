@@ -83,7 +83,7 @@ static void selMenu(void){static const u8 q[5]={127,104,80,56,32};static char l[
   item(TX("Enter volume...","Lautstärke eingeben..."),C_SVASK,1,0);it[itN-1].k="F";
   for(i=0;i<5;i++){add(add(l[i],TX("Volume ","Lautstärke ")),num(q[i]));item(l[i],C_SVSET,vCode(q[i]),v==q[i]);}
   item(TX("Louder","Lauter"),C_SVADD,1,0);item(TX("Quieter","Leiser"),C_SVADD,-1,0);item(0,0,0,0);
-  for(i=0;i<NFT;i++)item(tr(ftN[i]),C_SFILT,i,f==i);item(0,0,0,0);if(!drumSel())item(TX("Chord...","Akkord..."),C_CHPOP,0,ch>0);item(TX("Effect...","Effekt..."),C_FXPOP,0,fx>0);item(0,0,0,0);
+  for(i=0;i<NFT;i++)item(tr(ftN[i]),C_SFILT,i,f==i);item(0,0,0,0);if(!drumSel())item(TX("Chord...","Akkord..."),C_CHPOP,0,ch>0);if(ch&&!drumSel())item(TX("Arpeggio from the chord...","Arpeggio aus dem Akkord..."),C_ARPPOP,0,0);item(TX("Effect...","Effekt..."),C_FXPOP,0,fx>0);item(0,0,0,0);
   item(TX("Select all","Alles auswählen"),C_SALL,0,0);it[itN-1].k="Amiga A";item(TX("Delete","Löschen"),C_SDEL,0,0);it[itN-1].k=TX("Del","Entf");popOpen(scrX(),scrY(),170);}
 static void setTool(int t){if(view==2&&drumSel()&&(t==1||t==2)){status(TX("Scissors and glue are for notes, not for drums","Schere und Kleber gibt es nur für Noten, nicht für Drums"));return;}
   if(view!=2&&t==3){status(TX("The pencil is for the note and drum editor","Der Stift gehört zum Noten- und Drum-Editor"));return;}

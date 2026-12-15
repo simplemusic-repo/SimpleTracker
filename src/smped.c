@@ -52,7 +52,7 @@ static void drawSnd(void){int w=wn[SND].iw,h=wn[SND].ih,i;char b[40],*p=b;static
   for(i=0;i<4;i++){tx(SMALL,AX+1+i*64,AYY+AHH+6,envN[i],TXT);spinArg(C_ENV,i,AX+i*64,AYY+AHH+17,58);}eEnv();
   tx(BOLD,290,236,TX("Sound","Klang"),TXT);btn(C_TUNE,0,w-190,231,181,18,TX("Tune automatically","Automatisch stimmen"),0);for(i=0;i<6;i++){int x=290+i%3*96,y=264+i/3*38;tx(SMALL,x+1,y-11,kl[i],TXT);spinArg(C_KVAL,i,x,y,70);kShow(i);}
   btn(C_SED,E_LSET,290,AYY+AHH+15,136,19,TX("Loop selection","Auswahl als Schleife"),0);btn(C_SED,E_LOFF,430,AYY+AHH+15,w-439,19,ins[curIns].ll?TX("Loop off","Schleife aus"):TX("Loop all","Alles als Schleife"),ins[curIns].ll!=0);
-  if(ins[curIns].own)tx(SMALL,120,238,TX("Custom macro: no effect here","Eigenes Makro: hier ohne Wirkung"),TXT);
+  if(ins[curIns].own)tx(SMALL,120,238,TX("Custom macro: no effect here","Eigenes Makro: hier ohne Wirkung"),TXT);else btn(C_SLICEPOP,0,142,231,118,18,TX("Slice to pads...","Auf Pads zerteilen..."),0);
   to(MAIN);}
 
 /* Tonhoehe erkennen und das Sample auf C stimmen, dann passt die Klaviatur. Rechtsklick: nur die Feinstimmung zum naechsten Halbton */
