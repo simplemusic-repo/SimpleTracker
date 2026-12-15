@@ -4,7 +4,7 @@ static const char*hex2(int v){nb[0]=hexd[v>>4&15];nb[1]=hexd[v&15];nb[2]=0;retur
 static const char*dec(int v,int n){char*p=nb+n;int neg=v<0;if(neg)v=-v;*p=0;while(p>nb){*--p='0'+v%10;v/=10;}if(neg)nb[0]='-';return nb;}
 static const char*num(int v){static char b[12];char*p=b+11;int neg=v<0;*p=0;if(neg)v=-v;do*--p='0'+v%10;while(v/=10);if(neg)*--p='-';return p;}     /* ohne fuehrende Nullen */
 static const char*sgn(int v){static char b[12];const char*s=num(v);if(v<=0)return s;b[0]='+';mcpy(b+1,s,slen(s)+1);return b;}
-static char*add(char*o,const char*s){while(*s)*o++=*s++;*o=0;return o;}
+static char*add(char*o,const char*s){s=tr(s);while(*s)*o++=*s++;*o=0;return o;}
 static int mn64(int a,int b){return a<b?a:b;}
 static int clampi(int v,int a,int b){return v<a?a:v>b?b:v;}
 static int pos,row,trk,fld,oct=1,step=1,edit,curIns=1,view=1,dirty,sel=-1,curAbs,rr,raster=4,tool,rX,quit,hasFile,saveFmt;
@@ -13,7 +13,7 @@ static void status(const char*s); static void drawView(void); static void drawIn
 static int lastRow(void){int i,e=song.rows;for(i=0;i<song.np;i++)if(song.part[i].st+song.part[i].len>e)e=song.part[i].st+song.part[i].len;return e;}
 static int winLen(void){return posLen(pos);}
 static void partsChanged(void){if(song.np>NPART)song.np=NPART;reindex();}
-static int newTp(void){int i=freeTp();if(i!=NONE)return i;nUndo=0;for(i=0;i<NTP;i++)if(!tpUsed(i))mset(cells[i],0,sizeof cells[i]);i=freeTp();if(i==NONE)status("Keine freien Parts mehr");return i;}
+static int newTp(void){int i=freeTp();if(i!=NONE)return i;nUndo=0;for(i=0;i<NTP;i++)if(!tpUsed(i))mset(cells[i],0,sizeof cells[i]);i=freeTp();if(i==NONE)status(TX("No free parts left","Keine freien Parts mehr"));return i;}
 static void grow(int end){if(end>song.rows){end=(end+ROWS-1)/ROWS*ROWS;song.rows=end>MAXROWS?MAXROWS:end;}}
 #define NU 12
 typedef struct {Song s;s16 tp,tpb;Cell c[PROWS],cb[PROWS];} Undo;
@@ -28,7 +28,7 @@ static int newPartAt(int abs,int t){                                         /* 
   int lo=abs/ROWS*ROWS,hi=lo+ROWS,i,k,n;
   for(i=0;i<song.np;i++){Part*p=&song.part[i];if(p->trk!=t)continue;if(p->st+p->len<=abs){if(p->st+p->len>lo)lo=p->st+p->len;}else if(p->st>abs&&p->st<hi)hi=p->st;}
   k=newTp();if(k==NONE)return -1;
-  Disable();n=addPart(lo,hi-lo,0,t,k,0);partsChanged();Enable();if(n<0)status("Zu viele Parts");return n;}
+  Disable();n=addPart(lo,hi-lo,0,t,k,0);partsChanged();Enable();if(n<0)status(TX("Too many parts","Zu viele Parts"));return n;}
 static s8 edTrn; static int edPart;
 static int insAt(int k,int t){if(k>=0&&song.part[k].ins)return song.part[k].ins;return song.tins[t];}        /* festes Instrument oder 0 */
 static int partHere(void){int k;if(view&&sel>=0)return sel;findCell(pos*ROWS+row,trk,&k);return k;}
@@ -73,8 +73,8 @@ static int drumPut(int i,int r,int pad,int on){Part*p=&song.part[i];Cell*c=hitAt
 static Cell*lCell(int r){static Cell z;Part*p=&song.part[sel];Cell*c;if(!song.drum[p->trk])return pCell(r);
   if(view==2)c=hitAt(p,r,selPad);else{c=dCell(p,0,r);if(!isHit(c))c=dCell(p,1,r);}if(isHit(c))return c;mset(&z,0,sizeof z);return &z;}
 static int trkFree(int t){int i;if(t<0||t>=NT||song.drum[t]||slave(t))return 0;for(i=0;i<song.np;i++)if(song.part[i].trk==t)return 0;return 1;}
-static int pairFree(int t){int i;if(t+1>=NT){status("Hinter der letzten Spur ist kein Platz für eine zweite");return 0;}if(trkFree(t+1))return 1;if(song.drum[t+1]){status("Dahinter liegt schon eine Drumspur");return 0;}
-  for(i=0;i<NT;i++)if(i!=t&&trkFree(i))return 1;status("Dafür ist keine Spur mehr frei");return 0;}
+static int pairFree(int t){int i;if(t+1>=NT){status(TX("There is no room for a second track after the last one","Hinter der letzten Spur ist kein Platz für eine zweite"));return 0;}if(trkFree(t+1))return 1;if(song.drum[t+1]){status(TX("The next track is already a drum track","Dahinter liegt schon eine Drumspur"));return 0;}
+  for(i=0;i<NT;i++)if(i!=t&&trkFree(i))return 1;status(TX("No free track left for this","Dafür ist keine Spur mehr frei"));return 0;}
 /* n = 0 normale Spur, 1 oder 2 Stimmen. Noten bleiben erhalten. */
 static void setDrum(int t,int n){int o=song.drum[t],i,k,r,np=song.np;
   if(o==n||slave(t))return;if(n==2&&!pairFree(t))return;stopPlay();Disable();
@@ -96,7 +96,7 @@ static void setDrum(int t,int n){int o=song.drum[t],i,k,r,np=song.np;
       if(o==2&&t+1<TRACKS){k=addPart(p->st,p->len,p->off,t+1,p->tp2,p->trn);if(k>=0)mcpy(song.part[k].name,p->name,PNAME);}
       else for(r=0;r<PROWS;r++)if(!isHit(&cells[p->tp][r])&&isHit(&cells[p->tp2][r]))cells[p->tp][r]=cells[p->tp2][r];
       p->tp2=NONE;}
-  nUndo=0;apply(-1,0);status(n==2?"Drumspur mit zwei Spuren":n?"Drumspur mit einer Spur":"Wieder eine normale Spur");}
+  nUndo=0;apply(-1,0);status(n==2?TX("Drum track using two tracks","Drumspur mit zwei Spuren"):n?TX("Drum track using one track","Drumspur mit einer Spur"):TX("Normal track again","Wieder eine normale Spur"));}
 static int padDup(int i,int in,int note){int k;for(k=0;k<KIT;k++)if(k!=i&&song.kit[k].ins==in&&song.kit[k].note==note)return 1;return 0;}
 /* alle Schlaege einer Zeile des Drum-Editors auf ein anderes Sample umstellen; in=0 loescht sie */
 static void setPad(int i,int in,int note){int k,r,v,oi=song.kit[i].ins,on=song.kit[i].note;if(oi==in&&on==note)return;
@@ -108,8 +108,8 @@ static void setPad(int i,int in,int note){int k,r,v,oi=song.kit[i].ins,on=song.k
 /* ---------- Werte je Zeile ---------- */
 typedef struct {const char*l;u8 fx;s8 lo,hi;u8 note;} Lane;      /* note: nur auf Zeilen mit Note */
 #define NL 9
-static const Lane lanes[NL]={{"Lautstärke",0,1,16,1},{"Tonhöhe",0,1,NOTEMAX,1},{"Instrument",0,1,31,1},{"Feinstimmung (E)",14,-64,63,1},{"Gleiten (3)",3,1,64,1},
- {"Vibrato-Tempo (4)",4,1,15,0},{"Vibrato-Tiefe (4)",4,1,15,0},{"Ein/Ausblenden (A)",10,-15,15,0},{"Lautst.-Effekt (C)",12,0,64,0}};
+static const Lane lanes[NL]={{T2("Volume","Lautstärke"),0,1,16,1},{T2("Pitch","Tonhöhe"),0,1,NOTEMAX,1},{"Instrument",0,1,31,1},{T2("Fine tune (E)","Feinstimmung (E)"),14,-64,63,1},{T2("Slide (3)","Gleiten (3)"),3,1,64,1},
+ {T2("Vibrato speed (4)","Vibrato-Tempo (4)"),4,1,15,0},{T2("Vibrato depth (4)","Vibrato-Tiefe (4)"),4,1,15,0},{T2("Fade in/out (A)","Ein/Ausblenden (A)"),10,-15,15,0},{T2("Volume effect (C)","Lautst.-Effekt (C)"),12,0,64,0}};
 /* 0 = nichts, 1 = Wert in *v, 2 = Zeile traegt einen anderen Effekt */
 static int laneGet(const Cell*c,int*v){
   const Lane*l=&lanes[lane];int isN=c->note&&c->note!=NOTEOFF;
@@ -150,37 +150,37 @@ static void newSong(void){int i;smpKeep(1);edFree();stopPlay();for(i=0;i<NINS;i+
 static void useRate(void){int i;Disable();mper=mixP[cfg[3]];for(i=0;i<5;i++)if(mv[i].per)mv[i].inc=((u32)mper<<16)/(u32)mv[i].per;if(MIX)CUSTOM[0xd6/2]=mper;Enable();}
 
 /* ---------- Parts ---------- */
-static void popUndo(void){char nm[24];int m=song.mode,st=-1,sk=0,sa=0,i,b=0,w;if(sel>=0){st=song.part[sel].tp;sk=song.part[sel].trk;sa=song.part[sel].st;}if(!nUndo){status("Nichts zum Zurückholen");return;}
+static void popUndo(void){char nm[24];int m=song.mode,st=-1,sk=0,sa=0,i,b=0,w;if(sel>=0){st=song.part[sel].tp;sk=song.part[sel].trk;sa=song.part[sel].st;}if(!nUndo){status(TX("Nothing to undo","Nichts zum Zurückholen"));return;}
   mcpy(nm,song.name,24);Disable();nUndo--;mcpy(&song,&undo(nUndo).s,sizeof(Song));song.mode=m;if(undo(nUndo).tp>=0)mcpy(cells[undo(nUndo).tp],undo(nUndo).c,sizeof undo_[0].c);if(undo(nUndo).tpb>=0)mcpy(cells[undo(nUndo).tpb],undo(nUndo).cb,sizeof undo_[0].cb);mcpy(song.name,nm,24);partsChanged();
   if(playing==1)plHi=song.rows;if(plAbs>=plHi)plAbs=plLo;Enable();
   sel=-1;if(st>=0)for(i=0;i<song.np;i++){Part*p=&song.part[i];w=p->tp==st?1+(p->trk==sk)+2*(p->st==sa):0;if(w>b){b=w;sel=i;}}if(sel>=0)trk=song.part[sel].trk;
-  if(view==2&&sel<0)view=1;if(pos>=npos())pos=npos()-1;if(row>=winLen())row=0;if(rr>=pLen())rr=0;dirty=1;drawView();drawInfo();drawTrans();status("Zurückgeholt");}
+  if(view==2&&sel<0)view=1;if(pos>=npos())pos=npos()-1;if(row>=winLen())row=0;if(rr>=pLen())rr=0;dirty=1;drawView();drawInfo();drawTrans();status(TX("Undone","Zurückgeholt"));}
 static void dropPart(int i,int st,int t,int copy){
   Part*p=&song.part[i];int ot=p->trk,or_=song.rows;
   if(st<0)st=0;if(st+p->len>MAXROWS)st=MAXROWS-p->len; if(st==p->st&&t==p->trk&&!copy)return;
-  t=mst(t);if(!song.drum[t]!=!song.drum[p->trk]){status(song.drum[t]?"Auf eine Drumspur passen nur Drum-Parts":"Drum-Parts bleiben auf einer Drumspur");return;}
+  t=mst(t);if(!song.drum[t]!=!song.drum[p->trk]){status(song.drum[t]?TX("Only drum parts fit on a drum track","Auf eine Drumspur passen nur Drum-Parts"):TX("Drum parts must stay on a drum track","Drum-Parts bleiben auf einer Drumspur"));return;}
   pushUndo();Disable();
-  if(copy){Part q=*p;i=addPart(st,q.len,q.off,t,q.tp,q.trn);if(i<0){Enable();status("Zu viele Parts");return;}likePart(i,&q);}
+  if(copy){Part q=*p;i=addPart(st,q.len,q.off,t,q.tp,q.trn);if(i<0){Enable();status(TX("Too many parts","Zu viele Parts"));return;}likePart(i,&q);}
   else{p->st=st;p->trk=t;i=topPart(i);}
   if(dV(t)==2&&ensure2(i))drumSpread(&song.part[i]);
-  sel=i;trk=t;grow(st+song.part[i].len);curAbs=st;apply(or_!=song.rows?-1:ot,t);status(copy?"Part kopiert":"Part verschoben");
+  sel=i;trk=t;grow(st+song.part[i].len);curAbs=st;apply(or_!=song.rows?-1:ot,t);status(copy?TX("Part copied","Part kopiert"):TX("Part moved","Part verschoben"));
 }
 /* Platz am Anfang: so viele Zeilen lassen sich vor den Inhalt eines Parts schieben */
 static int headRoom(const Part*p){int i,e=tpLen(p->tp);if(p->tp2!=NONE&&tpLen(p->tp2)>e)e=tpLen(p->tp2);for(i=0;i<song.np;i++){Part*q=&song.part[i];if(q->tp==p->tp&&q->off+q->len>e)e=q->off+q->len;}return PROWS-e;}
 static void sizePart(int i,int st,int len){Part*p=&song.part[i];int o=song.rows,k,d;if(st==p->st&&len==p->len)return;pushCol(p->tp);Disable();
   d=p->st-st-p->off;if(d>0){int v;for(v=0;v<2;v++)if(!v||p->tp2!=NONE){Cell*c=cells[v?p->tp2:p->tp];for(k=PROWS-1;k>=d;k--)c[k]=c[k-d];mset(c,0,d*sizeof(Cell));}for(k=0;k<song.np;k++)if(song.part[k].tp==p->tp)song.part[k].off+=d;}   /* nach links verlaengern: Inhalt nach hinten */
-  p->off+=st-p->st;p->st=st;p->len=len;grow(st+len);apply(o!=song.rows?-1:p->trk,p->trk);status("Part-Länge geändert");}
+  p->off+=st-p->st;p->st=st;p->len=len;grow(st+len);apply(o!=song.rows?-1:p->trk,p->trk);status(TX("Part length changed","Part-Länge geändert"));}
 static void freshPart(int abs,int t){int i,k,hi=abs+ROWS,o=song.rows;t=mst(t);
   for(i=0;i<song.np;i++){Part*p=&song.part[i];if(p->trk==t&&p->st>abs&&p->st<hi)hi=p->st;}
-  if(hi>MAXROWS)hi=MAXROWS;if(hi<=abs)return;pushUndo();k=newTp();if(k==NONE)return;Disable();i=addPart(abs,hi-abs,0,t,k,0);if(i<0){Enable();status("Zu viele Parts");return;}
+  if(hi>MAXROWS)hi=MAXROWS;if(hi<=abs)return;pushUndo();k=newTp();if(k==NONE)return;Disable();i=addPart(abs,hi-abs,0,t,k,0);if(i<0){Enable();status(TX("Too many parts","Zu viele Parts"));return;}
   sel=i;grow(hi);apply(o!=song.rows?-1:t,t);}
 static void setTrn(int v){Part*p=&song.part[sel];v=clampi(v,-36,36);if(v==p->trn)return;pushUndo();Disable();p->trn=v;apply(p->trk,p->trk);}
-static void splitAt(int i,int a){Part*p=&song.part[i];int v=a-p->st,k,t=p->trk;if(v<=0||v>=p->len||song.np>=NPART)return;pushUndo();Disable();{Part q=*p;p->len=v;k=addPart(a,q.len-v,q.off+v,q.trk,q.tp,q.trn);likePart(k,&q);sel=k;}trk=t;curAbs=a;apply(t,t);status("Part geschnitten");}
+static void splitAt(int i,int a){Part*p=&song.part[i];int v=a-p->st,k,t=p->trk;if(v<=0||v>=p->len||song.np>=NPART)return;pushUndo();Disable();{Part q=*p;p->len=v;k=addPart(a,q.len-v,q.off+v,q.trk,q.tp,q.trn);likePart(k,&q);sel=k;}trk=t;curAbs=a;apply(t,t);status(TX("Part cut","Part geschnitten"));}
 /* Kleber: Part mit dem naechsten auf derselben Spur verbinden, Luecken bleiben leer */
 static void gluePart(int i){Part a=song.part[i],b;int k,j=-1,n,r,v,v2=NONE;
   for(k=0;k<song.np;k++)if(k!=i&&song.part[k].trk==a.trk&&song.part[k].st>=a.st&&(j<0||song.part[k].st<song.part[j].st))j=k;
-  if(j<0){status("Dahinter liegt kein Part mehr auf dieser Spur");return;}
-  b=song.part[j];n=b.st+b.len-a.st;if(n<a.len)n=a.len;if(n>PROWS){status("Zusammen wären das mehr als 256 Zeilen");return;}
+  if(j<0){status(TX("There is no later part on this track","Dahinter liegt kein Part mehr auf dieser Spur"));return;}
+  b=song.part[j];n=b.st+b.len-a.st;if(n<a.len)n=a.len;if(n>PROWS){status(TX("Together they would exceed 256 rows","Zusammen wären das mehr als 256 Zeilen"));return;}
   pushUndo();v=newTp();if(v==NONE)return;
   if(a.tp2!=NONE||b.tp2!=NONE){tpHold=v;v2=newTp();tpHold=-1;if(v2==NONE)return;}
   Disable();for(r=0;v2!=NONE&&r<a.len+b.len;r++){if(r<a.len){if(a.tp2!=NONE)cells[v2][r]=cells[a.tp2][a.off+r];}else if(b.tp2!=NONE){Cell c=cells[b.tp2][b.off+r-a.len];int at=b.st-a.st+r-a.len;if(at<PROWS&&cellFull(&c))cells[v2][at]=c;}}
@@ -188,24 +188,24 @@ static void gluePart(int i){Part a=song.part[i],b;int k,j=-1,n,r,v,v2=NONE;
   for(r=0;r<b.len;r++){Cell c=cells[b.tp][b.off+r];int at=b.st-a.st+r;if(at<PROWS&&cellFull(&c)){c.note=trBy(c.note,b.trn);cells[v][at]=c;}}
   if(i>j){delPart(i);delPart(j);}else{delPart(j);delPart(i);}
   k=addPart(a.st,n,0,a.trk,v,0);likePart(k,&a);song.part[k].tp2=v2;if(!a.name[0])mcpy(song.part[k].name,b.name,PNAME);sel=k;trk=a.trk;grow(a.st+n);apply(-1,0);
-  status(a.ins!=b.ins?"Verbunden, es gilt das Instrument des ersten Parts":"Parts verbunden");}
+  status(a.ins!=b.ins?TX("Joined, the first part's instrument is used","Verbunden, es gilt das Instrument des ersten Parts"):TX("Parts joined","Parts verbunden"));}
 enum {B_NEW,B_COPY,B_PASTE,B_DEL,B_SPLIT,B_ALONE,B_DUP,B_INSPOS,B_DELPOS};
 static void partOp(int i){
   Part*p=sel>=0?&song.part[sel]:0;int v,k,t,o=song.rows;
-  if(!p&&(i==B_COPY||i==B_DEL||i==B_SPLIT||i==B_ALONE)){status("Erst einen Part anklicken");return;}
+  if(!p&&(i==B_COPY||i==B_DEL||i==B_SPLIT||i==B_ALONE)){status(TX("Click a part first","Erst einen Part anklicken"));return;}
   switch(i){
   case B_NEW:freshPart(curAbs,trk);return;
-  case B_COPY:clip1=*p;clipOk=1;curAbs=p->st+p->len;apply(trk,trk);status("Kopiert, Einfügemarke steht dahinter");return;
-  case B_PASTE:if(!clipOk){status("Erst einen Part kopieren");return;}if(curAbs+clip1.len>MAXROWS)return;trk=mst(trk);if(!song.drum[trk]!=(clip1.tp2==NONE&&!song.drum[clip1.trk])){status("Drum-Parts und normale Parts passen nicht auf dieselbe Spur");return;}pushUndo();Disable();k=addPart(curAbs,clip1.len,clip1.off,trk,clip1.tp,clip1.trn);if(k<0){Enable();status("Zu viele Parts");return;}
+  case B_COPY:clip1=*p;clipOk=1;curAbs=p->st+p->len;apply(trk,trk);status(TX("Copied, the insert marker is behind it","Kopiert, Einfügemarke steht dahinter"));return;
+  case B_PASTE:if(!clipOk){status(TX("Copy a part first","Erst einen Part kopieren"));return;}if(curAbs+clip1.len>MAXROWS)return;trk=mst(trk);if(!song.drum[trk]!=(clip1.tp2==NONE&&!song.drum[clip1.trk])){status(TX("Drum parts and normal parts cannot share a track","Drum-Parts und normale Parts passen nicht auf dieselbe Spur"));return;}pushUndo();Disable();k=addPart(curAbs,clip1.len,clip1.off,trk,clip1.tp,clip1.trn);if(k<0){Enable();status(TX("Too many parts","Zu viele Parts"));return;}
     likePart(k,&clip1);if(dV(trk)==2&&ensure2(k))drumSpread(&song.part[k]);sel=k;curAbs+=clip1.len;grow(curAbs);apply(o!=song.rows?-1:trk,trk);return;
-  case B_DEL:pushUndo();t=p->trk;Disable();delPart(sel);sel=-1;apply(t,t);status("Part gelöscht");return;
-  case B_SPLIT:if(curAbs<=p->st||curAbs>=p->st+p->len){status("Erst mit einem Klick die Schnittstelle wählen");return;}splitAt(sel,curAbs);return;
-  case B_ALONE:pushUndo();v=newTp();if(v==NONE)return;mcpy(cells[v],cells[p->tp],sizeof cells[v]);Disable();p->tp=v;if(p->tp2!=NONE){int w=newTp();if(w!=NONE){mcpy(cells[w],cells[p->tp2],sizeof cells[w]);p->tp2=w;}}apply(p->trk,p->trk);status("Part ist jetzt unabhängig");return;
-  case B_DUP:case B_INSPOS:if(song.rows+ROWS>MAXROWS){status("Maximale Länge erreicht");return;}
+  case B_DEL:pushUndo();t=p->trk;Disable();delPart(sel);sel=-1;apply(t,t);status(TX("Part deleted","Part gelöscht"));return;
+  case B_SPLIT:if(curAbs<=p->st||curAbs>=p->st+p->len){status(TX("Click where to cut first","Erst mit einem Klick die Schnittstelle wählen"));return;}splitAt(sel,curAbs);return;
+  case B_ALONE:pushUndo();v=newTp();if(v==NONE)return;mcpy(cells[v],cells[p->tp],sizeof cells[v]);Disable();p->tp=v;if(p->tp2!=NONE){int w=newTp();if(w!=NONE){mcpy(cells[w],cells[p->tp2],sizeof cells[w]);p->tp2=w;}}apply(p->trk,p->trk);status(TX("Part is now independent","Part ist jetzt unabhängig"));return;
+  case B_DUP:case B_INSPOS:if(song.rows+ROWS>MAXROWS){status(TX("Maximum length reached","Maximale Länge erreicht"));return;}
     {int at=(pos+(i==B_DUP))*ROWS,n=song.np;pushUndo();Disable();for(k=0;k<n;k++)if(song.part[k].st>=at)song.part[k].st=mn64(song.part[k].st+ROWS,MAXROWS-song.part[k].len);
       if(i==B_DUP)for(k=0;k<n;k++){Part q=song.part[k];if(q.st>=pos*ROWS&&q.st<at){int z=addPart(q.st+ROWS,q.len,q.off,q.trk,q.tp,q.trn);if(z>=0)likePart(z,&q);}}
-      song.rows=mn64(song.rows+ROWS,MAXROWS);apply(-1,0);status(i==B_DUP?"Position verdoppelt":"Leere Position eingefügt");}return;
+      song.rows=mn64(song.rows+ROWS,MAXROWS);apply(-1,0);status(i==B_DUP?TX("Position duplicated","Position verdoppelt"):TX("Empty position inserted","Leere Position eingefügt"));}return;
   case B_DELPOS:if(npos()<2)return;pushUndo();Disable();for(k=song.np-1;k>=0;k--){Part*q=&song.part[k];if(q->st>=(pos+1)*ROWS)q->st-=ROWS;else if(q->st>=pos*ROWS)delPart(k);}
-    song.rows-=ROWS;if(song.rows<ROWS)song.rows=ROWS;sel=-1;if(pos>=npos())pos=npos()-1;if(plAbs>=song.rows)plAbs=0;apply(-1,0);status("Position gelöscht");return;
+    song.rows-=ROWS;if(song.rows<ROWS)song.rows=ROWS;sel=-1;if(pos>=npos())pos=npos()-1;if(plAbs>=song.rows)plAbs=0;apply(-1,0);status(TX("Position deleted","Position gelöscht"));return;
   }
 }

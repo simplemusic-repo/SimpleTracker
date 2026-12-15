@@ -1,0 +1,187 @@
+# Simple Tracker: Manual
+
+[Back to the front page](README.md) · [Deutsche Anleitung](ANLEITUNG.md)
+
+## Keys
+
+| Key | Function |
+|---|---|
+| Z–M / Q–P (Y–M on German keyboards) | Notes (lower / upper octave) |
+| F1, F2 | Octave down, up |
+| F3, F4, F5 | Pattern, tracks, notes |
+| F6–F10 | Row 0, 16, 32, 48, 63 |
+| Space | Start and stop, as in Cubase |
+| `*` | Recording on and off |
+| `/` (keypad) | Loop on and off |
+| Shift + Space | Enter notes while stopped |
+| Shift + mouse wheel | Zoom horizontally |
+| Ctrl + mouse wheel | Zoom in the track view, scroll sideways in the note editor |
+| Enter (keypad), right Amiga | Play song |
+| 0 (keypad) | Stop |
+| Right Alt | Play pattern |
+| Cursor, Tab | Move, next track or next part |
+| Shift + cursor left/right | Change position |
+| Ctrl + cursor left/right | Move the part on the grid |
+| Del, Backspace, Return | Delete, remove row, insert row |
+| Key left of Z (`<` on German keyboards) | Note off (`===`) |
+
+With Amiga or Ctrl: **N** new, **O** open, **S** save, **Z** undo, **C** and **V** copy and paste a part, **T** split,
+**L** samples, **I** instruments, **E** sample editor, **M** macro, **K** SID synthesizer, **Q** quit.
+
+The arrows next to a value change it in larger steps with the right mouse button. The mouse wheel scrolls lists and views
+and changes values (with a driver that follows the NewMouse standard).
+
+## Language
+
+The program starts in English. `File > Settings` (the cog) switches to German and remembers the choice.
+
+## Effects
+
+`3xx` slide to note, `4xy` vibrato, `Axy` volume up/down, `Cxx` volume, `Exx` fine tune
+
+## Tracks
+
+- Drag a part to move it, also to another track. Hold Shift while releasing to copy it.
+  Drag the left or right edge to shorten or extend it (up to 256 rows). The pointer turns into a double arrow where you can grab.
+- Tools in the icon bar: **arrow** for everything normal, **scissors** cut where you click, **glue** joins a part with the next one
+  on the same track. Scissors and glue also work on notes. Esc returns to the arrow.
+- The info line at the top shows name, start, length, pitch and instrument of the selected part. All of them can be changed there.
+  `Grid` applies to parts, notes and drums alike and is chosen as a note value: 1/16, 1/8, 1/4, 1/2, 1/1, 2 or 4 bars.
+  One row is a sixteenth, as in a MOD at default speed.
+- Parts may overlap. The one moved last is on top. Where it is empty, the lower one can be heard.
+- Right-click a part to name it (up to 11 characters). Double-click opens the note editor, Return opens the pattern.
+  Double-click an empty spot to create a part.
+- Track instrument: click the field on the left. `Per note` uses the instruments from the pattern.
+  An instrument set for a part takes priority. Such parts have a dark dot at the top right.
+- `Split at marker` cuts at the yellow marker, which is where you clicked. Copies share their content,
+  `Detach from copies` makes a part independent.
+- Width of the track column: drag its right edge, there is a handle in the ruler. Height of all tracks: drag the lower edge of a track,
+  best in the number column. `View > Automatic track size` resets both.
+- Undo goes back up to twelve steps.
+
+## Notes
+
+A click places a note that fills exactly one grid cell and ends there. `Grid` in the info line sets the note length (default 1/4).
+Drag the right end to make the note longer or shorter. It only sounds longer than its sample if the sample has a loop.
+A track plays one note at a time, so a note ends at the next one at the latest.
+Drag a note to move it in grid steps, right-click to delete it.
+If a part does not fit on the screen, a scroll bar appears at the right above the value strip. Ctrl + mouse wheel scrolls as well.
+Cursor up/down scrolls, with Shift by an octave.
+
+The value strip at the bottom is available in both views. The selector above it chooses the value. Drag to paint, right-click to clear.
+Each row can hold one effect. Rows that are taken show a small dot.
+
+## Drum track
+
+- To create one, click the instrument of a track on the left and choose `Turn into drum track`. The tracker asks once for one or two tracks.
+  - **1 track:** a new hit replaces the previous one.
+  - **2 tracks:** two hits can sound at the same time. The second track is added automatically and the tracker distributes the hits.
+    One track has to be free for this.
+- You can switch at any time in the same place. Nothing is lost when going down to one track: hits that no longer sound are shown as outlines.
+- Double-click a part to open the drum editor. Each of the 16 rows is a sample. Click its name to hear it. The arrow next to it
+  chooses another sample, loads a new one, picks a SID drum or changes the pitch.
+- Click the grid to set or clear a hit, drag to keep painting. `Grid` sets the spacing.
+- The value strip shows the hits of the selected row, for example their volume.
+- The keys from Z (Y on German keyboards) play the 16 samples. While recording or entering notes they also set hits.
+
+## Delay
+
+The **D** button next to M and S switches the delay of a track on and off. Right-click opens its settings: time as a note value,
+volume per echo and repeats. The note editor keeps showing only your own notes, the pattern view also shows the echoes.
+When saving, they are written into the tracks as quieter notes and therefore work in every player. Your own notes take priority,
+an echo only sounds where the track is free.
+
+## Samples
+
+Cursor up/down selects and plays a sample, left/right changes to the neighbouring folder (for example the next ST disk),
+Backspace goes up one level to the list of drives. Return applies, Esc brings the old sample back.
+
+### Sample editor
+
+- Select a range with the mouse. Without a selection the commands in the second row affect the whole sample.
+- `Cut`, `Copy`, `Paste`, `Crop` (keep only the selection), `Silence`
+- `Fade in`, `Fade out`, `Normalize`, `Reverse`, `New instrument` (puts the selection into a free instrument)
+- `Loop selection` sets the loop. Drag the arrows at the top to move its ends.
+- `Undo` goes back up to eight steps. Mouse wheel or `+` and `-` zoom.
+- ADSR: drag the points or set the values. Times run in steps of 20 ms up to 5 seconds.
+  The note volume is kept in eight levels. A long note needs a loop in the sample.
+
+A sample can be at most 131070 bytes long.
+
+## SID synthesizer
+
+`Instrument > SID synthesizer` (Amiga K or the chip in the icon bar) creates C64 sounds as samples.
+
+- 256 sounds in six groups: Bass, Lead, Pad, Arp, Pluck, Drums. Cursor up/down changes and plays the sound, left/right changes the group.
+- Knobs: drag up or down with the mouse or use the mouse wheel. Right-click restores the preset value.
+- Waveforms: triangle, saw, pulse, noise and two combinations. Plus a second voice, ring modulation, sync, arpeggios and three filters.
+- `Random` rolls a sound from the selected group, `As new instrument` creates a copy.
+- A new sound goes into a free instrument. It is a normal sample and plays in every MOD player. The knob settings are stored
+  in the file as well, until it is saved with another program. Editing the sample in the sample editor separates it from its settings.
+- On an A1200 without an accelerator, calculating a sound takes one to two and a half seconds.
+
+## Recording
+
+`*` or the red button starts playback and recording. Notes you play land on the nearest row of the selected track, releasing the key
+ends the note. In the note and drum editors you record into the open part. `*` ends recording while the song keeps playing,
+Space stops both.
+
+## Loop
+
+The bar at the very top of the track and note views sets the loop: drag to set the range, move its ends or its middle,
+click it to switch it on and off, right-click to clear it. Playback continues and only jumps back at the end of the loop.
+
+## Tempo
+
+The tempo is shown at the bottom in BPM, from 32 to 255. New songs start at 120. The arrows change it by 1, with the right mouse button by 10.
+Click the number to type a value. In a MOD it becomes the command `Fxx`, in a TFMX file the tempo in the header.
+Envelopes and vibrato follow the same clock. Other programs play 7-track TFMX at the right tempo only between 55 and 183 BPM.
+
+## Memory display
+
+The top right corner shows how much chip and fast RAM is in use. From 85 percent on the bar turns red. A click shows the free KB.
+Samples are always kept in chip RAM because Paula can only play from there. On narrow screens only chip RAM is shown, a click shows both.
+
+## Modes and formats
+
+| Mode | Save as |
+|---|---|
+| 4 tracks | TFMX or MOD (M.K.) |
+| 7 tracks | TFMX (7-voice mode) |
+| 8 tracks | MOD (8CHN) |
+
+With 7 or more tracks, track 4 and up are mixed in software onto one Paula channel, at a rate from 11 to 28 kHz.
+When you switch to fewer tracks, the others are only hidden.
+
+MOD has no sound macros. Envelopes and volumes are therefore calculated when saving and written as volume commands, one value per row.
+Vibrato from the sample editor is lost in a MOD, vibrato in the pattern (`4xy`) is kept.
+MOD supports 31 instruments and the notes C-1 to B-3, other notes are moved by octaves.
+
+`File > Open` also loads foreign MODs with 4 or 8 tracks. Notes, samples, the initial tempo, position jumps and the effects 3, 4, A and C
+are imported.
+
+## Resolution
+
+Settings (the cog) or `View > Resolution`: the list shows all 256-color modes of the graphics card from 640x480 up and the Amiga chipset.
+The screen changes at once. `Save` remembers the choice, `Use` keeps it until you quit. Without an answer it reverts after 10 seconds.
+
+## Macro editor
+
+Click a row and change the command or its parameters in hexadecimal. Return inserts a row, Del removes it, Tab plays a test note,
+Esc closes. Without a custom macro, the sample editor creates the macro automatically. Clicking `Custom macro` goes back to that.
+Sample addresses count from the start of the sample.
+
+## Foreign TFMX songs
+
+`File > Open` converts foreign songs (`mdat.*` with the matching `smpl.*`) into patterns, always the first subsong.
+The macros are kept. The original is not changed unless you save under the same name.
+
+## Limits
+
+- Drums and delay are stored in a MOD as normal notes. Simple Tracker also keeps the settings in the file,
+  other programs drop them when saving.
+- Songs with parts longer than 64 rows can only be edited again with v0.9 or later, all others also with v0.8
+- 127 instruments, 400 parts, 128 positions of 64 rows
+- TFMX: at most 127 different sections (track × position), MOD: at most 100 patterns
+- Random and SID macro commands are stored but not played
+- Importing: one effect per row, very long songs are shortened

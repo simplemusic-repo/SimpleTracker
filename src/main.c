@@ -2,7 +2,7 @@
 #define AMIGA 1
 #include "core.c"
 #include "amiga.h"
-#define VERSION "0.12"
+#define VERSION "0.13"
 #define CUSTOM ((volatile u16*)0xdff000)
 #define CHIP 0x10002
 #define ANY  0x10000
@@ -17,7 +17,7 @@ static void lg(const char*t,u32 v){u32 h=Open((u32)"PROGDIR:log",1004);char b[10
 #include "view.c"
 #include "win.c"
 static void cfgIo(int wr){u32 h=Open((u32)"PROGDIR:SimpleTracker.cfg",wr?1006:1005);u8 b[12];int n;if(!h)return;
-  if(wr)Write(h,cfg,12);else if((n=Read(h,b,12))>=6&&b[0]=='S'){cfg[2]=b[2]<NTH?b[2]:0;cfg[3]=b[3]<4?b[3]:1;cfg[5]=b[5];if(n==12)cfg[10]=b[10];if(b[1]=='V'&&n>=10&&g16(b+6)>=640&&g16(b+8)>=480){cfg[4]=b[4]&1;mcpy(cfg+6,b+6,4);}}Close(h);}
+  if(wr)Write(h,cfg,12);else if((n=Read(h,b,12))>=6&&b[0]=='S'){cfg[2]=b[2]<NTH?b[2]:0;cfg[3]=b[3]<4?b[3]:1;cfg[5]=b[5];if(n==12){cfg[10]=b[10];cfg[11]=b[11]&1;}if(b[1]=='V'&&n>=10&&g16(b+6)>=640&&g16(b+8)>=480){cfg[4]=b[4]&1;mcpy(cfg+6,b+6,4);}}Close(h);}
 static void playerQuiet(void){Disable();playerReset();Enable();}
 #include "smped.c"
 #include "sid.c"
@@ -41,7 +41,7 @@ static void scrDown(void){int i;ptrSet(M_STD);phX=-1;ghOn=0;dragK=dragV=dragN=dr
 static void switchMode(int m){static s16 ow,oh,oc;int w,h,c,back=m<0;
   if(back){w=ow;h=oh;c=oc;modeEnd=0;}else{if(!modeEnd){ow=SW;oh=SH;oc=!rtg;}c=m==1;w=c?640:md[m-2][0];h=c?512:md[m-2][1];}
   scrDown();
-  if(!openScr(w,h,c)||!mainUp()){if(scr){closeWin(MAIN);CloseScreen(scr);scr=0;}back=1;modeEnd=0;if(!openScr(ow,oh,oc)||!mainUp()){quit=1;return;}status("Diese Auflösung geht nicht auf");}
+  if(!openScr(w,h,c)||!mainUp()){if(scr){closeWin(MAIN);CloseScreen(scr);scr=0;}back=1;modeEnd=0;if(!openScr(ow,oh,oc)||!mainUp()){quit=1;return;}status(TX("This resolution cannot be opened","Diese Auflösung geht nicht auf"));}
   arX&=~7;layout();if(view==2)rollFix();drawMain();
   if(!back){modeEnd=ticks+500;askWhat=2;openTool(ASK);}}
 /* ---------- Start ---------- */
@@ -58,7 +58,7 @@ int amain(void){
   if(!*(u32*)(proc+172)){WaitPort(proc+92);wbm=(P)GetMsg(proc+92);}
   DosBase=OpenLibrary("dos.library",36);IntBase=OpenLibrary("intuition.library",36);GfxBase=OpenLibrary("graphics.library",36);KeyBase=OpenLibrary("keymap.library",36);
   if(!DosBase||!IntBase||!GfxBase)goto out;
-  if(!(g16((u8*)SysBase+296)&2)){static const char t[]="Simple Tracker braucht ab Version 0.7 einen 68020.\n";u32 o=Output();if(o)Write(o,(P)t,sizeof t-1);goto out;}
+  if(!(g16((u8*)SysBase+296)&2)){static const char t[]="Simple Tracker needs a 68020 or better.\n";u32 o=Output();if(o)Write(o,(P)t,sizeof t-1);goto out;}
   oldWin=*(u32*)(proc+184);*(u32*)(proc+184)=~0UL;
   fib=(u8*)(((u32)fibBuf+3)&~3);
   for(i=0;i<2;i++){dr[i].e=(Ent*)AllocMem(MAXENT*sizeof(Ent),ANY);dr[i].x=(u16*)AllocMem(MAXENT*2,ANY);if(!dr[i].e||!dr[i].x)goto mem;}dr[1].songs=1;
@@ -74,7 +74,7 @@ itMenu=-1;
   {static const char*const p[3]={"PROGDIR:ST-XX","SYS:ST-XX",""};for(i=0;i<3;i++){u32 l;mcpy(dr[0].path,p[i],slen(p[i])+1);if(!p[i][0])break;l=Lock((u32)p[i],-2);if(l){UnLock(l);break;}}}      /* Sampledisks neben dem Programm oder im Hauptverzeichnis */
   mcpy(dr[1].path,"PROGDIR:Songs",14);{u32 l=Lock((u32)dr[1].path,-2);if(!l)l=CreateDir((u32)dr[1].path);if(l)UnLock(l);}
   irq3.type=2;irq3.name="SimpleTracker";irq3.code=mixStub;oldVec=SetIntVector(10,&irq3);
-  lg("draw ",0);newSong();layout();drawMain();lg("ok ",0);status(audioOk?"Simple Tracker " VERSION:"Audio ist von einem anderen Programm belegt!");
+  lg("draw ",0);newSong();layout();drawMain();lg("ok ",0);status(audioOk?"Simple Tracker " VERSION:TX("Audio is in use by another program!","Audio ist von einem anderen Programm belegt!"));
   i=AllocSignal(-1);vblSig=1UL<<i;
   irq.type=2;irq.pri=-10;irq.name="SimpleTracker";irq.code=vblStub;AddIntServer(5,&irq);clockOn();lg("cia ",ciaT);
   while(!quit){

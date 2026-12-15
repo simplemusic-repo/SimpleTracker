@@ -395,7 +395,7 @@ static void playerReset(void){
 }
 
 /* ---- Song ---- */
-static void songClear(void){mset(&song,0,sizeof song);mset(cells,0,sizeof cells);mcpy(song.name,"neu",4);song.speed=6;song.bpm=125;song.rows=ROWS;reindex();}
+static void songClear(void){mset(&song,0,sizeof song);mset(cells,0,sizeof cells);mcpy(song.name,"untitled",9);song.speed=6;song.bpm=125;song.rows=ROWS;reindex();}
 
 /* ---- TFMX-Export ---- */
 typedef struct {u8*o;u32 n;} Out;         /* o==0: nur zaehlen */
@@ -684,7 +684,7 @@ full:
       if(op==6||op==0x15||op==0x21)w=(w&0xff00ffff)|((((w>>16)+1)&127)<<16);
       p32(mrel[i+1]+s*4,(w&0xffffff)|((u32)op<<24));}
     if(!g32(mrel[i+1]+(c-1)*4))p32(mrel[i+1]+(c-1)*4,0x07000000);
-    {static const char t[]="Makro 00";Ins*q=&ins[i+1];mcpy(q->name,t,9);q->name[6]="0123456789ABCDEF"[i>>4];q->name[7]="0123456789ABCDEF"[i&15];q->own=q->pool=1;}
+    {static const char t[]="Macro 00";Ins*q=&ins[i+1];mcpy(q->name,t,9);q->name[6]="0123456789ABCDEF"[i>>4];q->name[7]="0123456789ABCDEF"[i&15];q->own=q->pool=1;}
   }
   return res;
 }

@@ -1,3 +1,8 @@
+/* Texte: TX(englisch,deutsch) im Code, T2 in festen Listen; tr waehlt dann beim Zeichnen. cfg[11]: 0 = English, 1 = Deutsch */
+static u8 cfg[12];
+#define TX(e,d) (cfg[11]?d:e)
+#define T2(e,d) "\1" e "\0" d
+static const char*tr(const char*s){if(*s==1){s++;if(cfg[11]){while(*s)s++;s++;}}return s;}
 /* ---------- Bildschirm, Schriften, Zeichnen: nur ueber graphics/intuition, laeuft darum auf RTG und nativ ---------- */
 #include "fonts.h"
 #include "icons.h"
@@ -5,11 +10,11 @@ enum {BG,BG2,GRID,PANEL,LIGHT,DARK,TXT,BTX,FLD,LCD,ACC,DIM,TC};       /* Stifte,
 #define NTH 7
 static const struct {const char*n;u32 c[16];} theme[NTH]={
  {"Studio",   {0xcccccc,0xbbbbbb,0x999999,0x8899aa,0xbbccdd,0x111111,0x000000,0x111111,0x112233,0x99ddff,0xffbb44,0x556677,0x77aadd,0x88cc99,0xeecc77,0xee9999}},
- {"Klassik",  {0x141414,0x222220,0x4a4a44,0xaaaa99,0xe6e6d8,0x000000,0x000000,0xf2f2e6,0x111111,0xffdd77,0xffdd77,0x66665a,0xa9c3d6,0xa8cfa0,0xd9cc94,0xd6a799}},
- {"Graphit",  {0x25272b,0x2d3035,0x44484f,0x3c4047,0x5d636d,0x0c0d0f,0xe8eaed,0xe8eaed,0x131417,0x7cd0ff,0xffb340,0x9098a3,0x5f9be0,0x63b878,0xd0ac4c,0xcf6f66}},
- {"Wald",     {0x14201a,0x1b2b23,0x355245,0x27402f,0x47705a,0x07100b,0xe0f5e4,0xe0f5e4,0x0a140e,0xa9f77a,0xf0d860,0x86ab92,0x6fb6a8,0x7fc46a,0xc9c05c,0xc98f62}},
- {"Bernstein",{0x211710,0x2c1f16,0x55402e,0x453324,0x75573e,0x0d0805,0xffeccd,0xffeccd,0x140d08,0xffaa28,0xffcf66,0xb59672,0xc99a5c,0xa9a862,0xe0a53c,0xd0744a}},
- {"Silber",   {0xe4e7ec,0xd5dae2,0xb2bac6,0xc6ccd6,0xf7f9fc,0x1a1e26,0x10131a,0x1a1e26,0x343b4a,0xd8ecff,0xff9f43,0x68717f,0x8db8ee,0x93d6a4,0xf0d27c,0xf0a39c}},
+ {T2("Classic","Klassik"),  {0x141414,0x222220,0x4a4a44,0xaaaa99,0xe6e6d8,0x000000,0x000000,0xf2f2e6,0x111111,0xffdd77,0xffdd77,0x66665a,0xa9c3d6,0xa8cfa0,0xd9cc94,0xd6a799}},
+ {T2("Graphite","Graphit"),  {0x25272b,0x2d3035,0x44484f,0x3c4047,0x5d636d,0x0c0d0f,0xe8eaed,0xe8eaed,0x131417,0x7cd0ff,0xffb340,0x9098a3,0x5f9be0,0x63b878,0xd0ac4c,0xcf6f66}},
+ {T2("Forest","Wald"),     {0x14201a,0x1b2b23,0x355245,0x27402f,0x47705a,0x07100b,0xe0f5e4,0xe0f5e4,0x0a140e,0xa9f77a,0xf0d860,0x86ab92,0x6fb6a8,0x7fc46a,0xc9c05c,0xc98f62}},
+ {T2("Amber","Bernstein"),{0x211710,0x2c1f16,0x55402e,0x453324,0x75573e,0x0d0805,0xffeccd,0xffeccd,0x140d08,0xffaa28,0xffcf66,0xb59672,0xc99a5c,0xa9a862,0xe0a53c,0xd0744a}},
+ {T2("Silver","Silber"),   {0xe4e7ec,0xd5dae2,0xb2bac6,0xc6ccd6,0xf7f9fc,0x1a1e26,0x10131a,0x1a1e26,0x343b4a,0xd8ecff,0xff9f43,0x68717f,0x8db8ee,0x93d6a4,0xf0d27c,0xf0a39c}},
  {"Sand",     {0xefe6d6,0xe2d6c1,0xc2b296,0xd3c3a6,0xf8efdd,0x241b10,0x1c140a,0x241b10,0x4a3a26,0xffe9b8,0xe8843c,0x7d6c52,0x9fbfd0,0xabc78b,0xe6c466,0xdf9a7c}}};
 static P scr; static int SW,SH,rtg,depth;
 /* Schriften */
@@ -26,8 +31,8 @@ static int fontInit(void){int i;for(i=0;i<NF;i++){const FD*f=&fd[i];u8*t=tf[i];
 static void fontExit(void){int i;for(i=0;i<NF;i++)if(fchip[i]){if(*(u32*)(tf[i]+14))StripFont(tf[i]);FreeMem(fchip[i],fd[i].n);}}
 static int cw(int f,int c){c=(u8)c<32?0:(u8)c-32;return fd[f].s[c]+fd[f].k[c];}
 static int slen(const char*s){int n=0;while(s[n])n++;return n;}
-static int tw(int f,const char*s){int w=0;while(*s)w+=cw(f,*s++);return w;}
-static int fit(int f,const char*s,int w){int n=0;while(s[n]&&(w-=cw(f,s[n]))>=0)n++;return n;}       /* Zeichen, die in w Pixel passen */
+static int tw(int f,const char*s){s=tr(s);int w=0;while(*s)w+=cw(f,*s++);return w;}
+static int fit(int f,const char*s,int w){s=tr(s);int n=0;while(s[n]&&(w-=cw(f,s[n]))>=0)n++;return n;}       /* Zeichen, die in w Pixel passen */
 /* Fenster: alles zeichnet in das aktuelle, Koordinaten ab Innenkante */
 enum {MAIN,SMP,SNG,LST,SND,MAC,SET,DLY,SID,ASK,POP,NW};
 typedef struct {P w,rp;int ox,oy,iw,ih;} Win;
@@ -69,8 +74,8 @@ static void font(int f){if(curRp!=rp||curF!=f){SetFont(rp,tf[f]);curRp=rp;curF=f
 static void txn(int f,int x,int y,const char*s,int n,int c){if(n<=0||!rp)return;
   if(nat){int X=x,Y=y,w=0,i;for(i=0;i<n;i++)w+=cw(f,s[i]);if(direct(&X,&Y,w+2,fd[f].h)){natText(f,X,Y,s,n,c);return;}}
   font(f);SetDrMd(rp,0);SetAPen(rp,c);Move(rp,x+ox,y+oy+fd[f].asc);Text(rp,s,n);}
-static void tx(int f,int x,int y,const char*s,int c){txn(f,x,y,s,slen(s),c);}
-static void txw(int f,int x,int y,int w,const char*s,int c){txn(f,x,y,s,fit(f,s,w),c);}                /* auf Breite gekuerzt */
+static void tx(int f,int x,int y,const char*s,int c){s=tr(s);txn(f,x,y,s,slen(s),c);}
+static void txw(int f,int x,int y,int w,const char*s,int c){s=tr(s);txn(f,x,y,s,fit(f,s,w),c);}                /* auf Breite gekuerzt */
 static void txc(int f,int x,int y,int w,const char*s,int c){int k=tw(f,s);if(k>w)txw(f,x,y,w,s,c);else tx(f,x+(w-k)/2,y,s,c);}
 static void frame(int x,int y,int w,int h,int a,int b){rect(x,y,w-1,1,a);rect(x,y,1,h-1,a);rect(x,y+h-1,w,1,b);rect(x+w-1,y,1,h,b);}
 static void bevel(int x,int y,int w,int h,int c,int in){rect(x+1,y+1,w-2,h-2,c);frame(x,y,w,h,in?DARK:LIGHT,in?LIGHT:DARK);}

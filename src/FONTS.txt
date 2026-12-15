@@ -1,4 +1,4 @@
-fonts.h enthaelt umgewandelte Bitmap-Schriften aus dem X11-Projekt (erzeugt mit gen.py).
+fonts.h contains converted bitmap fonts from the X11 project (generated with gen.py).
 
 Helvetica 8/10/14 (font-adobe-75dpi):
   Copyright 1984-1989, 1994 Adobe Systems Incorporated.

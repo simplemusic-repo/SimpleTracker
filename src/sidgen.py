@@ -60,6 +60,15 @@ dr('Tom hoch',wave=0,drop=35,dur=14,okt=2);dr('Tom mitte',wave=0,drop=35,dur=17)
 dr('Clap',wave=3,dur=10,flt=2,cut=62,res=70);dr('Clap kurz',wave=3,dur=5,flt=2,cut=66,res=80);dr('Rimshot',wave=2,pw=20,osc2=5,okt=2,dur=3);dr('Kuhglocke',wave=2,osc2=4,okt=2,dur=12,flt=2,cut=80,res=50)
 dr('Becken',wave=3,dur=45,flt=3,cut=86,res=15);dr('Becken Metall',wave=1,osc2=5,okt=2,dur=40,flt=3,cut=84,res=30);dr('Laser',wave=1,osc2=6,drop=100,dur=22,flt=1,cut=90,res=50);dr('Laser kurz',wave=2,pw=30,drop=100,dur=8,okt=2)
 dr('Glocke',wave=0,osc2=5,dur=60);dr('Explosion',wave=3,okt=0,dur=70,flt=1,cut=40,res=40,fen=150,ftm=50);dr('Wind',wave=3,dur=80,flt=2,cut=50,res=88,fen=70,ftm=60)
+EN=[('Puls eng', 'Narrow'), ('Drei-Puls', 'Tri-Pls'), ('Säge-Puls', 'Saw-Pls'), ('Rechteck', 'Square'), ('Dreieck', 'Tri'), ('Säge', 'Saw'), ('Puls', 'Pulse'), ('Pl.', 'Pl.'), ('rund', 'Round'), ('Biss', 'Bite'), ('fett', 'Fat'), ('breit', 'Wide'), ('Quinte', 'Fifth'), ('nasal', 'Nasal'), ('hoch', 'High'), ('weich', 'Soft'), ('schwebt', 'Float'), ('Hauch', 'Breath'), ('tief', 'Low'), ('Dur Okt', 'Maj Oct'), ('Moll Okt', 'Min Oct'), ('Dur 6', 'Maj Inv'), ('Moll 6', 'Min Inv'), ('Dur7', 'Dom7'), ('Moll7', 'Min7'), ('Dur', 'Major'), ('Moll', 'Minor'), ('Oktave', 'Octave'), ('Verm.', 'Dim'), ('Überm.', 'Aug'), ('kurz', 'Short'), ('Harfe', 'Harp'), ('Klick', 'Click'), ('Bassdrum', 'Kick'), ('hart', 'Hard'), ('lang', 'Long'), ('Disko', 'Disco'), ('knackig', 'Snappy'), ('trocken', 'Dry'), ('hell', 'Bright'), ('zu', 'Closed'), ('spitz', 'Sharp'), ('offen', 'Open'), ('Metall', 'Metal'), ('mitte', 'Mid'), ('Kuhglocke', 'Cowbell'), ('Becken', 'Cymbal'), ('Glocke', 'Bell')]
+def en(n):
+    """englischer Name, Wort fuer Wort"""
+    w=[];
+    while n:
+        for a,b in EN:
+            if n==a or n.startswith(a+' '): w.append(b);n=n[len(a):].lstrip();break
+        else: h=n.split(' ',1);w.append(h[0]);n=h[1] if len(h)>1 else ''
+    n=' '.join(w);assert len(n)<=21,n;return n
 G=['Bass','Lead','Pad','Arp','Pluck','Drums'];P.sort(key=lambda q:G.index(q[0]))
 assert len(P)==256,len(P);assert len({q[1] for q in P})==256;assert len({(tuple(q[2].values()),q[3],q[4]) for q in P})==256
 o=['/* erzeugt von sidgen.py */','#define NSG 6','#define NSP 256','static const char*const sidG[NSG]={%s};'%','.join('"%s"'%g for g in G)]
@@ -67,5 +76,5 @@ a=[0]
 for g in G:a.append(a[-1]+sum(q[0]==g for q in P))
 o.append('static const s16 sidA[NSG+1]={%s};'%','.join(map(str,a)))
 o.append('static const struct {const char*n;Sid s;u8 e[4],v[3];} sidP[NSP]={')
-for g,n,d,e,v in P:o.append(' {"%s",{1,%s},{%d,%d,%d,%d},{%d,%d,%d}},'%(n,','.join(str(d[k]) for k in K),*e,*v))
-o.append('};');open('sidpre.h','w',encoding='utf-8').write('\n'.join(o)+'\n');print(a)
+for g,n,d,e,v in P:o.append(' {T2("%s","%s"),{1,%s},{%d,%d,%d,%d},{%d,%d,%d}},'%(en(n),n,','.join(str(d[k]) for k in K),*e,*v))
+o.append('};');open('sidpre.h','w',encoding='utf-8').write('\n'.join(o)+'\n');assert len({en(q[1]) for q in P})==256;print(a,[en(q[1]) for q in P][::9])

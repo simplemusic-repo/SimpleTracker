@@ -1,6 +1,6 @@
 # Simple Tracker: Anleitung
 
-[Zurück zur Startseite](README.md)
+[Zurück zur Startseite](README.md) · [English manual](MANUAL.md)
 
 ## Tasten
 
@@ -30,6 +30,10 @@ Mit Amiga oder Strg: **N** neu, **O** öffnen, **S** speichern, **Z** zurückneh
 
 Die Pfeile an den Wertfeldern ändern mit der rechten Maustaste in größeren Schritten. Das Mausrad scrollt Listen und Ansichten
 und ändert Wertfelder (Treiber nach dem NewMouse-Standard).
+
+## Sprache
+
+Das Programm startet auf Englisch. `File > Settings` (Zahnrad) schaltet unter `Language` auf Deutsch um und merkt sich das.
 
 ## Effekte
 
@@ -175,7 +179,7 @@ Die Makros bleiben erhalten. Das Original wird nicht verändert, solange man nic
 
 - Drums und Delay stehen im MOD als normale Noten. Simple Tracker merkt sich die Einstellungen zusätzlich in der Datei,
   andere Programme lassen sie beim Speichern weg.
-- Songs mit Parts über 64 Zeilen lassen sich erst ab Version 0.9 wieder bearbeiten, alle anderen auch mit 0.8
+- Songs mit Parts über 64 Zeilen lassen sich erst ab v0.9 wieder bearbeiten, alle anderen auch mit v0.8
 - 127 Instrumente, 400 Parts, 128 Positionen zu 64 Zeilen
 - TFMX: höchstens 127 verschiedene Abschnitte (Spur × Position), MOD: höchstens 100 Patterns
 - Zufalls- und SID-Makrobefehle werden gespeichert, aber nicht abgespielt
