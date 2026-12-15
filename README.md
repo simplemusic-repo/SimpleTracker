@@ -42,6 +42,10 @@ Freie Parts auf einer Zeitleiste. Die Aufteilung in Patterns passiert unsichtbar
 - `RASTER` links im Panel stellt ein, auf wie viele Zeilen Parts einrasten (1 bis 64).
 - Parts dürfen sich überlappen. Der zuletzt bewegte liegt oben. Wo er leer ist, klingt der untere durch.
 - Doppelklick auf einen Part öffnet ihn im Noten-Editor, Return im Pattern. Doppelklick ins Leere = neuer Part.
+- Instrument der Spur: ganz links auf den Namen klicken und eins der geladenen Samples wählen. Es gilt für alle Noten der Spur.
+  `je Note` nimmt wieder die Instrumente aus dem Pattern, zum Beispiel für Schlagzeug.
+- Instrument eines Parts: Feld unten links unter dem Werte-Dropdown, auch im Noten-Editor. Es geht vor dem der Spur,
+  `=SPUR` hebt es auf. Parts mit eigenem Instrument haben oben rechts einen grünen Punkt.
 - `TEILEN` schneidet an der gelben Marke (Klickstelle). Kopien teilen sich den Inhalt, `TRENNEN` macht einen Part unabhängig.
 - `POS.x2` verdoppelt die aktuelle Position auf allen Spuren.
 - `ZOOM`: links klicken = größer, rechts = kleiner. Balken unter den Spuren = scrollen. Strg + Cursor schiebt den Part im Raster.
