@@ -2,10 +2,11 @@
 
 [Back to the front page](../../README.md)
 
-The ready-made text for the latest version is in [v0.18.md](v0.18.md).
+The ready-made text for the latest version is in [v0.19.md](v0.19.md).
 
 | Version | New |
 |---|---|
+| **[v0.19](v0.19.md)** | Short previews when searching for sounds |
 | **[v0.18](v0.18.md)** | Play chords on the keyboard |
 | **[v0.17](v0.17.md)** | SID sounds and other loops stop when they should, held keys sound once |
 | **[v0.16](v0.16.md)** | Sample search across all folders with 24 groups |

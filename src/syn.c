@@ -63,7 +63,7 @@ static int synDst(void){int i=curIns,k;if(sid[i].on||(!ins[i].len&&!ins[i].own))
 static void synShow(void){synRight();drawTrans();if(wn[LST].w)drawLst();if(wn[SND].w)drawSnd();if(wn[MAC].w)drawMac();to(MAIN);if(view==1)heads();else if(view==2&&drumSel())drumAll();to(MAIN);}
 static void pickSyn(int dbl){int p=sidA[syG]+lSyn.sel,i=synDst();Ins*q;Sid old;if(!i)return;old=sid[i];sid[i]=sidP[p].s;if(!sidMake(i)){sid[i]=old;return;}
   q=&ins[i];mset(q->name,0,22);{const char*n=tr(sidP[p].n);mcpy(q->name,n,mn64(slen(n),21));}q->vol=64;q->trans=q->fine=0;q->decS=q->decT=q->rel=0;q->env=1;q->atk=sidP[p].e[0];q->dcy=sidP[p].e[1];q->sus=sidP[p].e[2];q->rls=sidP[p].e[3];
-  q->vDel=sidP[p].v[0];q->vSpd=sidP[p].v[1];q->vDep=sidP[p].v[2];if(curIns!=i)curIns=i;eFix();setMacro(i);syWant=0;synShow();status("");hear(25,i);}
+  q->vDel=sidP[p].v[0];q->vSpd=sidP[p].v[1];q->vDep=sidP[p].v[2];if(curIns!=i)curIns=i;eFix();setMacro(i);syWant=0;synShow();status("");hearS(i);}
 static void synStep(int d){int n=lSyn.sel+d;if(n<0){syG=(syG+NSG-1)%NSG;lSyn.sel=999;synGroups();synList();}else if(n>=lSyn.n){syG=(syG+1)%NSG;lSyn.sel=lSyn.top=0;synGroups();synList();}else lsSel(&lSyn,n);pickSyn(0);}
 static void synGroup(int g){syG=(g+NSG)%NSG;lSyn.sel=lSyn.top=0;synGroups();synList();pickSyn(0);}
 static void synSet(int k,int v){v=clampi(v,syKn[k].lo,syKn[k].hi);if(v==synGet(k))return;if(k>=7&&k<11)envSet(k-7,v);else{*synP(k)=v;syWant=1;}syLast=frames;dirty=1;synKnob(k);to(MAIN);}
