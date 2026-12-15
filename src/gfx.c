@@ -1,5 +1,5 @@
 /* Texte: TX(englisch,deutsch) im Code, T2 in festen Listen; tr waehlt dann beim Zeichnen. cfg[11]: 0 = English, 1 = Deutsch */
-static u8 cfg[14];
+static u8 cfg[16];
 #define TX(e,d) (cfg[11]?d:e)
 #define T2(e,d) "\1" e "\0" d
 static const char*tr(const char*s){if(*s==1){s++;if(cfg[11]){while(*s)s++;s++;}}return s;}
@@ -34,9 +34,11 @@ static int slen(const char*s){int n=0;while(s[n])n++;return n;}
 static int tw(int f,const char*s){s=tr(s);int w=0;while(*s)w+=cw(f,*s++);return w;}
 static int fit(int f,const char*s,int w){s=tr(s);int n=0;while(s[n]&&(w-=cw(f,s[n]))>=0)n++;return n;}       /* Zeichen, die in w Pixel passen */
 /* Fenster: alles zeichnet in das aktuelle, Koordinaten ab Innenkante */
-enum {MAIN,SMP,SNG,LST,SND,MAC,SET,DLY,SID,ASK,POP,TIP,NW};
+enum {MAIN,SMP,SNG,LST,SND,MAC,SET,DLY,SID,MXW,ASK,POP,TIP,NW,VIEW=NW};       /* VIEW: die Ansicht im Hauptfenster, um den Inspektor (INW) nach rechts versetzt */
+static int INW;
+#define VW (SW-INW)
 typedef struct {P w,rp;int ox,oy,iw,ih;} Win;
-static Win wn[NW]; static P rp; static int ox,oy,cwin;
+static Win wn[NW+1]; static P rp; static int ox,oy,cwin;
 static void to(int i){cwin=i;rp=wn[i].rp;ox=wn[i].ox;oy=wn[i].oy;}
 /* Schneller Weg fuer den Amiga-Chipsatz: CPU schreibt direkt in die vier Bitebenen. Nur wo kein anderes Fenster liegt;
    auf RTG (nat=0) und unter Fenstern zeichnet das System. tpl = Ziel, normal der Bildschirm. */
@@ -163,7 +165,7 @@ static void zclr(int w){int i,k=0;for(i=0;i<nz;i++)if(zn[i].win!=w)zn[k++]=zn[i]
 static void zcmd(int cmd){int i,k=0;for(i=0;i<nz;i++)if(zn[i].cmd!=cmd||zn[i].win!=cwin)zn[k++]=zn[i];nz=k;}
 static void zone(int cmd,int arg,int x,int y,int w,int h,int rep){int i;Zone*z;for(i=0;i<nz;i++)if(zn[i].win==cwin&&zn[i].cmd==cmd&&zn[i].arg==arg)break;
   if(i==nz){if(nz==320)return;nz++;}z=&zn[i];z->x=x;z->y=y;z->w=w;z->h=h;z->win=cwin;z->rep=rep;z->cmd=cmd;z->arg=arg;}
-static const Zone*zhit(int w,int x,int y){int i;for(i=nz-1;i>=0;i--){Zone*z=&zn[i];if(z->win==w&&x>=z->x&&x<z->x+z->w&&y>=z->y&&y<z->y+z->h)return z;}return 0;}
+static const Zone*zhit(int w,int X,int y){int i;for(i=nz-1;i>=0;i--){Zone*z=&zn[i];int x=w==MAIN&&z->win==VIEW?X-INW:X;if((z->win==w||(w==MAIN&&z->win==VIEW))&&x>=z->x&&x<z->x+z->w&&y>=z->y&&y<z->y+z->h)return z;}return 0;}
 /* Knopf mit Text, Wertfeld mit Pfeilen, Auswahlfeld */
 static void btn(int cmd,int arg,int x,int y,int w,int h,const char*s,int on){bevel(x,y,w,h,on?ACC:PANEL,on);txc(UI,x+2,y+(h-fd[UI].h+1)/2,w-4,s,on?DARK:TXT);zone(cmd,arg,x,y,w,h,0);}
 static void spinVal(int x,int y,int w,const char*v){rect(x+1,y+1,w-15,15,FLD);txc(UI,x+2,y+3,w-17,v,LCD);}

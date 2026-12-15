@@ -47,7 +47,7 @@ static int loadSample(const char*dir,const char*name,int i){
   u32 n;u8*b;Ins t;u32 st;s8*c;Ins*q=&ins[i];
   join(fn,dir,name);b=loadFile(fn,&n);if(!b){status(TX("Cannot load sample","Sample nicht ladbar"));return 0;}
   st=parseSample(b,n,&t);c=t.len>=2?(s8*)AllocMem(t.len,CHIP):0;
-  if(!c){FreeMem(b,n);status(t.len<2?TX("Empty sample","Leeres Sample"):TX("Not enough chip RAM","Zu wenig Chip-RAM"));return 0;}
+  if(!c){FreeMem(b,n);if(t.len<2)status(TX("Empty sample","Leeres Sample"));else noChip(t.len);return 0;}
   mcpy(c,b+st,t.len);FreeMem(b,n);
   if(bakN&&bakN!=i)smpKeep(1);
   if(!bakN){insQuiet(i);bakN=i;bakI=*q;bakS=sid[i];mcpy(bakM,mrel[i],sizeof bakM);q->data=0;q->len=0;}        /* Original beiseite legen */
@@ -196,16 +196,16 @@ static char askB[24]; static int askWhat;
 static void drawAsk(void){int w=wn[ASK].iw,h=wn[ASK].ih;to(ASK);zclr(ASK);rect(0,0,w,h,PANEL);
   if(askWhat==2){tx(UI,10,12,TX("Does the picture look right?","Ist das Bild in Ordnung?"),TXT);tx(SMALL,10,28,TX("Without an answer it reverts after 10 seconds.","Ohne Antwort geht es nach 10 Sekunden zurück."),TXT);btn(C_KEEP,2,10,h-25,82,19,TX("Save","Speichern"),0);btn(C_KEEP,1,98,h-25,82,19,TX("Use","Benutzen"),0);btn(C_KEEP,0,w-92,h-25,82,19,TX("Back","Zurück"),0);to(MAIN);return;}
   field(ASK,askB,askWhat>=3?3:askWhat?20:PNAME-1,10,12,w-20);btn(C_OK,ASK,w-176,h-25,80,19,"OK",0);btn(C_CANCEL,ASK,w-92,h-25,82,19,TX("Cancel","Abbrechen"),0);to(MAIN);}
-static const char*const toolT[NW]={0,"Samples",T2("Open song","Song öffnen"),T2("Instruments","Instrumente"),T2("Sample Editor","Sample-Editor"),T2("TFMX Macro","TFMX-Makro"),T2("Settings","Einstellungen"),"Delay",T2("SID Synthesizer","SID-Synthesizer"),"Name",0};
-static void openTool(int i){static const s16 g[NW][4]={{0},{-1,60,570,400},{-1,70,360,330},{-1,60,300,380},{-1,50,584,372},{-1,60,290,380},{-1,80,344,238},{-1,150,250,116},{-1,60,584,372},{-1,180,280,72},{0}};
+static const char*const toolT[NW]={0,"Samples",T2("Open song","Song öffnen"),T2("Instruments","Instrumente"),T2("Sample Editor","Sample-Editor"),T2("TFMX Macro","TFMX-Makro"),T2("Settings","Einstellungen"),"Delay",T2("SID Synthesizer","SID-Synthesizer"),T2("Mixer","Mischpult"),"Name",0};
+static void openTool(int i){static const s16 g[NW][4]={{0},{-1,60,570,400},{-1,70,360,330},{-1,60,300,380},{-1,50,584,372},{-1,60,290,380},{-1,80,344,238},{-1,150,250,116},{-1,60,584,372},{-1,200,0,0},{-1,180,280,72},{0}};
   int w=g[i][2],h=g[i][3],x=(SW-w)/2;
   if(wn[i].w){WindowToFront(wn[i].w);ActivateWindow(wn[i].w);return;}
-  if(i==LST||i==MAC)x=SW-w-30;
+  if(i==MXW){w=NT*(NT==4?100:76)+90;h=SH>=580?196:170;x=(SW-w)/2;}if(i==LST||i==MAC)x=SW-w-30;
   if(!openWin(i,x,g[i][1],w,h,i==SNG&&sngSave?TX("Save song","Song speichern"):i==ASK?(askWhat==2?TX("Resolution","Auflösung"):askWhat==3?TX("BPM (32 to 255)","BPM (32 bis 255)"):askWhat==4?TX("Volume of new notes (0 to 127)","Lautstärke neuer Noten (0-127)"):askWhat==5?TX("Volume (0 to 127)","Lautstärke (0 bis 127)"):askWhat?TX("Song name","Songname"):TX("Part name","Name des Parts")):tr(toolT[i]))){status(TX("Cannot open window (memory?)","Fenster geht nicht auf (Speicher?)"));return;}
-  if(i==SMP){drawSmp();if(!dr[0].n&&!srOn)rereadSmp();}else if(i==SNG){drawSng();rereadSng();}else if(i==LST)drawLst();else if(i==SND)drawSnd();else if(i==MAC)drawMac();else if(i==SET)drawSet();else if(i==DLY)drawDly();else if(i==SID)openSyn();else drawAsk();
+  if(i==SMP){drawSmp();if(!dr[0].n&&!srOn)rereadSmp();}else if(i==SNG){drawSng();rereadSng();}else if(i==LST)drawLst();else if(i==SND)drawSnd();else if(i==MAC)drawMac();else if(i==SET)drawSet();else if(i==DLY)drawDly();else if(i==SID)openSyn();else if(i==MXW)mxDraw();else drawAsk();
   drawTools();}
 static void shutTool(int i){if(!wn[i].w)return;if(i==SMP){ttT=-1;smpKeep(1);insQuiet(curIns);}if(edWin==i)edWin=-1;zclr(i);closeWin(i);if(i==SNG)drawTools();ActivateWindow(wn[MAIN].w);drawTools();}
 /* nach einem Wechsel von Instrument/Song alle offenen Fenster nachziehen */
-static void syncWins(void){if(wn[SMP].w){smpHead();smpInfo();}if(wn[LST].w)drawLst();if(wn[SND].w)drawSnd();if(wn[MAC].w){drawMac();}if(wn[DLY].w){if(dlyT>=NT)dlyT=0;drawDly();}if(wn[SID].w)synRight();to(MAIN);}
+static void syncWins(void){if(wn[SMP].w){smpHead();smpInfo();}if(wn[LST].w)drawLst();if(wn[SND].w)drawSnd();if(wn[MAC].w){drawMac();}if(wn[DLY].w){if(dlyT>=NT)dlyT=0;drawDly();}if(wn[SID].w)synRight();if(wn[MXW].w)mxDraw();to(MAIN);}
 #define yesN yes                  /* liefert bei mehreren Knoepfen deren Nummer, 0 = der letzte */
 static int yes(const char*txt,const char*gad){static u32 es[5];es[0]=20;es[1]=0;es[2]=(u32)"Simple Tracker";es[3]=(u32)txt;es[4]=(u32)gad;return EasyRequestArgs(wn[cwin].w?wn[cwin].w:wn[MAIN].w,es,0,0);}

@@ -2,7 +2,7 @@
 #define AMIGA 1
 #include "core.c"
 #include "amiga.h"
-#define VERSION "0.20"
+#define VERSION "0.21"
 #define CUSTOM ((volatile u16*)0xdff000)
 #define CHIP 0x10002
 #define ANY  0x10000
@@ -16,8 +16,8 @@ static void lg(const char*t,u32 v){u32 h=Open((u32)"PROGDIR:log",1004);char b[10
 #include "edit.c"
 #include "view.c"
 #include "win.c"
-static void cfgIo(int wr){u32 h=Open((u32)"PROGDIR:SimpleTracker.cfg",wr?1006:1005);u8 b[14];int n;if(!h)return;
-  if(wr)Write(h,cfg,14);else if((n=Read(h,b,14))>=6&&b[0]=='S'){cfg[2]=b[2]<NTH?b[2]:0;cfg[3]=b[3]<4?b[3]:1;cfg[5]=b[5];if(n>=12){cfg[10]=b[10];cfg[11]=b[11]&1;}if(n==14&&b[12]&&b[12]<17)cfg[12]=b[12];if(b[1]=='V'&&n>=10&&g16(b+6)>=640&&g16(b+8)>=480){cfg[4]=b[4]&1;mcpy(cfg+6,b+6,4);}}Close(h);}
+static void cfgIo(int wr){u32 h=Open((u32)"PROGDIR:SimpleTracker.cfg",wr?1006:1005);u8 b[16];int n;if(!h)return;
+  if(wr)Write(h,cfg,16);else if((n=Read(h,b,16))>=6&&b[0]=='S'){cfg[2]=b[2]<NTH?b[2]:0;cfg[3]=b[3]<4?b[3]:1;cfg[5]=b[5];if(n>=12){cfg[10]=b[10];cfg[11]=b[11]&1;}if(n==16){cfg[13]=b[13];cfg[14]=b[14]&7;if((cfg[14]&3)==3)cfg[14]&=5;}if(n>=14&&b[12]&&b[12]<17)cfg[12]=b[12];if(b[1]=='V'&&n>=10&&g16(b+6)>=640&&g16(b+8)>=480){cfg[4]=b[4]&1;mcpy(cfg+6,b+6,4);}}Close(h);}
 static void playerQuiet(void){Disable();playerReset();Enable();}
 #include "smped.c"
 #include "flt.c"
@@ -64,7 +64,7 @@ int amain(void){
   fib=(u8*)(((u32)fibBuf+3)&~3);
   for(i=0;i<2;i++){dr[i].e=(Ent*)AllocMem(MAXENT*sizeof(Ent),ANY);dr[i].x=(u16*)AllocMem(MAXENT*2,ANY);if(!dr[i].e||!dr[i].x)goto mem;}dr[1].songs=1;
   emptySample=AllocMem(8,CHIP);mbuf=(s8*)AllocMem(MN*2,CHIP);if(!emptySample||!mbuf||!fontInit()||!ptrInit())goto mem;
-  mixInit();cfgIo(0);mper=mixP[cfg[3]];
+  ledWas=ledNow();mixInit();cfgIo(0);mper=mixP[cfg[3]];
   lg("gfxver ",g16((u8*)GfxBase+20));AddFont(tf[UI]);p16(tf[UI]+30,1);lg("list ",0);listModes();lg("modes ",nMd);       /* eine Benutzung vormerken, damit sie beim Bildschirmwechsel bleibt */
 itMenu=-1;
   lg("scr ",0);if(!openScr(g16(cfg+6),g16(cfg+8),cfg[4]))goto font;
@@ -96,17 +96,18 @@ itMenu=-1;
     if(s&vblSig){frames++;if(frames%25==0){drawMem(0);to(MAIN);}
       if(wn[POP].w)popHover();popWatch();hearTick();tipTick();to(MAIN);
       if(frames%25==12&&!lmb&&!bakN&&!smpWant&&!syWant&&syK<0)varSync();
+      if(frames%25==6&&!lmb&&!bakN&&!smpWant&&!syWant&&syK<0&&!srWant)mxSync();
       if(cfgD&&frames-cfgD>150){cfgD=0;cfgIo(1);}
       mx=(s16)g16((u8*)wn[MAIN].w+14);my=(s16)g16((u8*)wn[MAIN].w+12);
       ptrHover(mx,my);
       if(lmb&&repZ.rep&&--rep<=0){rep=3;cmd(repZ.cmd,repZ.arg,repR);}
-      synTick();if(dragV)velAt(mx,my);if(dragN)rollDrag(mx,my);if(dragK)dragArr(mx,my);
+      synTick();mxTick();inDrag();if(dragV)velAt(mx-INW,my);if(dragN)rollDrag(mx-INW,my);if(dragK)dragArr(mx-INW,my);
       if(dragE&&wn[SND].w){sedDrag((s16)g16((u8*)wn[SND].w+14)-wn[SND].ox,(s16)g16((u8*)wn[SND].w+12)-wn[SND].oy);to(MAIN);}
       if(dragL){List*l=dragL;int H=l->rows*LR,y=(s16)g16((u8*)wn[l->win].w+12)-wn[l->win].oy-l->y;if(l->n>l->rows)lsTop(l,(y*l->n/H)-l->rows/2);to(MAIN);}
       if(playing&&rowFlag&&(dragK<6||dragK==9)&&dragN!=7){rowFlag=0;follow();}
-      vu(0);}
+      vu(0);mxVu();inTick();}
   }
-  if(cfgD)cfgIo(1);
+  if(cfgD)cfgIo(1);song.led=0;ledSet();
   clockOff();Disable();playing=0;playerReset();Enable();RemIntServer(5,&irq);CUSTOM[0x9a/2]=0x400;CUSTOM[0x96/2]=15;CUSTOM[0x9c/2]=0x400;SetIntVector(10,oldVec);smpKeep(1);edExit();freePool();
   for(i=0;i<NINS;i++)if(ins[i].data){FreeMem(ins[i].data,ins[i].len);ins[i].data=0;}
   if(audioOk)CloseDevice(ioa);

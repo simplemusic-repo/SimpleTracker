@@ -11,7 +11,7 @@ static void selMsg(void){int n=selCnt();char b[90],*p=b;if(!n){status("");return
 static void selAll(void){int r,v;sFor=sel;for(r=0;r<PROWS;r++)for(sM[r]=0,v=0;v<2;v++)if(sCell(r,v))sM[r]|=1<<v;selShow();selMsg();}
 /* Rahmen */
 static void mqXor(void){int a=mqX<mqX2?mqX:mqX2,b=mqX<mqX2?mqX2:mqX,c=mqY<mqY2?mqY:mqY2,d=mqY<mqY2?mqY2:mqY,R=NX+EV*RW-1,B=NTY+RN*RH-1;if(a<NX)a=NX;if(b>R)b=R;if(c<NTY)c=NTY;if(d>B)d=B;if(b-a<2||d-c<2)return;
-  to(MAIN);xorr(a,c,b-a+1,1);xorr(a,d,b-a+1,1);xorr(a,c+1,1,d-c-1);xorr(b,c+1,1,d-c-1);}
+  to(VIEW);xorr(a,c,b-a+1,1);xorr(a,d,b-a+1,1);xorr(a,c+1,1,d-c-1);xorr(b,c+1,1,d-c-1);}
 static void mqHide(void){if(mqOn)mqXor();mqOn=0;}
 static void mqStart(int x,int y){mqX=mqX2=x;mqY=mqY2=y;mqOn=0;dragN=7;dnTp=sel;}
 static void mqDrag(int x,int y){static int w;int o=rX;
@@ -69,7 +69,7 @@ static void selMenu(void){static const u8 q[5]={127,104,80,56,32};static char l[
   item(TX("Select all","Alles auswählen"),C_SALL,0,0);it[itN-1].k="Amiga A";item(TX("Delete","Löschen"),C_SDEL,0,0);it[itN-1].k=TX("Del","Entf");popOpen(scrX(),scrY(),170);}
 static void setTool(int t){if(view==2&&drumSel()&&(t==1||t==2)){status(TX("Scissors and glue are for notes, not for drums","Schere und Kleber gibt es nur für Noten, nicht für Drums"));return;}
   if(view!=2&&t==3){status(TX("The pencil is for the note and drum editor","Der Stift gehört zum Noten- und Drum-Editor"));return;}
-  tool=t;if(view==2&&(t==0||t==3))edT=t;drawTools();if(view==2){int o=cwin;to(MAIN);drawLaneStrip();if(drumSel())drumAll();to(o);}
+  tool=t;if(view==2&&(t==0||t==3))edT=t;drawTools();if(view==2){int o=cwin;to(VIEW);drawLaneStrip();if(drumSel())drumAll();to(o);}
   status(t==1?TX("Scissors: click where to cut","Schere: auf die Stelle klicken, an der geschnitten werden soll"):t==2?TX("Glue: click to join with the next one","Kleber: anklicken verbindet mit dem nächsten dahinter"):t==3?TX("Pencil: sets notes. A switches to the mouse","Stift: setzt Noten. A schaltet auf die Maus"):view==2?TX("Mouse: select and move notes, drag a frame. A switches to the pencil","Maus: Noten wählen und verschieben, Rahmen ziehen. A schaltet auf den Stift"):"");}
 /* Klick mit der normalen Maus, oder Rahmen mit Shift beim Stift. 1 = erledigt */
 static int selDown(int x,int y,int right){int r=rX+(x-NX)/RW,n,v=0,k=-1,h=0,d=drumSel(),s;if(x<NX||r>=pLen()||r>=rX+EV)return 0;selCnt();
@@ -82,7 +82,7 @@ static int selDown(int x,int y,int right){int r=rX+(x-NX)/RW,n,v=0,k=-1,h=0,d=dr
   s=sM[k]>>v&1;if(!right&&mQ&3){sM[k]^=1<<v;selShow();selMsg();return 1;}
   if(!s){selClr();sM[k]=1<<v;}
   if(right){selShow();selMenu();return 1;}
-  if(!playing){Cell*c=sCell(k,v);if(c)hear(d?c->note:n,d?c->ins:bI(c->ins)==baseIns(c)?c->ins:baseIns(c));}
+  if(!playing){Cell*c=sCell(k,v);if(c)hear(d?c->note:tTn(n),d?c->ins:bI(c->ins)==baseIns(c)?c->ins:baseIns(c));}
   if(h==2&&selCnt()==1)return 0;                           /* rechtes Ende: Laenge ziehen */
   rr=k;gStart(r,n);drawPos();return 1;}
 static void selDrag(int x,int y){static int w;int r,n,d;

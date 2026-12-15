@@ -9,7 +9,9 @@
 | Y–M / Q–P | Noten (untere / obere Oktave) |
 | F1, F2 | Oktave tiefer, höher |
 | F3, F4, F5 | Pattern, Spuren, Noten |
-| F6–F10 | Zeile 0, 16, 32, 48, 63 |
+| F6–F10 | Zeile 0, 16, 32, 48, 63 im Pattern (F6–F8 auch im Noten-Editor) |
+| F9 | Inspektor ein und aus (im Pattern Shift + F9) |
+| F10 | Mischpult ein und aus (im Pattern Shift + F10) |
 | Enter (Ziffernblock), rechte Amiga | Song abspielen |
 | 0 (Ziffernblock) | Stopp |
 | A | zwischen Stift und Maus umschalten, im Noten- und Drum-Editor |
@@ -69,6 +71,41 @@ Das Programm startet auf Englisch. `File > Settings` (Zahnrad) schaltet unter `L
 - Breite der Spurspalte: am rechten Rand ziehen, oben im Lineal ist ein Anfasser. Höhe aller Spuren: die Unterkante einer Spur ziehen,
   am besten in der Nummernspalte. `Ansicht > Spurhöhe und -breite automatisch` stellt beides zurück.
 - Zurücknehmen geht bis zu zwölf Schritte.
+
+## Mischpult
+
+F10 oder das Symbol mit den Balken blendet das Mischpult unten ein. Am oberen Rand ziehen ändert die Höhe, `Als Fenster` macht ein eigenes
+Fenster daraus, `Unten einblenden` holt es zurück.
+
+- **Regler:** Lautstärke der Spur von 0 bis 100 %. Rechtsklick setzt 100 %, das Mausrad geht auch. **Gesamt** regelt alle Spuren.
+- **M** stumm, **S** solo, **D** Delay (Rechtsklick: Einstellungen).
+- **F** Filter für die ganze Spur. Der Tracker rechnet dafür gefilterte Kopien der Samples, sie brauchen Chip-RAM. Rechtsklick schaltet ab.
+- **L / R** Seite der Spur. Der Amiga hat zwei Kanäle je Seite, deshalb wechselt dafür eine andere Spur hinüber. Das geht nur mit 4 Spuren,
+  weil sich bei 7 und 8 Spuren alle ab Spur 4 einen Kanal teilen.
+- **P** Pumpen: Die Spur wird bei jeder Bassdrum leiser und kommt wieder. Im Menü stehen Stärke, Zeit und der auslösende Klang.
+- **LED** der eingebaute Filter des Amiga. Er macht alle Spuren weicher, wird mit dem Song gespeichert und im MOD als `E00` oder `E01`.
+
+Regler und Pumpen stecken auch in gespeicherten MOD- und TFMX-Dateien. Im MOD belegen sie die Effektspalte, auf Zeilen mit einem anderen
+Effekt kann eine Änderung deshalb fehlen. Den LED-Filter kennt TFMX nicht, andere TFMX-Player beachten ihn nicht.
+
+## Inspektor
+
+F9 oder das Symbol neben dem Zahnrad blendet links den Inspektor ein. Er gehört immer zur gewählten Spur. Es gibt ihn neben Spuren
+und Noten, nicht im Pattern.
+
+- **Kanal:** Lautstärke, stumm, solo und Seite wie im Mischpult.
+- **Transponieren:** -24 bis +24 Halbtöne für die ganze Spur, Rechtsklick ändert um eine Oktave. Die Klaviatur klingt mit.
+- **Versatz:** spielt die Spur etwas früher oder später, bei 125 BPM in Schritten von 20 ms.
+- **Swing:** Jede zweite Sechzehntel oder Achtel kommt etwas später, für den ganzen Song.
+- **Effekte:** Das Kästchen schaltet einen Effekt ein oder aus, ein Klick auf den Namen öffnet die Einstellung.
+
+Transponierung, Versatz und Swing stecken auch in gespeicherten Dateien. Im MOD sind Versatz und Swing der Effekt `EDx`, eine Note mit einem
+anderen Effekt auf derselben Zeile bleibt deshalb im Raster.
+
+## Spur hinzufügen
+
+Das `+` über den Spuren wählt die nächste freie Spur. Gibt es keine, sagt der Tracker warum, und was hilft, zum Beispiel zwei Spuren, deren
+Parts nie gleichzeitig spielen.
 
 ## Noten
 

@@ -2,10 +2,11 @@
 
 [Back to the front page](../../README.md)
 
-The ready-made text for the latest version is in [v0.20.md](v0.20.md).
+The ready-made text for the latest version is in [v0.21.md](v0.21.md).
 
 | Version | New |
 |---|---|
+| **[v0.21](v0.21.md)** | Mixer, inspector, swing, pumping, track filter, transpose and shift per track |
 | **[v0.20](v0.20.md)** | Every preview is short, plucked sounds end properly |
 | **[v0.19](v0.19.md)** | Short previews when searching for sounds |
 | **[v0.18](v0.18.md)** | Play chords on the keyboard |

@@ -68,7 +68,7 @@ static void euPush(void){Ins*q=&ins[curIns];EU*e;if(nEu==NEU)euDrop(0);e=&eu[nEu
 /* neuen Inhalt einsetzen; d liegt schon im Chip-RAM */
 static void edPut(int i,s8*d,u32 len,u32 ls,u32 ll){Ins*q=&ins[i];s8*o=q->data;u32 n=q->len;insQuiet(i);Disable();q->data=d;q->len=len;if(ls+ll>len||ll<4)ls=ll=0;q->ls=ls;q->ll=ll;Enable();setMacro(i);if(o&&o!=d)FreeMem(o,n);sid[i].on=0;dirty=1;}
 static void edUndo(void){EU*e;s8*d=0;if(!nEu){status(TX("Nothing to undo","Nichts zum Zurückholen"));return;}e=&eu[nEu-1];
-  if(e->len){d=(s8*)AllocMem(e->len,CHIP);if(!d){status(TX("Not enough chip RAM","Zu wenig Chip-RAM"));return;}mcpy(d,e->d,e->len);}
+  if(e->len){d=(s8*)AllocMem(e->len,CHIP);if(!d){noChip(e->len);return;}mcpy(d,e->d,e->len);}
   if(bakN==e->ins)smpKeep(1);curIns=e->ins;edPut(e->ins,d,e->len,e->ls,e->ll);mcpy(ins[e->ins].name,e->name,22);euDrop(nEu-1);eFix();status(TX("Undone","Zurückgeholt"));}
 static void sedCmd(int c){
   Ins*q=&ins[curIns];u32 a=eA,b=eB,n=q->len,i;s8*d;int all=b<=a;
@@ -84,12 +84,12 @@ static void sedCmd(int c){
   if(c==E_CUT||c==E_COPY){s8*k=(s8*)AllocMem(b-a,ANY);if(!k){status(TX("Not enough memory","Zu wenig Speicher"));return;}mcpy(k,q->data+a,b-a);if(clipS)FreeMem(clipS,clipN);clipS=k;clipN=b-a;if(c==E_COPY){status(TX("Range copied","Bereich kopiert"));return;}}
   switch(c){
   case E_ALL:eA=0;eB=n;eWave();return;
-  case E_CUT:{u32 m=n-(b-a),ls=q->ls,le=q->ls+q->ll;if(m<2){euPush();edPut(curIns,0,0,0,0);eA=eB=0;break;}d=(s8*)AllocMem(m,CHIP);if(!d){status(TX("Not enough chip RAM","Zu wenig Chip-RAM"));return;}euPush();
+  case E_CUT:{u32 m=n-(b-a),ls=q->ls,le=q->ls+q->ll;if(m<2){euPush();edPut(curIns,0,0,0,0);eA=eB=0;break;}d=(s8*)AllocMem(m,CHIP);if(!d){noChip(m);return;}euPush();
       mcpy(d,q->data,a);mcpy(d+a,q->data+b,n-b);if(ls>=b)ls-=b-a;else if(ls>a)ls=a;if(le>=b)le-=b-a;else if(le>a)le=a;edPut(curIns,d,m,ls,q->ll?le-ls:0);eA=eB=a;status(TX("Cut","Ausgeschnitten"));}break;
-  case E_CROP:{u32 m=b-a,ls=q->ls,le=ls+q->ll;d=(s8*)AllocMem(m,CHIP);if(!d){status(TX("Not enough chip RAM","Zu wenig Chip-RAM"));return;}euPush();mcpy(d,q->data+a,m);ls=ls<a?0:ls-a;le=le<a?0:le-a;if(ls>m)ls=m;if(le>m)le=m;edPut(curIns,d,m,ls,q->ll?le-ls:0);eA=eB=0;eOff=0;eVis=m;status(TX("Cropped to selection","Auf die Auswahl zugeschnitten"));}break;
-  case E_PASTE:{u32 p=all?eA:a,cut=all?0:b-a,m=n-cut+clipN,ls=q->ls,le=ls+q->ll;if(m>131070){status(TX("A sample can be at most 131070 bytes long","Ein Sample kann höchstens 131070 Bytes lang sein"));return;}d=(s8*)AllocMem(m,CHIP);if(!d){status(TX("Not enough chip RAM","Zu wenig Chip-RAM"));return;}euPush();
+  case E_CROP:{u32 m=b-a,ls=q->ls,le=ls+q->ll;d=(s8*)AllocMem(m,CHIP);if(!d){noChip(m);return;}euPush();mcpy(d,q->data+a,m);ls=ls<a?0:ls-a;le=le<a?0:le-a;if(ls>m)ls=m;if(le>m)le=m;edPut(curIns,d,m,ls,q->ll?le-ls:0);eA=eB=0;eOff=0;eVis=m;status(TX("Cropped to selection","Auf die Auswahl zugeschnitten"));}break;
+  case E_PASTE:{u32 p=all?eA:a,cut=all?0:b-a,m=n-cut+clipN,ls=q->ls,le=ls+q->ll;if(m>131070){status(TX("A sample can be at most 131070 bytes long","Ein Sample kann höchstens 131070 Bytes lang sein"));return;}d=(s8*)AllocMem(m,CHIP);if(!d){noChip(m);return;}euPush();
       if(n){mcpy(d,q->data,p);mcpy(d+p+clipN,q->data+p+cut,n-p-cut);}mcpy(d+p,clipS,clipN);if(ls>=p+cut)ls+=clipN-cut;if(le>=p+cut&&q->ll)le+=clipN-cut;if(!n){if(!q->vol)q->vol=64;if(!q->name[0])mcpy(q->name,TX("Clip","Schnitt"),8);}edPut(curIns,d,m,ls,q->ll?le-ls:0);eA=p;eB=p+clipN;status(TX("Pasted","Eingefügt"));}break;
-  case E_NEW:{int k;for(k=1;k<NINS&&(ins[k].len||ins[k].own);k++);if(k==NINS){status(TX("All instruments are in use","Alle Instrumente belegt"));return;}d=(s8*)AllocMem(b-a,CHIP);if(!d){status(TX("Not enough chip RAM","Zu wenig Chip-RAM"));return;}mcpy(d,q->data+a,b-a);
+  case E_NEW:{int k;for(k=1;k<NINS&&(ins[k].len||ins[k].own);k++);if(k==NINS){status(TX("All instruments are in use","Alle Instrumente belegt"));return;}d=(s8*)AllocMem(b-a,CHIP);if(!d){noChip(b-a);return;}mcpy(d,q->data+a,b-a);
       {Ins*z=&ins[k];*z=*q;z->data=0;z->len=0;z->ls=z->ll=0;z->own=0;edPut(k,d,b-a,0,0);}curIns=k;eFix();status(TX("The selection is now in a new instrument","Auswahl liegt jetzt in einem neuen Instrument"));if(view==1)heads();}break;
   default:euPush();d=q->data;if(b>n)b=n;                       /* Aenderungen an Ort und Stelle */
     if(c==E_ZERO)for(i=a;i<b;i++)d[i]=0;

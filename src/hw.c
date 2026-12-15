@@ -31,22 +31,29 @@ static void mixMode(void){                 /* nach jeder Aenderung von song.mode
     CUSTOM[0x9a/2]=0x8400;CUSTOM[0x96/2]=0x8208;}
   else CUSTOM[0xd8/2]=0;
 }
+/* Bei 4 Spuren liegt jede Spur auf dem Kanal, den das Mischpult bestimmt (0 und 3 links, 1 und 2 rechts) */
+#define HC(v) (MIX?(v):song.ch[v]&3)
+static int hcM(int m){int v,r=0;for(v=0;v<4;v++)if(m>>v&1)r|=1<<HC(v);return r;}
+/* LED-Filter: Bit 1 an CIA-A, 0 = an. Solange der Song nichts vorgibt, bleibt er, wie er war */
+static u8 ledWas;
+static int ledNow(void){return !(*(volatile u8*)0xbfe001&2);}
+static void ledSet(void){int on=song.led?song.led==1:ledWas;if(on==ledNow())return;Disable();if(on)*(volatile u8*)0xbfe001&=~2;else *(volatile u8*)0xbfe001|=2;Enable();}
 static void hwOff(int m){
   if(sim)return;
   if(MIX){int k;CUSTOM[0x96/2]=m&7;for(k=0;k<5;k++)if(m&(8<<k))mv[k].on=0;}
-  else CUSTOM[0x96/2]=m&15;}
+  else CUSTOM[0x96/2]=hcM(m);}
 static void hwOn(int m){
   if(sim)return;
   if(MIX){int k;for(k=0;k<5;k++)if(m&(8<<k)){MV*q=&mv[k];q->on=0;q->cs=(const s8*)q->st;q->cl=q->ln?q->ln*2:2;q->pos=0;q->fr=0;q->on=1;}m&=7;}
-  else m&=15;
+  else m=hcM(m);
   if(m){rasterWait(9);CUSTOM[0x96/2]=0x8200|m;rasterWait(1);}}
-static void hwStart(int v,u32 a){if(sim)return;if(MIX&&v>2){mv[v-3].st=a;return;}if(v<4)*(volatile u32*)(0xdff0a0+v*16)=a;}
-static void hwLen(int v,u32 w){if(sim)return;if(MIX&&v>2){mv[v-3].ln=w?w:1;return;}if(v<4)CUSTOM[(0xa4+v*16)/2]=w;}
+static void hwStart(int v,u32 a){if(sim)return;if(MIX&&v>2){mv[v-3].st=a;return;}if(v<4)*(volatile u32*)(0xdff0a0+HC(v)*16)=a;}
+static void hwLen(int v,u32 w){if(sim)return;if(MIX&&v>2){mv[v-3].ln=w?w:1;return;}if(v<4)CUSTOM[(0xa4+HC(v)*16)/2]=w;}
 static void hwPV(int v,int per,int vol){
   if(sim)return;
   if(per<113)per=113;
   if(MIX&&v>2){MV*q=&mv[v-3];if(q->per!=per){q->per=per;q->inc=((u32)mper<<16)/(u32)per;}q->vol=vol;return;}
-  if(v<4){CUSTOM[(0xa6+v*16)/2]=per;CUSTOM[(0xa8+v*16)/2]=vol;}}
+  if(v<4){v=HC(v);CUSTOM[(0xa6+v*16)/2]=per;CUSTOM[(0xa8+v*16)/2]=vol;}}
 
 static P me; static u32 vblSig,winSig;
 static volatile u32 ticks;

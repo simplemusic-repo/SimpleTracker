@@ -106,7 +106,14 @@ def stp(d):
     for k in range(8):
         a=k*math.pi/4;d.line([(9,9),(round(9+8*math.cos(a)),round(9+8*math.sin(a)))],fill=T,width=3)
     d.ellipse([3,3,15,15],fill=T);d.ellipse([7,7,11,11],fill=255)
-for n,f in(('NEW',new),('OPEN',opn),('SAVE',sav),('SAVEAS',sva),('UNDO',und),('COPY',cop),('PASTE',pas),('DEL',dele),('SPLIT',spl),('ARROW',arw),('PEN',pen),('CUT',cut),('GLUE',glu),('VTR',vtr),('VNO',vno),('VPA',vpa),('SMP',smp),('INS',ins),('SND',snd),('MAC',mac),('SID',sidi),('SET',stp)): icon(n,f)
+def insp(d):
+    d.rectangle([1,2,18,15],outline=T);d.rectangle([2,3,7,14],fill=A);d.line([(8,3),(8,14)],fill=T)
+    for y in(5,8,11):d.line([(3,y),(6,y)],fill=T);d.line([(11,y),(16,y)],fill=D)
+def mixi(d):
+    for x,h,c in((2,9,G_),(6,13,G_),(10,6,G_),(14,11,G_)):
+        d.rectangle([x,2,x+2,16],fill=T);d.rectangle([x,17-h,x+2,16],fill=c)
+        if h>10:d.rectangle([x,17-h,x+2,18-h],fill=R)
+for n,f in(('NEW',new),('OPEN',opn),('SAVE',sav),('SAVEAS',sva),('UNDO',und),('COPY',cop),('PASTE',pas),('DEL',dele),('SPLIT',spl),('ARROW',arw),('PEN',pen),('CUT',cut),('GLUE',glu),('VTR',vtr),('VNO',vno),('VPA',vpa),('SMP',smp),('INS',ins),('SND',snd),('MAC',mac),('MIX',mixi),('SID',sidi),('INSP',insp),('SET',stp)): icon(n,f)
 # Transport
 icon('TOP',lambda d:(d.rectangle([3,3,5,14],fill=T),d.polygon([(16,3),(16,14),(7,8.5)],fill=T)))
 icon('REW',lambda d:(d.polygon([(9,3),(9,14),(2,8.5)],fill=T),d.polygon([(17,3),(17,14),(10,8.5)],fill=T)))

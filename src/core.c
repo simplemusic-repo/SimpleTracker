@@ -34,6 +34,7 @@ typedef struct {
 typedef struct {u16 st,len,off;u8 trk,tp;s8 trn;u8 ins;char name[PNAME];u8 tp2;} Part;   /* tp2: zweite Stimme einer Drumspur, NONE = keine */
 #define KIT 16                  /* Zeilen im Drum-Editor */
 typedef struct {u8 on,time,vol,rep;} Dly;                  /* Delay je Spur: Zeilen, Prozent je Echo, Wiederholungen */
+typedef struct {u8 src,dep,len;} Pump;                   /* Pumpen: bei jeder Note von Instrument src wird die Spur um dep/64 leiser und kommt in len Zeilen zurueck */
         /* ins: eigenes Instrument, 0 = wie Spur */
 typedef struct {
   char name[24];
@@ -45,6 +46,11 @@ typedef struct {
   u8 drum[TRACKS];                           /* 0 normal, 1 oder 2 = Drumspur mit so vielen Stimmen (die zweite belegt die naechste Spur) */
   struct {u8 ins,note;} kit[KIT];
   Dly dly[TRACKS];
+  /* Mischpult: 64 = volle Lautstaerke; led 0 = wie vorgefunden, 1 = an, 2 = aus; ch = Amiga-Kanal der Spur (nur bei 4 Spuren) */
+  u8 mast,led,ch[4],mix[TRACKS],tflt[TRACKS];
+  Pump pump[TRACKS];
+  s8 ttrn[TRACKS],toff[TRACKS];              /* Transponierung in Halbtoenen, Versatz in Takten des Players */
+  u8 swing;                                  /* Takte, +16 = auf Achtel statt Sechzehntel */
   Part part[NPART];
 } Song;
 
@@ -60,8 +66,8 @@ static s8*pool; static u32 poolLen;
 #define NT (song.mode==0?4:song.mode==1?7:8)
 #define MIX (song.mode!=0)          /* Stimmen ab 3 werden gemischt */
 /* TFMX-Kanalnummer <-> Stimme: bei 7 Stimmen liegen 4..7 auf dem gemischten Kanal */
-static int chOf(int t){return song.mode==1&&t>2?t+1:t;}
-static int voOf(int c){c&=7;if(song.mode==0)return c&3;if(song.mode==2)return c;return c<3?c:c==3?-1:c-1;}
+static int chOf(int t){return song.mode==0&&t<4?song.ch[t]:song.mode==1&&t>2?t+1:t;}
+static int voOf(int c){c&=7;if(song.mode==0){int v;c&=3;for(v=0;v<3&&song.ch[v]!=c;)v++;return v;}if(song.mode==2)return c;return c<3?c:c==3?-1:c-1;}
 static u32 emptySample;                      /* 4 Nullbytes */
 
 static const u16 periods[13+64]={
@@ -93,6 +99,8 @@ static int cellFull(const Cell*c){return c->note||c->fx||c->par||c->ins||c->vol;
 static u8 vB[NINS],vT[NINS],insCh[NINS];           /* gefilterte Varianten: Vorlage und Filter (flt.c); insCh = Instrument geaendert */
 static int bI(int i){return i<NINS&&vB[i]?vB[i]:i;}
 static int slave(int t){return t>0&&song.drum[t-1]==2;}             /* Spur gehoert als zweite Stimme zur Drumspur davor */
+/* Variante von Instrument i mit Filter f, 0 = (noch) keine */
+static int vFind(int i,int f){int s;for(s=1;s<NINS;s++)if(vB[s]==i&&vT[s]==f)return ins[s].len?s:0;return 0;}
 static int mst(int t){return slave(t)?t-1:t;}
 static int dV(int t){return !song.drum[t]?0:song.drum[t]==2&&t+1<NT?2:1;}
 static Cell*vCell(const Part*p,int t,int r){Cell*a=&cells[p->tp][p->off+r],*b=p->tp2!=NONE?&cells[p->tp2][p->off+r]:0;
@@ -111,7 +119,8 @@ static void cellRaw(int abs,int t,Cell*o){
   int k;Cell*c=findCell(abs,t,&k);
   if(!c){mset(o,0,sizeof*o);return;}
   *o=*c; if(o->note&&o->note!=NOTEOFF){int i=song.drum[mst(t)]?0:song.part[k].ins?song.part[k].ins:song.tins[t],b=o->ins<NINS?vB[o->ins]:0;if(i){if(b!=i||!ins[o->ins].len)o->ins=i;}else if(b&&!ins[o->ins].len)o->ins=b;}
-  if(song.part[k].trn&&o->note&&o->note!=NOTEOFF){int n=o->note+song.part[k].trn;while(n<1)n+=12;while(n>NOTEMAX)n-=12;o->note=n;}
+  if(o->note&&o->note!=NOTEOFF&&song.tflt[mst(t)]&&o->ins<NINS&&!vB[o->ins]){int s=vFind(o->ins,song.tflt[mst(t)]);if(s)o->ins=s;}
+  if(o->note&&o->note!=NOTEOFF&&(song.part[k].trn||song.ttrn[mst(t)])){int n=o->note+song.part[k].trn+(song.drum[mst(t)]?0:song.ttrn[mst(t)]);while(n<1)n+=12;while(n>NOTEMAX)n-=12;o->note=n;}
 }
 /* ---- Delay: Echos entstehen beim Lesen der Zeile, im Part stehen sie nicht ---- */
 #define DNEAR 12
@@ -258,6 +267,12 @@ static volatile u8 playing;          /* 0 aus, 1 Song, 2 Pattern */
 static volatile u16 plAbs; static u16 plLo,plHi; static u8 plTick; static u8 sim; /* sim: rechnen ohne Ton */ static volatile u8 rowFlag;
 static volatile u8 mute;
 static u8 vuPeak[TRACKS];
+/* Mischpult: Verstaerkung je Spur, 64 = unveraendert */
+static u8 pmp[TRACKS];              /* Takte seit dem letzten Ausloeser des Pumpens + 1, 0 = ruht */
+static int tGain(int t){return (song.mix[mst(t)]*song.mast+32)>>6;}
+static int pGain(int t,int k){const Pump*p=&song.pump[mst(t)];int L=p->len*song.speed;if(!p->src||!k||k>=L)return 64;return 64-p->dep*(L-k)/L;}
+static int gain(int t){int g=tGain(t),p=pmp[mst(t)];return p?(g*pGain(t,p)+32)>>6:g;}
+static void pmpHit(int t,int i){int k;i=bI(i);if(i)for(k=0;k<NT;k++)if(song.pump[k].src==i&&k!=mst(t))pmp[k]=1;}
 /* Hardware (Stimmennummern) */
 static void hwOff(int mask); static void hwOn(int mask);
 static void hwStart(int v,u32 a); static void hwLen(int v,u32 w);
@@ -373,40 +388,49 @@ static void modulate(int vn){
 static int lpOn,lpA,lpB;          /* Loop-Bereich in Songzeilen */
 static int skA=-1,skT;             /* gerade live eingespielt: diese Zeile klingt schon */
 static u8 sqN[TRACKS];              /* zaehlt die Noten, die der Song auf einer Stimme spielt */
-static void seqRow(int post){
-  int t,k,n; u8 b[16];
-  for(t=0;t<NT;t++){
-    if(mute&(1<<t))continue;
-    if((int)plAbs==skA&&t==skT){if(post||song.speed<3)skA=-1;continue;}
-    Cell c;cellAt(plAbs,t,&c);
+/* Versatz der Spur plus Swing fuer diese Zeile, in Takten */
+static int rowOff(int t,int a){int o=song.toff[mst(t)],w=song.swing&15,S=song.speed-1;if(w){if(!(song.swing&16)){if(a&1)o+=w;}else if((a&3)==2)o+=w;else if((a&3)==3)o+=w/2;}return o<-S?-S:o>S?S:o;}
+static int offAny(void){int t;if(song.swing&15)return 1;for(t=0;t<NT;t++)if(song.toff[t])return 1;return 0;}
+static int plPrev=-1;              /* Zeile davor, -1 = gerade gestartet */
+static int plNext(int a){a++;if(lpOn&&playing==1&&!sim&&a==(lpB<song.rows?lpB:song.rows))return lpA;return a>=plHi?plLo:a;}
+static void seqCell(int a,int t,int post){
+  int k,n; u8 b[16];
+  {
+    if(mute&(1<<t))return;
+    if(a==skA&&t==skT){if(post||song.speed<3)skA=-1;return;}
+    Cell c;cellAt(a,t,&c);
     n=rowCmds(&c,t,b,post);
-    for(k=0;k<n;k++){patCmd(b+k*4);if(b[k*4]<0xc0)sqN[t]++;}
+    for(k=0;k<n;k++){patCmd(b+k*4);if(b[k*4]<0xc0){sqN[t]++;pmpHit(t,c.ins);}}
   }
 }
+static void seqRow(int post){int t;for(t=0;t<NT;t++)seqCell(plAbs,t,post);}
 static void seqTick(void){
   if(!playing)return;
-  if(plTick==0){seqRow(0);rowFlag=1;}
-  if(plTick==2||(plTick==0&&song.speed<3))seqRow(1);
+  if(plTick==0)rowFlag=1;
+  if(!offAny()){if(plTick==0)seqRow(0);if(plTick==2||(plTick==0&&song.speed<3))seqRow(1);}
+  else{int t,k,p,S=song.speed,r[3],pt=S<3?0:2;r[0]=plPrev;r[1]=plAbs;r[2]=plNext(plAbs);
+    for(t=0;t<NT;t++)for(p=0;p<2;p++)for(k=0;k<3;k++)if(r[k]>=0){int o=rowOff(t,r[k]);if(k==1&&plPrev<0&&o<0)o=0;if((k-1)*S+o+(p?pt:0)==plTick)seqCell(r[k],t,p);}}
   if(++plTick>=song.speed){
-    plTick=0; ++plAbs;if(lpOn&&playing==1&&!sim&&(int)plAbs==(lpB<song.rows?lpB:song.rows)){int v;plAbs=lpA;for(v=0;v<NT;v++)if(vo[v].ln>1)vo[v].keyUp=1;}else if(plAbs>=plHi)plAbs=plLo;      /* Loop greift erst an seinem Ende */
+    plTick=0; plPrev=plAbs; ++plAbs;if(lpOn&&playing==1&&!sim&&(int)plAbs==(lpB<song.rows?lpB:song.rows)){int v;plAbs=lpA;for(v=0;v<NT;v++)if(vo[v].ln>1)vo[v].keyUp=1;}else if(plAbs>=plHi)plAbs=plLo;      /* Loop greift erst an seinem Ende */
   }
 }
 static void playerTick(void){
   int v;
   onNow=0;
   if(offLater){hwOff(offLater);offLater=0;}
-  for(v=0;v<NT;v++){macroRun(v);modulate(v);hwPV(v,vo[v].out,vo[v].vol>64?64:vo[v].vol);
+  for(v=0;v<NT;v++){macroRun(v);modulate(v);hwPV(v,vo[v].out,((vo[v].vol>64?64:vo[v].vol)*gain(v)+32)>>6);
     if(vuPeak[v])vuPeak[v]-=vuPeak[v]>2?2:vuPeak[v];}
+  for(v=0;v<NT;v++)if(pmp[v]&&++pmp[v]>250)pmp[v]=0;
   seqTick();
   if(onNow)hwOn(onNow);
 }
 static void playerReset(void){
-  int v; mset(vo,0,sizeof vo); offLater=onNow=0; hwOff(255);
+  int v; plPrev=-1;mset(pmp,0,sizeof pmp);mset(vo,0,sizeof vo); offLater=onNow=0; hwOff(255);
   for(v=0;v<TRACKS;v++){vo[v].keyUp=1;vo[v].dmaW=-1;vo[v].mac=macros[0];vuPeak[v]=0;}
 }
 
 /* ---- Song ---- */
-static void songClear(void){mset(&song,0,sizeof song);mset(cells,0,sizeof cells);mcpy(song.name,"untitled",9);song.speed=6;song.bpm=125;song.rows=ROWS;reindex();}
+static void songClear(void){mset(&song,0,sizeof song);mset(cells,0,sizeof cells);mcpy(song.name,"untitled",9);song.speed=6;song.bpm=125;song.rows=ROWS;song.mast=64;{int i;for(i=0;i<4;i++)song.ch[i]=i;for(i=0;i<TRACKS;i++){song.mix[i]=64;song.pump[i].dep=42;song.pump[i].len=3;}}reindex();}
 
 /* ---- TFMX-Export ---- */
 typedef struct {u8*o;u32 n;} Out;         /* o==0: nur zaehlen */
@@ -415,6 +439,9 @@ static void eb(Out*w,const void*s,u32 n){if(w->o)mcpy(w->o+w->n,s,n);w->n+=n;}
 static void eWait(Out*w,int ticks){ while(ticks>0){int k=ticks>256?256:ticks; e32(w,0xf3000000|((u32)(k-1)<<16)); ticks-=k;} }
 static void ePattern(Out*w,const Cell*col,int ch,int len){
   int r,k,n,gap=0; u8 b[16];
+  if(offAny()){int T=0,E=len*song.speed,p,z;for(r=0;r<len;r++){int o=rowOff(ch,r+(song.toff[mst(ch)]<0));if(o<0)o+=song.speed;else if(song.toff[mst(ch)]<0)o=song.speed-1;if(col[r].pad)o=0;
+      for(p=0;p<2;p++){n=rowCmds(&col[r],ch,b,p);if(!n)continue;z=r*song.speed+o+(p&&song.speed>2?2:0);if(z>E)z=E;if(z>T){eWait(w,z-T);T=z;}eb(w,b,n*4);}}
+    eWait(w,E-T);e32(w,0xf0000000);return;}
   for(r=0;r<len;r++){
     int np; const Cell*c=&col[r];
     n=rowCmds(c,ch,b,0); np=0;
@@ -426,7 +453,25 @@ static void ePattern(Out*w,const Cell*col,int ch,int len){
   eWait(w,gap); e32(w,0xf0000000);
 }
 static Cell uc[128][ROWS]; static u16 ukey[128]; static u8 mpt[NPOS][TRACKS];  /* verschiedene Spalten */
-static int colSame(const Cell*a,const Cell*b,int L){for(;L--;a++,b++)if(a->note!=b->note||a->ins!=b->ins||a->vol!=b->vol||a->fx!=b->fx||a->par!=b->par)return 0;return 1;}
+static int colSame(const Cell*a,const Cell*b,int L){for(;L--;a++,b++)if(a->pad!=b->pad||a->note!=b->note||a->ins!=b->ins||a->vol!=b->vol||a->fx!=b->fx||a->par!=b->par)return 0;return 1;}
+/* TFMX kennt kein Mischpult. Beim Speichern bekommt ein leiser gestelltes Instrument deshalb ein zweites, leiseres Makro,
+   das Pumpen wird zu Lautstaerkebefehlen. Im Song selbst bleiben die Regler, wie sie sind (Anhang MIXR). */
+static int mxOn,mxLi; static u8 mxI[NINS],mxG[NINS],mxBase[TRACKS],mxLow[TRACKS],mxTr[MAXROWS];
+static int mxSlot(int i,int g){int s;if(i<1||i>mxLi||ins[i].own||!ins[i].len)return 0;for(s=mxLi+1;s<NINS&&mxI[s];s++)if(mxI[s]==i&&mxG[s]==g)return s;
+  if(s>=NINS)return 0;mxI[s]=i;mxG[s]=g;ins[s]=ins[i];ins[s].vol=(ins[i].vol*g+32)>>6;return s;}
+static void mxStart(int li){int a,t,k,p=0;mxOn=1;mxLi=li;mset(mxI,0,sizeof mxI);mset(mxBase,0,sizeof mxBase);mset(mxLow,0,sizeof mxLow);mset(mxTr,0,sizeof mxTr);for(t=0;t<NT;t++)if(song.pump[t].src)p=1;
+  if(p)for(a=0;a<song.rows;a++)for(t=0;t<NT;t++){Cell c;cellAt(a,t,&c);if(c.note&&c.note!=NOTEOFF&&c.fx!=3)for(k=0;k<NT;k++)if(song.pump[k].src==bI(c.ins)&&k!=mst(t))mxTr[a]|=1<<k;}}
+static void mxEnd(void){int s;for(s=mxLi+1;s<NINS&&mxI[s];s++){mset(&ins[s],0,sizeof(Ins));ins[s].vol=64;}mxOn=0;}
+static int volNib(const Cell*c);
+static void mxCell(int abs,int t,Cell*c){int g=tGain(t),m=mst(t),p=64,d,isN=c->note&&c->note!=NOTEOFF;const Pump*q=&song.pump[m];
+  if(isN&&g<64){int s=mxSlot(c->ins,g);if(s)c->ins=s;else{int v=((c->vol?c->vol:16)*g+32)>>6;c->vol=v<1?1:v;}}
+  if(c->fx==0xc&&g<64)c->par=(c->par*g+32)>>6;
+  if(!q->src)return;
+  for(d=0;d<q->len&&d<=abs;d++)if(mxTr[abs-d]>>m&1){p=pGain(m,d*song.speed+1);break;}
+  if(c->note==NOTEOFF)mxBase[t]=0;else if(isN&&c->fx!=3&&c->ins<NINS){const Ins*i=&ins[c->ins];int v=volNib(c)*3+(i->vol>45?i->vol-45:0);mxBase[t]=v>64?64:v;}
+  if(c->fx==0xc&&mxBase[t])mxBase[t]=c->par;
+  if(p<64){int b=mxBase[t];if(isN&&c->fx!=3){int v=((c->vol?c->vol:16)*p+32)>>6;c->vol=v<1?1:v;if(c->ins<NINS&&ins[c->ins].env&&ins[c->ins].sus<64)b=0;}if(b&&!c->fx){c->fx=0xc;c->par=(b*p+32)>>6;}mxLow[t]=b!=0;}
+  else{if(mxLow[t]&&!isN&&mxBase[t]&&!c->fx){c->fx=0xc;c->par=mxBase[t];}mxLow[t]=0;}}
 static int npos(void){return (song.rows+ROWS-1)/ROWS;}
 static int posLen(int p){int L=song.rows-p*ROWS;return L>ROWS?ROWS:L;}
 /* fuellt mpt/uc; liefert Anzahl oder -1 bei mehr als max */
@@ -434,7 +479,7 @@ static int flatten(int max){
   int p,t,i,r,n=0;
   for(p=0;p<npos();p++)for(t=0;t<NT;t++){int L=posLen(p),e=1,key;Cell*c;
     if(n>max)return -1; c=uc[n];
-    for(r=0;r<ROWS;r++){if(r<L)cellAt(p*ROWS+r,t,&c[r]);else mset(&c[r],0,sizeof(Cell));c[r].pad=0;if(c[r].note||c[r].fx)e=0;}
+    for(r=0;r<ROWS;r++){int a=p*ROWS+r+(song.toff[mst(t)]<0),f=0;if(!p&&!r&&a){Cell x;cellAt(0,t,&x);if(x.note){a=0;f=1;}}if(r<L&&a<song.rows){cellAt(a,t,&c[r]);if(mxOn)mxCell(a,t,&c[r]);}else mset(&c[r],0,sizeof(Cell));c[r].pad=f;if(c[r].note||c[r].fx)e=0;}
     key=e?(L<<4)|15:(L<<4)|t;                 /* leere Spalten gelten fuer alle Spuren */
     for(i=0;i<n;i++)if(ukey[i]==key&&(e||colSame(uc[i],c,L)))break;
     if(i==n){if(n>=max)return -1;ukey[n++]=key;}
@@ -443,6 +488,10 @@ static int flatten(int max){
 }
 static int lastIns(void){int i,p,r,m=0;for(i=0;i<KIT;i++)if(song.kit[i].ins>m)m=song.kit[i].ins;for(i=0;i<song.np;i++)if(song.part[i].ins>m)m=song.part[i].ins;for(i=0;i<TRACKS;i++)if(song.tins[i]>m)m=song.tins[i];for(i=m+1;i<NINS;i++)if(ins[i].len||ins[i].own||ins[i].name[0])m=i;
   for(p=0;p<NTP;p++)for(r=0;r<PROWS;r++)if(cells[p][r].ins>m&&cells[p][r].ins<NINS)m=cells[p][r].ins;return m;}
+#define MIXN (7+TRACKS*7)       /* mast, led, ch, mix, tflt, pump liegen im Song hintereinander */
+static int mixSet(void){int t;if(song.mast!=64||song.led||song.swing)return 1;for(t=0;t<TRACKS;t++)if(song.ttrn[t]||song.toff[t]||song.mix[t]!=64||song.tflt[t]||song.pump[t].src||(t<4&&song.ch[t]!=t))return 1;return 0;}
+static void mixFix(void){int t,m=0;if(song.mast>64)song.mast=64;if(song.led>2)song.led=0;for(t=0;t<4;t++)m|=1<<(song.ch[t]&31);if(m!=15)for(t=0;t<4;t++)song.ch[t]=t;
+  for(t=0;t<TRACKS;t++){Pump*p=&song.pump[t];if(song.mix[t]>64)song.mix[t]=64;if(song.tflt[t]>5)song.tflt[t]=0;if(p->src>=NINS)p->src=0;if(p->dep>64)p->dep=42;if(p->len<1||p->len>8)p->len=3;if(song.ttrn[t]<-24||song.ttrn[t]>24)song.ttrn[t]=0;if(song.toff[t]<-15||song.toff[t]>15)song.toff[t]=0;}if(song.swing>31)song.swing=0;}
 /* Anhang "STRK" Version 3: Parts, Inhalte, Instrumente */
 static void eChunk(Out*w,int li){
   u8 h[10];int i,r,mx=0,lang=0;
@@ -470,12 +519,13 @@ static void eChunk(Out*w,int li){
   if(r){e32(w,0x53494453);h[0]=r;h[1]=sizeof(Sid);eb(w,h,2);for(i=1;i<=li;i++)if(sid[i].on&&ins[i].len){h[0]=i;eb(w,h,1);eb(w,&sid[i],sizeof(Sid));}}
   for(i=1,r=0;i<=li;i++)if(vB[i]&&ins[i].len)r++;                  /* gefilterte Varianten */
   if(r){e32(w,0x46494c54);h[0]=r;h[1]=3;eb(w,h,2);for(i=1;i<=li;i++)if(vB[i]&&ins[i].len){h[0]=i;h[1]=vB[i];h[2]=vT[i];eb(w,h,3);}}
+  if(mixSet()){e32(w,0x4d495852);h[0]=MIXN;eb(w,h,1);eb(w,&song.mast,MIXN);}                     /* Mischpult */
 }
  static u8 mpt[NPOS][TRACKS];
 /* liefert Groesse, 0 = mehr als 127 verschiedene Spalten */
 static u32 exportMdat(u8*o){
-  Out w; int p,t,i,np,nt=NT,li=lastIns(),np_=npos(),v7=song.mode==1; u32 patTab=0x400,macTab=0x600,sm,ck,np4;
-  w.o=o;w.n=0; np=flatten(127); if(np<0)return 0;
+  Out w; int mxn,p,t,i,np,nt=NT,li=lastIns(),np_=npos(),v7=song.mode==1; u32 patTab=0x400,macTab=0x600,sm,ck,np4;
+  w.o=o;w.n=0;mxStart(li);np=flatten(127);if(np<0){mxEnd();return 0;}
   if(o){
     mset(o,0,0x800); mcpy(o,"TFMX-SONG ",10);
     mset(o+16,' ',240); for(i=0;song.name[i];i++)o[16+i]=song.name[i];
@@ -504,8 +554,10 @@ static u32 exportMdat(u8*o){
     if(o)p32(o+macTab+i*4,w.n);
     eb(&w,m,n*4); sm+=ins[i].len;
   }
+  for(;i<NINS&&mxI[i];i++){static u8 m[MSTEPS*4];int k,n;u32 b=4+poolLen;for(k=0;k<mxI[i];k++)b+=ins[k].len;n=genMacro(i,b,4,m);if(o)p32(o+macTab+i*4,w.n);eb(&w,m,n*4);}
+  mxn=i;mxEnd();
   np4=w.n; e32(&w,0x04000000);e32(&w,0x07000000);
-  if(o)for(i=li+1;i<128;i++)p32(o+macTab+i*4,np4);
+  if(o)for(i=mxn;i<128;i++)p32(o+macTab+i*4,np4);
   /* Anhang mit dem Raster, damit der Song bearbeitbar bleibt (Player ignorieren ihn) */
   ck=w.n; eChunk(&w,li);
   if(w.n&1)eb(&w,"",1);
@@ -558,6 +610,7 @@ static int readChunk(const u8*f,u32 n){
   if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x54414b54){if(f[q+4]>=32)song.bpm=f[q+4];song.pend=f[q+5]&1;q+=6;}
   if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x53494453&&f[q+5]==sizeof(Sid)&&e-q>=6+(u32)f[q+4]*(sizeof(Sid)+1)){i=f[q+4];q+=6;while(i--){r=f[q];if(r&&r<=li){mcpy(&sid[r],f+q+1,sizeof(Sid));sidFix(&sid[r]);if(!ins[r].len)sid[r].on=0;}q+=1+sizeof(Sid);}}
   if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x46494c54&&f[q+5]==3&&e-q>=6+(u32)f[q+4]*3){i=f[q+4];q+=6;while(i--){int b=f[q+1],t=f[q+2];r=f[q];if(r&&r<=li&&b&&b<=li&&b!=r&&t&&t<6&&ins[r].len){vB[r]=b;vT[r]=t;}q+=3;}for(i=1;i<=li;i++)if(vB[i]&&vB[vB[i]])vB[i]=0;}
+  if(ver>=4&&song.np==np&&e-q>=5&&g32(f+q)==0x4d495852&&e-q>=5+(u32)f[q+4]){i=f[q+4];mcpy(&song.mast,f+q+5,i<MIXN?i:MIXN);q+=5+i;mixFix();}
   if(ver<3)for(i=song.np-1;i>=0;i--)if(tpEmpty(song.part[i].tp))delPart(i);
   /* Songs vor 0.17: wer Noten mit Laenge gezeichnet hat (es gibt Noten-Enden), bekommt auch das Ende am Part */
   if(!song.pend)for(i=0;i<=mx&&!song.pend;i++)for(r=0;r<PROWS;r++)if(cells[i][r].note==NOTEOFF){song.pend=1;break;}
@@ -754,12 +807,12 @@ static int modNt(void){return song.mode==2?8:4;}
 /* Vibrato umrechnen: gleiche Schwingungsdauer und Tiefe */
 static int modVib(int par,int per){int x=par>>4,y=par&15,s,d;if(!x||!y)return 0;s=(16+x/2)/x;d=(per*x*y+2048)/4096;if(s>15)s=15;if(d<1)d=1;if(d>15)d=15;return s<<4|d;}
 /* rechnet eine Songzeile mit dem Player durch und schreibt sie als MOD-Zeile (nt*4 Bytes) */
-static void modRow(int abs,u8*o){
+static void modRow(int abs,u8*o0){
   int t,nt=modNt(),k,spd=song.speed;
-  static Cell c[TRACKS]; static u8 por[TRACKS];
-  for(t=0;t<nt;t++)cellAt(abs,t,&c[t]);
-  for(k=0;k<spd;k++){playerTick();if(k==(spd>3?3:spd-1))for(t=0;t<nt;t++){ms[t].n=vo[t].vol>64?64:vo[t].vol;por[t]=vo[t].pSpd!=0;}}
-  for(t=0;t<nt;t++,o+=4){Cell*x=&c[t];int per=0,in=0,fx=0,pa=0,want=ms[t].n;
+  static Cell c[TRACKS]; static u8 por[TRACKS],dl[TRACKS];
+  for(t=0;t<nt;t++){int a=abs+(song.toff[mst(t)]<0),o;cellAt(abs,t,&c[t]);dl[t]=0;if(a!=abs&&!(abs==0&&c[t].note)){if(a<song.rows)cellAt(a,t,&c[t]);else mset(&c[t],0,sizeof(Cell));o=rowOff(t,a);dl[t]=o<0?o+spd:spd-1;}else if(a==abs)dl[t]=rowOff(t,a);}
+  for(k=0;k<spd;k++){playerTick();for(t=0;t<nt;t++)if(k==(spd>3&&!dl[t]?3:spd-1)){ms[t].n=((vo[t].vol>64?64:vo[t].vol)*gain(t)+32)>>6;por[t]=vo[t].pSpd!=0;}}
+  for(t=0;t<nt;t++){Cell*x=&c[t];u8*o=o0+(nt==4?song.ch[t]:t)*4;int per=0,in=0,fx=0,pa=0,want=ms[t].n;
     if(x->note==NOTEOFF){want=0;}
     else if(x->note){int i=x->ins?x->ins:ms[t].ins,n=x->note-13;
       if(i>31||i<1){modLost++;i=0;}
@@ -769,7 +822,8 @@ static void modRow(int abs,u8*o){
     if(x->fx==3&&per){int v=(x->par*per*spd/(spd>1?spd-1:1)+128)/256;fx=3;pa=v<1?1:v>255?255:v;}
     else if(por[t]&&!x->note)fx=3;
     if(x->fx==4)ms[t].vib=modVib(x->par,ms[t].per);
-    if(x->fx==0xe&&per){int f=-((s8)x->par*138)/256+(in?msI[in].ft:0);fx=0xe;pa=0x50|((f<-8?-8:f>7?7:f)&15);}
+    if(dl[t]&&per&&x->note!=NOTEOFF){if(fx)modLost++;else{fx=0xe;pa=0xd0|dl[t];if(x->fx==0xe)modLost++;}}
+    else if(x->fx==0xe&&per){int f=-((s8)x->par*138)/256+(in?msI[in].ft:0);fx=0xe;pa=0x50|((f<-8?-8:f>7?7:f)&15);}
     if(want!=ms[t].vol&&(want==0||want-ms[t].vol>1||ms[t].vol-want>1)){
       if(!fx){fx=0xc;pa=want;ms[t].vol=want;}else if(per)modLost++;}
     if(!fx&&ms[t].vib){fx=4;pa=ms[t].vib;}
@@ -785,11 +839,16 @@ static u32 exportMod(u8*o,u32 cap,void(*prog)(int,int)){
   mcpy(o,song.name,20);
   for(i=1;i<32;i++){u8*h=o+20+(i-1)*30;modSmp(i,&msI[i]);mcpy(h,ins[i].name,21);
     p16(h+22,msI[i].len>>1);h[24]=msI[i].ft&15;h[25]=msI[i].vol;p16(h+26,msI[i].ls>>1);p16(h+28,msI[i].ll?msI[i].ll>>1:1);}
+  /* Regler: Spielen alle Spuren ein Sample gleich leise, reicht die Lautstaerke des Samples, das spart die Effektspalte */
+  {u8 gm[32];mset(gm,0,sizeof gm);for(i=0;i<song.np;i++){const Part*q=&song.part[i];int v;if(q->trk<NT)for(v=0;v<(q->tp2==NONE?1:2);v++)for(r=0;r<q->len&&q->st+r<song.rows;r++){const Cell*c=&cells[v?q->tp2:q->tp][q->off+r];Cell x;int g=tGain(q->trk);
+      if(!c->note||c->note==NOTEOFF)continue;cellRaw(q->st+r,q->trk+(v&&dV(q->trk)==2),&x);if(x.ins>0&&x.ins<32&&g>gm[x.ins])gm[x.ins]=g;}}
+    for(i=1;i<32;i++)if(gm[i]&&gm[i]<64){msI[i].vol=(msI[i].vol*gm[i]+32)>>6;o[20+(i-1)*30+25]=msI[i].vol;}}
   sim=1;playerReset();plLo=0;plHi=song.rows;plAbs=0;plTick=0;playing=1;
   for(p=0;p<n;p++){
     if(prog)prog(p,n);
     L=posLen(p);mset(mpat,0,sz);
     for(r=0;r<L;r++)modRow(p*ROWS+r,mpat+r*4*nt);
+    if(p==0&&song.led)putFx(mpat,nt,0xe,song.led-1);
     if(p==0&&song.speed!=6)putFx(mpat,nt,0xf,song.speed);
     if(p==0&&song.bpm!=125)putFx(mpat,nt,0xf,song.bpm);
     if(L<ROWS)putFx(mpat+(L-1)*4*nt,nt,0xb,0);
@@ -821,6 +880,7 @@ static int importMod(const u8*f,u32 n,u32*so){
       if(fx==15&&c[3]&&c[3]<32&&!at&&!r)speed=c[3];
       if(fx==15&&c[3]>=32&&!at&&!r)song.bpm=c[3];}
     if(speed)song.speed=speed;
+    if(!at)for(t=0;t<nt&&!song.led;t++){const u8*c=f+1084+pt*sz+t*4;if((c[2]&15)==14&&c[3]<2)song.led=c[3]+1;}
     if(at+L>MAXROWS){res=2;break;}
     for(t=0;t<nt;t++){
       if(map[pt][t]==NONE){int last=0;

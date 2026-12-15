@@ -9,7 +9,9 @@
 | Z–M / Q–P (Y–M on German keyboards) | Notes (lower / upper octave) |
 | F1, F2 | Octave down, up |
 | F3, F4, F5 | Pattern, tracks, notes |
-| F6–F10 | Row 0, 16, 32, 48, 63 |
+| F6–F10 | Row 0, 16, 32, 48, 63 in the pattern (F6–F8 in the note editor too) |
+| F9 | Inspector on and off (Shift + F9 in the pattern) |
+| F10 | Mixer on and off (Shift + F10 in the pattern) |
 | Space | Start and stop, as in Cubase |
 | `*` | Recording on and off |
 | `/` (keypad) | Loop on and off |
@@ -71,6 +73,41 @@ The program starts in English. `File > Settings` (the cog) switches to German an
 - Width of the track column: drag its right edge, there is a handle in the ruler. Height of all tracks: drag the lower edge of a track,
   best in the number column. `View > Automatic track size` resets both.
 - Undo goes back up to twelve steps.
+
+## Mixer
+
+F10 or the icon with the bars shows the mixer at the bottom of the window. Drag its upper edge to change the height, `As window` turns it
+into a window of its own and `Dock at the bottom` brings it back.
+
+- **Fader:** volume of the track from 0 to 100 %. Right-click sets 100 %, the mouse wheel works too. The **Master** fader is for all tracks.
+- **M** mute, **S** solo, **D** delay (right-click: settings).
+- **F** filter for the whole track. The tracker calculates filtered copies of the samples, which need chip RAM. Right-click switches it off.
+- **L / R** side of the track. The Amiga has two channels on each side, so another track moves over in return. Only with 4 tracks,
+  because with 7 and 8 tracks all tracks from 4 upwards share one channel.
+- **P** pump: the track gets quieter with every bass drum and comes back. The menu sets strength, time and the sound that triggers it.
+- **LED** the filter built into the Amiga. It makes all tracks sound softer. It is saved with the song and in a MOD as `E00` or `E01`.
+
+Faders and pumping are contained in saved MOD and TFMX files. In a MOD they use the effect column, so on rows that already have
+an effect a change may be missing. The LED filter does not exist in TFMX, other TFMX players ignore it.
+
+## Inspector
+
+F9 or the icon next to the cog shows the inspector on the left. It always belongs to the selected track and is available next to
+tracks and notes, not in the pattern.
+
+- **Channel:** volume, mute, solo and side as in the mixer.
+- **Transpose:** -24 to +24 semitones for the whole track, right-click changes by an octave. The keyboard follows.
+- **Shift:** plays the track a little earlier or later, in steps of 20 ms at 125 BPM.
+- **Swing:** every second sixteenth or eighth comes a little later, for the whole song.
+- **Effects:** the small box switches an effect on or off, a click on its name opens the settings.
+
+Transpose, shift and swing are contained in saved files. A MOD stores shift and swing as the effect `EDx`, so a note with another
+effect on the same row stays on the grid.
+
+## Adding a track
+
+The `+` above the tracks selects the next free track. If there is none, the tracker says why and suggests what helps, for example
+two tracks whose parts never play at the same time.
 
 ## Notes
 

@@ -14,7 +14,7 @@ static int fltRun(const s8*s,s8*d,u32 n,u32 ls,u32 ll,int ty,int g){s32 a=ftA[ty
   if(d)for(k=e;k<n;k++)d[k]=0;
   return pk;}
 static int varRender(int s){int b=vB[s],t=vT[s],g,pk,i,po=1;Ins*q=&ins[b],*v=&ins[s];u32 n=q->len,k;s8*d;if(!n||!q->data||q->pool)return 0;
-  d=(s8*)AllocMem(n,CHIP);if(!d){status(TX("Not enough chip RAM","Zu wenig Chip-RAM"));return 0;}
+  d=(s8*)AllocMem(n,CHIP);if(!d){noChip(n);return 0;}
   for(k=0;k<n;k++){i=q->data[k];if(i<0)i=-i;if(i>po)po=i;}
   pk=fltRun(q->data,0,n,q->ls,q->ll,t,0);g=((po<<7)*256)/pk;if(g>640)g=640;if(g<128)g=128;      /* Lautheit halten, hoechstens 2,5-fach */
   fltRun(q->data,d,n,q->ls,q->ll,t,g);edPut(s,d,n,q->ls,q->ll);
@@ -23,6 +23,7 @@ static int varRender(int s){int b=vB[s],t=vT[s],g,pk,i,po=1;Ins*q=&ins[b],*v=&in
 /* nicht mehr benutzte Varianten freigeben; die Zuordnung bleibt, dann klingt die Vorlage */
 static void varGc(void){static u8 us[NINS];int i,r,n=0;for(i=1;i<NINS;i++)if(vB[i]&&ins[i].len)n++;if(!n)return;mset(us,0,sizeof us);
   for(i=0;i<NTP;i++){const Cell*c=cells[i];for(r=0;r<PROWS;r++,c++)if(c->ins&&c->ins<NINS)us[c->ins]=1;}
+  for(i=1;i<NINS;i++)if(vB[i])for(r=0;r<TRACKS;r++)if(song.tflt[r]==vT[i])us[i]=1;                  /* Filter einer Spur */
   for(i=1;i<NINS;i++)if(vB[i]&&ins[i].len&&!us[i]&&i!=curIns&&i!=bakN){freeSample(i);mset(&ins[i],0,sizeof(Ins));ins[i].vol=64;setMacro(i);}}
 static int freeIns1(void){int v,k;for(v=1;v<NINS;v++){if(ins[v].len||ins[v].own||sid[v].on||vB[v])continue;for(k=0;k<KIT&&song.kit[k].ins!=v;)k++;if(k<KIT)continue;for(k=0;k<TRACKS&&song.tins[k]!=v;)k++;if(k<TRACKS)continue;for(k=0;k<song.np&&song.part[k].ins!=v;)k++;if(k==song.np)return v;}return 0;}
 static int freeIns(void){int v=freeIns1(),i;if(v)return v;varGc();for(i=1;i<NINS;i++)if(vB[i]&&!ins[i].len)vB[i]=vT[i]=0;

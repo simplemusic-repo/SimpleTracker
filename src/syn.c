@@ -55,7 +55,7 @@ static int sidMake(int i){Sid s=sid[i];s16*t;s8*d;u32 n,ls,ll,k,t0=ticks;int pk=
   t=(s16*)AllocMem(SID_MAX*2,ANY);if(!t){status(TX("Not enough memory","Zu wenig Speicher"));return 0;}
   n=sidRender(&s,t,&ls,&ll);if(ll){for(k=ls;k<ls+ll;k++)dc+=t[k]>>2;dc=dc/(s32)ll*4;}
   for(k=0;k<n;k++){v=t[k]-dc;if(v<0)v=-v;if(v>pk)pk=v;}
-  d=(s8*)AllocMem(n,CHIP);if(!d){FreeMem(t,SID_MAX*2);status(TX("Not enough chip RAM","Zu wenig Chip-RAM"));return 0;}
+  d=(s8*)AllocMem(n,CHIP);if(!d){FreeMem(t,SID_MAX*2);noChip(n);return 0;}
   for(k=0;k<n;k++)d[k]=(t[k]-dc)*124/pk;FreeMem(t,SID_MAX*2);
   if(bakN==i)smpKeep(1);if(ins[i].own||ins[i].pool)ins[i].own=ins[i].pool=0;edPut(i,d,n,ls,ll);sid[i]=s;sid[i].on=1;syCost=ticks-t0;lg("sid ",syCost<<16|n);return 1;}
 /* Ziel: das aktuelle Instrument, wenn es leer ist oder schon ein SID-Klang; sonst das naechste freie */
