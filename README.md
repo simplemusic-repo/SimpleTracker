@@ -12,6 +12,8 @@ Läuft auf Grafikkarten (Picasso96) in jeder Auflösung ab 640x480 und auf dem A
 |---|---|
 | **Spuren** | Parts frei verschieben, kopieren, kürzen, teilen, überlappen lassen und benennen |
 | **Noten** | Klavierrolle mit der Maus, darunter Lautstärke, Tonhöhe, Vibrato und mehr |
+| **Drums** | Eigener Drum-Editor mit 16 Samples, ein oder zwei Schläge gleichzeitig |
+| **Delay** | Pro Spur zuschaltbar, landet als echte Noten im Song |
 | **Pattern** | Scrollende Patterns und Noteneingabe wie im ProTracker |
 | **Samples** | Durchhören mit den Pfeiltasten, schneiden, blenden, Schleifen setzen, ADSR-Hüllkurve |
 | **Formate** | TFMX (4 und 7 Stimmen), MOD (4 und 8 Spuren), beides laden und speichern |
@@ -33,6 +35,18 @@ Ein Doppelklick auf einen Part öffnet die Klavierrolle. Klicken setzt eine Note
 ändert die Länge, Rechtsklick löscht. Die Leiste darunter zeigt einen von neun Werten zum Malen mit der Maus.
 
 ![Noten-Editor mit Klavierrolle und Lautstärke](docs/noten.png)
+
+## Drumspur
+
+Jede Spur lässt sich in eine Drumspur verwandeln. Links stehen die Samples, ein Klick setzt den Schlag, Ziehen malt weiter.
+Wahlweise nutzt sie eine Spur oder zwei, dann klingen Bassdrum und HiHat gleichzeitig. Das Verteilen erledigt der Tracker.
+
+![Drum-Editor mit Bassdrum, Snare und HiHat](docs/drums.png)
+
+## Delay
+
+Mit dem Knopf **D** bekommt eine Spur ein Echo mit einstellbarer Zeit, Lautstärke und Anzahl. Es wird beim Speichern als echte Noten
+geschrieben und klingt damit auch als MOD in jedem Player.
 
 ## Samples durchhören und bearbeiten
 
@@ -73,7 +87,7 @@ Tasten, Effekte, Makros und Grenzen stehen in der **[Anleitung](ANLEITUNG.md)**.
 
 ## Stand
 
-Version 0.9. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz, mit Picasso96 (uaegfx) und unter AROS.
+Version 0.10. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz, mit Picasso96 (uaegfx) und unter AROS.
 Auf echter Hardware noch nicht getestet. Mit Grafikkarte sollten zu den 2 MB Chip-RAM einige MB Fast-RAM vorhanden sein.
 
 ## Selbst bauen

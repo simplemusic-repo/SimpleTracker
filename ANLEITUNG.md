@@ -59,6 +59,26 @@ Cursor hoch/runter scrollt, mit Shift um eine Oktave.
 Die Werteleiste unten gibt es in beiden Ansichten. Das Auswahlfeld darüber bestimmt den Wert. Ziehen malt, Rechtsklick löscht.
 Pro Zeile ist ein Effekt möglich, belegte Zeilen haben einen kleinen Punkt.
 
+## Drumspur
+
+- Anlegen: links auf das Instrument der Spur klicken, dann `Drumspur daraus machen`. Der Tracker fragt einmal nach einer oder zwei Spuren.
+  - **1 Spur:** Ein neuer Schlag löst den vorigen ab.
+  - **2 Spuren:** Zwei Schläge können gleichzeitig klingen. Die zweite Spur kommt von selbst dazu, der Tracker verteilt die Schläge.
+    Dafür muss eine Spur frei sein.
+- Umstellen geht jederzeit an derselben Stelle. Beim Wechsel auf eine Spur geht nichts verloren: Schläge, die nicht mehr klingen, erscheinen als Rahmen.
+- Doppelklick auf einen Part öffnet den Drum-Editor. Jede der 16 Zeilen ist ein Sample. Klick auf den Namen spielt es, der Pfeil daneben
+  wählt ein anderes, lädt ein neues oder ändert die Tonhöhe.
+- Klick ins Raster setzt oder löscht einen Schlag, Ziehen malt weiter. `Raster` bestimmt den Abstand beim Malen.
+- Die Werteleiste unten zeigt die Schläge der gewählten Zeile, zum Beispiel ihre Lautstärke.
+- Tasten ab Y spielen die 16 Samples. Bei eingeschalteter Eingabe setzen sie auch Schläge.
+
+## Delay
+
+Der Knopf **D** neben M und S schaltet das Delay der Spur an und aus. Rechtsklick öffnet die Einstellungen: Zeit in Zeilen,
+Lautstärke je Echo und Wiederholungen. Im Noten-Editor bleiben nur die eigenen Noten stehen, die Pattern-Ansicht zeigt auch die Echos.
+Beim Speichern werden sie als leisere Noten in die Spuren geschrieben und klingen deshalb in jedem Player. Eigene Noten haben Vorrang,
+ein Echo klingt nur, wo die Spur frei ist.
+
 ## Samples
 
 Cursor hoch/runter wählt und spielt ein Sample, links/rechts wechselt in den Nachbarordner (zum Beispiel die nächste ST-Disk),
@@ -112,6 +132,7 @@ Die Makros bleiben erhalten. Das Original wird nicht verändert, solange man nic
 
 ## Grenzen
 
+- Drumspuren und Delay bleiben nur in TFMX-Dateien einstellbar. In MODs stehen sie als fertige Noten.
 - Songs mit Parts über 64 Zeilen lassen sich erst ab Version 0.9 wieder bearbeiten, alle anderen auch mit 0.8
 - 127 Instrumente, 400 Parts, 128 Positionen zu 64 Zeilen
 - TFMX: höchstens 127 verschiedene Abschnitte (Spur × Position), MOD: höchstens 100 Patterns

@@ -31,12 +31,18 @@ typedef struct {
 
 /* Part: st = Startzeile im Song, zeigt cells[tp][off .. off+len-1]. Spaeter im Feld = liegt oben. */
 #define PNAME 12
-typedef struct {u16 st,len,off;u8 trk,tp;s8 trn;u8 ins;char name[PNAME];} Part;      /* ins: eigenes Instrument, 0 = wie Spur */
+typedef struct {u16 st,len,off;u8 trk,tp;s8 trn;u8 ins;char name[PNAME];u8 tp2;} Part;   /* tp2: zweite Stimme einer Drumspur, NONE = keine */
+#define KIT 16                  /* Zeilen im Drum-Editor */
+typedef struct {u8 on,time,vol,rep;} Dly;                  /* Delay je Spur: Zeilen, Prozent je Echo, Wiederholungen */
+        /* ins: eigenes Instrument, 0 = wie Spur */
 typedef struct {
   char name[24];
   u8 speed; u8 mode;                         /* 0: 4 Spuren, 1: 7 Spuren TFMX, 2: 8 Spuren MOD */
   u16 rows,np;                               /* Songlaenge in Zeilen, Anzahl Parts */
   u8 tins[TRACKS];                           /* Instrument der Spur, 0 = je Note */
+  u8 drum[TRACKS];                           /* 0 normal, 1 oder 2 = Drumspur mit so vielen Stimmen (die zweite belegt die naechste Spur) */
+  struct {u8 ins,note;} kit[KIT];
+  Dly dly[TRACKS];
   Part part[NPART];
 } Song;
 
@@ -73,29 +79,62 @@ static void mcpy(void*d,const void*s,u32 n){u8*a=d;const u8*b=s;while(n--)*a++=*
 static u16 pidx[NPART],pfrom[TRACKS+1];      /* Parts nach Spur sortiert, unten zuerst */
 static void reindex(void){int t,i,n=0;for(t=0;t<TRACKS;t++){pfrom[t]=n;for(i=0;i<song.np;i++)if(song.part[i].trk==t)pidx[n++]=i;}pfrom[TRACKS]=n;}
 static int cellFull(const Cell*c){return c->note||c->fx||c->par||c->ins||c->vol;}
+static int slave(int t){return t>0&&song.drum[t-1]==2;}             /* Spur gehoert als zweite Stimme zur Drumspur davor */
+static int mst(int t){return slave(t)?t-1:t;}
+static int dV(int t){return !song.drum[t]?0:song.drum[t]==2&&t+1<NT?2:1;}
+static Cell*vCell(const Part*p,int t,int r){Cell*a=&cells[p->tp][p->off+r],*b=p->tp2!=NONE?&cells[p->tp2][p->off+r]:0;
+  if(t!=p->trk)return b;
+  return b&&dV(t)==1&&!a->note&&b->note?b:a;}
 /* sichtbare Zelle an einer Songzeile: oberster Part mit Inhalt; *pp = dieser Part, sonst der oberste ueberdeckende */
 static Cell*findCell(int abs,int t,int*pp){
-  int i,top=-1;
-  for(i=pfrom[t+1]-1;i>=(int)pfrom[t];i--){Part*p=&song.part[pidx[i]];int r=abs-p->st;
+  int i,top=-1,m=mst(t);
+  for(i=pfrom[m+1]-1;i>=(int)pfrom[m];i--){Part*p=&song.part[pidx[i]];int r=abs-p->st;
     if(r<0||r>=p->len)continue;
-    {Cell*c=&cells[p->tp][p->off+r];if(cellFull(c)){if(pp)*pp=pidx[i];return c;}}
+    {Cell*c=vCell(p,t,r);if(c&&cellFull(c)){if(pp)*pp=pidx[i];return c;}}
     if(top<0)top=pidx[i];}
   if(pp)*pp=top; return 0;
 }
-static void cellAt(int abs,int t,Cell*o){
+static void cellRaw(int abs,int t,Cell*o){
   int k;Cell*c=findCell(abs,t,&k);
   if(!c){mset(o,0,sizeof*o);return;}
-  *o=*c; if(o->note&&o->note!=NOTEOFF){int i=song.part[k].ins?song.part[k].ins:song.tins[t];if(i)o->ins=i;}
+  *o=*c; if(o->note&&o->note!=NOTEOFF&&!song.drum[mst(t)]){int i=song.part[k].ins?song.part[k].ins:song.tins[t];if(i)o->ins=i;}
   if(song.part[k].trn&&o->note&&o->note!=NOTEOFF){int n=o->note+song.part[k].trn;while(n<1)n+=12;while(n>NOTEMAX)n-=12;o->note=n;}
 }
+/* ---- Delay: Echos entstehen beim Lesen der Zeile, im Part stehen sie nicht ---- */
+#define DNEAR 12
+#define DBACK 64
+typedef struct {int n,t;Part*p[DNEAR];} Near;                     /* Parts in der Naehe, oben zuerst */
+static void nearBy(Near*q,int t,int lo,int hi){int i,m=mst(t);q->n=0;q->t=t;for(i=pfrom[m+1]-1;i>=(int)pfrom[m]&&q->n<DNEAR;i--){Part*p=&song.part[pidx[i]];if(p->st<=hi&&p->st+p->len>lo)q->p[q->n++]=p;}}
+static Cell*nearCell(const Near*q,int a){int i;for(i=0;i<q->n;i++){Part*p=q->p[i];int r=a-p->st;if(r>=0&&r<p->len){Cell*c=vCell(p,q->t,r);if(c&&cellFull(c))return c;}}return 0;}
+/* klingt bei a eine gesetzte Note? Startzeile oder -1; *one = ohne sichtbares Ende (Schlagzeug, Sample ohne Schleife) */
+static int noteIn(const Near*q,int a,int*one){int s,e;Cell*c,x;
+  for(s=a;s>=0&&s>a-DBACK;s--)if((c=nearCell(q,s))&&c->note)break;
+  if(s<0||s<=a-DBACK||c->note==NOTEOFF)return -1;
+  *one=1;if(song.drum[mst(q->t)])return s==a?s:-1;
+  for(e=a+1;e<a+DBACK;e++)if((c=nearCell(q,e))&&c->note){if(c->note==NOTEOFF)*one=0;break;}
+  if(*one){cellRaw(s,q->t,&x);if(x.ins<NINS&&ins[x.ins].ll)*one=0;}
+  return *one&&s!=a?-1:s;}
+static int echoVol(int v,int fb,int k){v=(v?v:16)*256;while(k--)v=v*fb/100;return (v+128)>>8;}
+/* was bei a klingt: k-tes Echo (0 = gesetzte Note) der Note ab *s, -1 = nichts */
+static int echoAt(const Near*q,const Dly*d,int a,int*s,int*one){int k,r;
+  for(k=0;k<=d->rep;k++){r=a-k*d->time;if(r<0)break;if((r=noteIn(q,r,one))<0)continue;*s=r;if(k){Cell*c=nearCell(q,r);if(echoVol(c->vol,d->vol,k)<1)continue;}return k;}
+  return -1;}
+static void cellAt(int abs,int t,Cell*o){const Dly*d=&song.dly[mst(t)];Near q;int k,s,one,k1,s1,one1;Cell x;
+  cellRaw(abs,t,o);if(!d->on||(o->note&&o->note!=NOTEOFF))return;
+  nearBy(&q,t,abs-1-d->rep*d->time-DBACK,abs+DBACK);if(!q.n)return;
+  k=echoAt(&q,d,abs,&s,&one);if(!k)return;
+  if(k>0&&abs-k*d->time==s){cellRaw(s,t,&x);o->note=x.note;o->ins=x.ins;o->vol=echoVol(x.vol,d->vol,k);if(o->vol>16)o->vol=16;if(x.fx==14&&!o->fx){o->fx=14;o->par=x.par;}return;}
+  if(o->note||!abs)return;
+  k1=echoAt(&q,d,abs-1,&s1,&one1);if(k1>0&&!one1&&(k<0||k!=k1||s!=s1)){int r;for(r=s1+k1*d->time;r<abs;r++){Cell*c=nearCell(&q,r);if(c&&c->note&&c->note!=NOTEOFF)return;}o->note=NOTEOFF;}}
 static int tpEmpty(int tp){int r;for(r=0;r<PROWS;r++)if(cellFull(&cells[tp][r]))return 0;return 1;}
 static int tpLen(int tp){int r=PROWS;while(r>0&&!cellFull(&cells[tp][r-1]))r--;return r;}        /* benutzte Zeilen */
-static int tpUsed(int tp){int i;for(i=0;i<song.np;i++)if(song.part[i].tp==tp)return 1;return 0;}
+static int tpHold=-1;              /* gerade in Arbeit, gilt als belegt */
+static int tpUsed(int tp){int i;if(tp==tpHold)return 1;for(i=0;i<song.np;i++)if(song.part[i].tp==tp||song.part[i].tp2==tp)return 1;return 0;}
 static int freeTp(void){int i;for(i=0;i<NTP;i++)if(!tpUsed(i)&&tpEmpty(i))return i;return NONE;}
 static int addPart(int st,int len,int off,int trk,int tp,int trn){
-  Part*p;if(song.np>=NPART)return -1;p=&song.part[song.np];p->st=st;p->len=len;p->off=off;p->trk=trk;p->tp=tp;p->trn=trn;p->ins=0;mset(p->name,0,PNAME);return song.np++;}
+  Part*p;if(song.np>=NPART)return -1;p=&song.part[song.np];p->st=st;p->len=len;p->off=off;p->trk=trk;p->tp=tp;p->trn=trn;p->ins=0;p->tp2=NONE;mset(p->name,0,PNAME);return song.np++;}
 /* Kopie eines Parts an anderer Stelle: Instrument und Name mitnehmen */
-static void likePart(int i,const Part*q){song.part[i].ins=q->ins;mcpy(song.part[i].name,q->name,PNAME);}
+static void likePart(int i,const Part*q){song.part[i].ins=q->ins;song.part[i].tp2=q->tp2;mcpy(song.part[i].name,q->name,PNAME);}
 static void delPart(int i){for(;i<song.np-1;i++)song.part[i]=song.part[i+1];song.np--;}
 static int topPart(int i){Part p=song.part[i];delPart(i);song.part[song.np++]=p;return song.np-1;}
 
@@ -378,12 +417,12 @@ static int flatten(int max){
     mpt[p][t]=i;}
   return n;
 }
-static int lastIns(void){int i,p,r,m=0;for(i=0;i<song.np;i++)if(song.part[i].ins>m)m=song.part[i].ins;for(i=0;i<TRACKS;i++)if(song.tins[i]>m)m=song.tins[i];for(i=m+1;i<NINS;i++)if(ins[i].len||ins[i].own||ins[i].name[0])m=i;
+static int lastIns(void){int i,p,r,m=0;for(i=0;i<KIT;i++)if(song.kit[i].ins>m)m=song.kit[i].ins;for(i=0;i<song.np;i++)if(song.part[i].ins>m)m=song.part[i].ins;for(i=0;i<TRACKS;i++)if(song.tins[i]>m)m=song.tins[i];for(i=m+1;i<NINS;i++)if(ins[i].len||ins[i].own||ins[i].name[0])m=i;
   for(p=0;p<NTP;p++)for(r=0;r<PROWS;r++)if(cells[p][r].ins>m&&cells[p][r].ins<NINS)m=cells[p][r].ins;return m;}
 /* Anhang "STRK" Version 3: Parts, Inhalte, Instrumente */
 static void eChunk(Out*w,int li){
   u8 h[10];int i,r,mx=0,lang=0;
-  for(i=0;i<song.np;i++){if(song.part[i].tp>mx)mx=song.part[i].tp;if(song.part[i].len+song.part[i].off>ROWS)lang=1;}
+  for(i=0;i<song.np;i++){if(song.part[i].tp>mx)mx=song.part[i].tp;if(song.part[i].tp2!=NONE&&song.part[i].tp2>mx)mx=song.part[i].tp2;if(song.part[i].len+song.part[i].off>ROWS)lang=1;}
   for(i=0;i<=mx;i++)if(tpLen(i)>ROWS)lang=1;                 /* nur mit langen Parts das neue Format 5, sonst bleibt der Song fuer 0.8 lesbar */
   e32(w,0x5354524b);eb(w,lang?"\0\5":"\0\4",2);
   h[0]=song.speed;h[1]=song.mode;h[2]=mx;h[3]=li;eb(w,h,4);eb(w,song.name,24);e32(w,poolLen);
@@ -400,6 +439,8 @@ static void eChunk(Out*w,int li){
   if(i<song.np){e32(w,0x504e414d);for(i=0;i<song.np;i++)eb(w,song.part[i].name,PNAME);}
   for(i=1;i<=li&&!ins[i].env;)i++;                     /* ebenso die ADSR-Werte */
   if(i<=li){e32(w,0x41445352);for(i=1;i<=li;i++)eb(w,&ins[i].env,5);}
+  for(i=0;i<TRACKS&&!song.drum[i]&&!song.dly[i].on;)i++;                  /* Drumspuren und Delay */
+  if(i<TRACKS){e32(w,0x4452554d);eb(w,song.drum,TRACKS);eb(w,song.kit,KIT*2);eb(w,song.dly,TRACKS*4);for(i=0;i<song.np;i++)eb(w,&song.part[i].tp2,1);}
 }
  static u8 mpt[NPOS][TRACKS];
 /* liefert Groesse, 0 = mehr als 127 verschiedene Spalten */
@@ -477,6 +518,11 @@ static int readChunk(const u8*f,u32 n){
     if(ver>1&&f[q+43]){r=f[q+43]&127;ins[i].own=1;ins[i].pool=f[q+43]>>7;mcpy(mrel[i],f+q+44,r*4);q+=r*4;}}
   if(ver>=4&&song.np==np&&e-q>=4+(u32)np*PNAME&&g32(f+q)==0x504e414d)for(i=0,q+=4;i<np;i++,q+=PNAME){char*d=song.part[i].name;mcpy(d,f+q,PNAME-1);d[PNAME-1]=0;for(r=0;d[r];r++)if((d[r]&127)<32||d[r]==127)d[r]='.';}
   if(ver>=4&&e-q>=4+(u32)li*5&&g32(f+q)==0x41445352)for(i=1,q+=4;i<=li;i++,q+=5){Ins*x=&ins[i];mcpy(&x->env,f+q,5);x->env&=1;if(x->sus>64)x->sus=64;}
+  if(ver>=4&&song.np==np&&e-q>=4+TRACKS*5+KIT*2+(u32)np&&g32(f+q)==0x4452554d){q+=4;
+    for(i=0;i<TRACKS;i++){u8 d=f[q+i];song.drum[i]=d>2||(d&&i&&song.drum[i-1]==2)?0:d;}if(song.drum[TRACKS-1]==2)song.drum[TRACKS-1]=1;q+=TRACKS;
+    for(i=0;i<KIT;i++,q+=2){song.kit[i].ins=f[q]<NINS?f[q]:0;song.kit[i].note=f[q+1]&&f[q+1]<=NOTEMAX?f[q+1]:25;}
+    for(i=0;i<TRACKS;i++,q+=4){Dly*d=&song.dly[i];mcpy(d,f+q,4);d->on&=1;if(d->time<1||d->time>32)d->time=4;if(d->vol<10||d->vol>90)d->vol=50;if(d->rep<1||d->rep>8)d->rep=3;}
+    for(i=0;i<np;i++){Part*p=&song.part[i];p->tp2=f[q+i]<=mx&&f[q+i]!=p->tp&&song.drum[p->trk]?f[q+i]:NONE;for(r=0;r<i;r++)if(song.part[r].tp==p->tp){p->tp2=song.part[r].tp2;break;}}q+=np;}
   if(ver<3)for(i=song.np-1;i>=0;i--)if(tpEmpty(song.part[i].tp))delPart(i);
   reindex();return 1;
 }

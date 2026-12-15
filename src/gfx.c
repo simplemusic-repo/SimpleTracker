@@ -29,7 +29,7 @@ static int slen(const char*s){int n=0;while(s[n])n++;return n;}
 static int tw(int f,const char*s){int w=0;while(*s)w+=cw(f,*s++);return w;}
 static int fit(int f,const char*s,int w){int n=0;while(s[n]&&(w-=cw(f,s[n]))>=0)n++;return n;}       /* Zeichen, die in w Pixel passen */
 /* Fenster: alles zeichnet in das aktuelle, Koordinaten ab Innenkante */
-enum {MAIN,SMP,SNG,LST,SND,MAC,SET,ASK,POP,NW};
+enum {MAIN,SMP,SNG,LST,SND,MAC,SET,DLY,ASK,POP,NW};
 typedef struct {P w,rp;int ox,oy,iw,ih;} Win;
 static Win wn[NW]; static P rp; static int ox,oy,cwin;
 static void to(int i){cwin=i;rp=wn[i].rp;ox=wn[i].ox;oy=wn[i].oy;}

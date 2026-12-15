@@ -177,19 +177,28 @@ static void drawSet(void){int w=wn[SET].iw,h=wn[SET].ih,i;static const char*cons
   tx(BOLD,8,78,"Klang bei 7 und 8 Spuren",TXT);for(i=0;i<4;i++)btn(C_RATE,i,8+i*82,94,78,20,r[i],cfg[3]==i);tx(SMALL,8,118,"Höher klingt klarer und kostet mehr Rechenzeit.",TXT);
   tx(BOLD,8,136,"Auflösung",TXT);drop(C_SIZE,0,8,152,180,rtg?modeName():"Amiga-Chipsatz 640 x 512",1);
   p=add(p,"Jetzt: ");p=add(p,num(SW));p=add(p," x ");p=add(p,num(SH));p=add(p,rtg?", Grafikkarte, 256 Farben":", Amiga-Chipsatz, 16 Farben");tx(SMALL,8,176,b,TXT);to(MAIN);}
+/* Delay einer Spur */
+static int dlyT;
+static void drawDly(void){int w=wn[DLY].iw,h=wn[DLY].ih,o=cwin;Dly*d=&song.dly[dlyT];char b[40],*p=b;if(!wn[DLY].w)return;to(DLY);zclr(DLY);rect(0,0,w,h,PANEL);
+  p=add(p,"Spur ");p=add(p,num(dlyT+1));tx(BOLD,10,12,b,TXT);btn(C_DLY,dlyT|64,w-100,8,90,20,d->on?"Eingeschaltet":"Ausgeschaltet",d->on);
+  tx(UI,10,42,"Zeit (Zeilen)",TXT);spin(C_DTIME,w-66,39,56,num(d->time));
+  tx(UI,10,66,"Lautstärke je Echo %",TXT);spin(C_DVOL,w-66,63,56,num(d->vol));
+  tx(UI,10,90,"Wiederholungen",TXT);spin(C_DREP,w-66,87,56,num(d->rep));to(o);}
+
 /* kleines Fenster fuer einen Namen */
 static char askB[24]; static int askWhat;
 static void drawAsk(void){int w=wn[ASK].iw,h=wn[ASK].ih;to(ASK);zclr(ASK);rect(0,0,w,h,PANEL);
   if(askWhat==2){tx(UI,10,12,"Ist das Bild in Ordnung?",TXT);tx(SMALL,10,28,"Ohne Antwort geht es nach 10 Sekunden zurück.",TXT);btn(C_KEEP,2,10,h-25,82,19,"Speichern",0);btn(C_KEEP,1,98,h-25,82,19,"Benutzen",0);btn(C_KEEP,0,w-92,h-25,82,19,"Zurück",0);to(MAIN);return;}
   field(ASK,askB,askWhat?20:PNAME-1,10,12,w-20);btn(C_OK,ASK,w-176,h-25,80,19,"OK",0);btn(C_CANCEL,ASK,w-92,h-25,82,19,"Abbrechen",0);to(MAIN);}
-static void openTool(int i){static const s16 g[NW][4]={{0},{-1,60,380,400},{-1,70,360,330},{-1,60,300,380},{-1,50,584,372},{-1,60,290,380},{-1,80,344,192},{-1,180,280,72},{0}};
-  static const char*const t[NW]={0,"Samples","Song öffnen","Instrumente","Sample-Editor","TFMX-Makro","Einstellungen","Name",0};int w=g[i][2],h=g[i][3],x=(SW-w)/2;
+static void openTool(int i){static const s16 g[NW][4]={{0},{-1,60,380,400},{-1,70,360,330},{-1,60,300,380},{-1,50,584,372},{-1,60,290,380},{-1,80,344,192},{-1,150,250,116},{-1,180,280,72},{0}};
+  static const char*const t[NW]={0,"Samples","Song öffnen","Instrumente","Sample-Editor","TFMX-Makro","Einstellungen","Delay","Name",0};int w=g[i][2],h=g[i][3],x=(SW-w)/2;
   if(wn[i].w){WindowToFront(wn[i].w);ActivateWindow(wn[i].w);return;}
   if(i==LST||i==MAC)x=SW-w-30;
   if(!openWin(i,x,g[i][1],w,h,i==SNG&&sngSave?"Song speichern":i==ASK?(askWhat==2?"Auflösung":askWhat?"Songname":"Name des Parts"):t[i])){status("Fenster geht nicht auf (Speicher?)");return;}
-  if(i==SMP){drawSmp();if(!dr[0].n)rereadSmp();}else if(i==SNG){drawSng();rereadSng();}else if(i==LST)drawLst();else if(i==SND)drawSnd();else if(i==MAC)drawMac();else if(i==SET)drawSet();else drawAsk();
+  if(i==SMP){drawSmp();if(!dr[0].n)rereadSmp();}else if(i==SNG){drawSng();rereadSng();}else if(i==LST)drawLst();else if(i==SND)drawSnd();else if(i==MAC)drawMac();else if(i==SET)drawSet();else if(i==DLY)drawDly();else drawAsk();
   drawTools();}
 static void shutTool(int i){if(!wn[i].w)return;if(i==SMP){smpKeep(1);insQuiet(curIns);}if(edWin==i)edWin=-1;zclr(i);closeWin(i);if(i==SNG)drawTools();ActivateWindow(wn[MAIN].w);drawTools();}
 /* nach einem Wechsel von Instrument/Song alle offenen Fenster nachziehen */
-static void syncWins(void){if(wn[SMP].w){smpHead();smpInfo();}if(wn[LST].w)drawLst();if(wn[SND].w)drawSnd();if(wn[MAC].w){drawMac();}to(MAIN);}
+static void syncWins(void){if(wn[SMP].w){smpHead();smpInfo();}if(wn[LST].w)drawLst();if(wn[SND].w)drawSnd();if(wn[MAC].w){drawMac();}if(wn[DLY].w){if(dlyT>=NT)dlyT=0;drawDly();}to(MAIN);}
+#define yesN yes                  /* liefert bei mehreren Knoepfen deren Nummer, 0 = der letzte */
 static int yes(const char*txt,const char*gad){static u32 es[5];es[0]=20;es[1]=0;es[2]=(u32)"Simple Tracker";es[3]=(u32)txt;es[4]=(u32)gad;return EasyRequestArgs(wn[cwin].w?wn[cwin].w:wn[MAIN].w,es,0,0);}
