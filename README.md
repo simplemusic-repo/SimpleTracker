@@ -64,7 +64,7 @@ In den Einstellungen gibt es sieben Farbschemen, die Mischrate und die Auflösun
 ## Loslegen
 
 1. Den Ordner [`bin`](bin) auf den Amiga kopieren und `SimpleTracker` per Icon starten.
-2. In der Iconleiste das Sample-Fenster öffnen und ein Sample wählen. Einen Ordner `SYS:ST-XX` öffnet er von selbst.
+2. In der Iconleiste das Sample-Fenster öffnen und ein Sample wählen. Ein Ordner `ST-XX` neben dem Programm oder auf `SYS:` öffnet sich von selbst.
 3. In der Spuransicht ins Leere doppelklicken und Noten setzen.
 4. Unten auf Abspielen klicken. Songs landen im Ordner `Songs` neben dem Programm.
 
@@ -72,7 +72,7 @@ Tasten, Effekte, Makros und Grenzen stehen in der **[Anleitung](ANLEITUNG.md)**.
 
 ## Stand
 
-Version 0.8. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz und unter AROS mit einer RTG-Grafikkarte.
+Version 0.8.1. Getestet im Emulator: als A1200 mit Kickstart 3.1 auf dem Chipsatz und unter AROS mit einer RTG-Grafikkarte.
 Mit Picasso96 selbst und auf echter Hardware noch nicht getestet.
 
 ## Selbst bauen
