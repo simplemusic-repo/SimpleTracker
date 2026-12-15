@@ -78,6 +78,8 @@ Es gibt zwei Arbeitsweisen. Der Mauszeiger zeigt, welche an ist, die Taste **A**
 (voreingestellt 1/4). Am rechten Ende ziehen macht die Note länger oder kürzer. Länger als das Sample klingt sie nur, wenn es eine
 Schleife hat. Auf einer Spur klingt immer nur eine Note, deshalb endet sie spätestens an der nächsten. Klänge mit Schleife enden außerdem
 mit ihrem Part. Auf der Tastatur klingen sie, solange die Taste gedrückt ist. Beim Durchklicken hören sie nach etwa einer Sekunde von selbst auf.
+Mehrere Tasten zusammen ergeben Akkorde: so viele Töne, wie der Song Spuren hat (4, 7 oder 8). Läuft der Song, werden dafür nur leere oder
+stumme Spuren benutzt, damit im Song nichts fehlt. Bei der Live-Aufnahme klingt immer nur ein Ton, weil eine Spur nur einen Ton zugleich hat.
 Anfassen und ziehen verschiebt in Rasterschritten, Rechtsklick löscht. Mit Shift ziehen wählt Noten mit einem Rahmen aus.
 
 **Maus:** Setzt keine neuen Noten. Ein Rahmen um die Noten wählt sie aus, Shift + Klick nimmt einzelne dazu oder heraus.

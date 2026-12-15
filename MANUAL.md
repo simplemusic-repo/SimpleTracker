@@ -80,6 +80,8 @@ There are two ways of working. The pointer shows which one is active, the key **
 Drag the right end to make the note longer or shorter. It only sounds longer than its sample if the sample has a loop.
 A track plays one note at a time, so a note ends at the next one at the latest. A sound with a loop also ends with its part.
 On the keyboard a sound with a loop lasts as long as you hold the key. When you click through sounds it stops by itself after about a second.
+Hold several keys to play chords: as many notes as the song has tracks (4, 7 or 8). While the song plays, only tracks that are empty or muted
+are used for this, so nothing is missing from the song. During live recording you hear one note at a time, because a track holds one note at a time.
 Drag a note to move it in grid steps, right-click to delete it. Hold Shift and drag to select notes with a frame.
 
 **Mouse:** Places no new notes. Drag a frame around notes to select them, Shift + click adds or removes a single note.

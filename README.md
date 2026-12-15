@@ -145,7 +145,7 @@ The program starts in English. German can be selected in the settings.
 
 ## Status
 
-v0.17. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
+v0.18. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
 Not yet tested on real hardware. See [Versions](docs/Release/README.md) for what has changed.
 
 ## Building it yourself
