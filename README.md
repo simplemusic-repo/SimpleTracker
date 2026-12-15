@@ -1,6 +1,6 @@
 # Simple Tracker
 
-Musik-Tracker für den Amiga, der TFMX-Dateien schreibt (`mdat.name` + `smpl.name`).
+Musik-Tracker für den Amiga. Speichert TFMX (`mdat.name` + `smpl.name`) und normale MODs (`mod.name`).
 Bedienung wie ProTracker, graue Oberfläche im FastTracker-Stil, dazu eine Spuransicht
 mit Blöcken und ein Noten-Editor mit Werte-Leiste wie in einem Sequencer.
 
@@ -35,18 +35,23 @@ Pattern, `SPUREN` (F4) und `NOTEN` (F5). Derselbe Knopf noch einmal führt zurü
 
 ### Spuren
 
-- Block mit der Maus ziehen = verschieben, ein Umriss zeigt das Ziel. Mit Shift beim Loslassen = kopieren.
-  Blöcke rasten auf ganze Positionen ein, über das Songende hinaus wird der Song länger.
-  Für ein feineres Raster `ZEILEN` verkleinern, zum Beispiel auf 16.
+Freie Parts auf einer Zeitleiste. Die Aufteilung in Patterns passiert unsichtbar beim Abspielen und Speichern.
+
+- Part ziehen = verschieben, zeilengenau, auch auf eine andere Spur. Mit Shift beim Loslassen = kopieren.
+  Am linken oder rechten Rand ziehen = kürzen oder verlängern (bis 64 Zeilen).
+- `RASTER` links im Panel stellt ein, auf wie viele Zeilen Parts einrasten (1 bis 64).
+- Parts dürfen sich überlappen. Der zuletzt bewegte liegt oben. Wo er leer ist, klingt der untere durch.
+- Doppelklick auf einen Part öffnet ihn im Noten-Editor, Return im Pattern. Doppelklick ins Leere = neuer Part.
+- `TEILEN` schneidet an der gelben Marke (Klickstelle). Kopien teilen sich den Inhalt, `TRENNEN` macht einen Part unabhängig.
+- `POS.x2` verdoppelt die aktuelle Position auf allen Spuren.
+- `ZOOM`: links klicken = größer, rechts = kleiner. Balken unter den Spuren = scrollen. Strg + Cursor schiebt den Part im Raster.
 - `M` und `S` links: Mute und Solo je Spur. In der Pattern-Ansicht: Spurkopf links anklicken = Mute, rechts = Solo.
-- Doppelklick öffnet den Block im Noten-Editor, Return im Pattern.
-- Kopien teilen sich ein Pattern. `TRENNEN` gibt dem Block ein eigenes.
 - `ZURUECK` oder Strg+Z nimmt bis zu zwölf Schritte zurück.
 
 ### Noten
 
 Links klicken setzt eine Note, ziehen verschiebt sie in Zeit und Tonhöhe, rechts klicken löscht.
-Cursor hoch/runter scrollt, mit Shift um eine Oktave, Tab wechselt die Spur. Strg+Z geht auch hier.
+Cursor hoch/runter scrollt, mit Shift um eine Oktave, Tab springt zum nächsten Part. Strg+Z geht auch hier.
 
 ### Werte-Leiste
 
@@ -54,10 +59,24 @@ Unten in beiden Ansichten. Das Dropdown links unten wählt den Wert: Lautstärke
 Feinstimmung, Gleiten, Vibrato-Tempo, Vibrato-Tiefe, Ein-/Ausblenden, Lautstärke-Effekt.
 Links ziehen malt, rechts ziehen löscht. Pro Zeile ist ein Effekt möglich, belegte Zeilen sind mit einem kleinen Punkt markiert.
 
-## 7 Stimmen
+## Modus und Formate
 
-Der Knopf `7 ST.` schaltet von 4 auf 7 Spuren. Spur 4 bis 7 werden per Software auf einen
-Paula-Kanal gemischt (17,5 kHz ab 68020, 8 kHz auf dem 68000), wie beim 7-Stimmen-Modus von TFMX.
+Der Knopf `MODUS` wählt die Spurzahl:
+
+| Modus | Speichern als |
+|---|---|
+| 4 Spuren | TFMX oder MOD (M.K.), Auswahl bei `SPEICHERN` |
+| 7 Spuren | TFMX (7-Stimmen-Modus) |
+| 8 Spuren | MOD (8CHN) |
+
+Ab 7 Spuren werden Spur 4 und höher per Software auf einen Paula-Kanal gemischt (17,5 kHz ab 68020, 8 kHz auf dem 68000).
+Beim Wechsel auf weniger Spuren werden die übrigen nur ausgeblendet.
+
+MOD kennt keine Klang-Makros. Abklingen, Ausklingen und Lautstärken werden deshalb beim Speichern ausgerechnet und als
+Lautstärke-Befehle geschrieben. Vibrato aus der Seite `KLANG` geht im MOD verloren, Vibrato im Pattern (`4xy`) bleibt.
+MOD kann 31 Instrumente und die Noten C-1 bis B-3, andere Noten werden oktaviert.
+
+`SONG LADEN` öffnet auch fremde MODs mit 4 oder 8 Spuren. Übernommen werden Noten, Samples, Grundtempo, Positionssprünge und die Effekte 3, 4, A und C.
 
 ## Makro-Editor
 
@@ -72,7 +91,8 @@ Die Makros bleiben erhalten. Das Original wird nicht verändert, solange man nic
 
 ## Grenzen
 
-- 127 Instrumente, 128 Positionen, höchstens 127 verschiedene Spur-Patterns pro Song beim Speichern
+- 127 Instrumente, 400 Parts, 128 Positionen zu 64 Zeilen
+- TFMX: höchstens 127 verschiedene Abschnitte (Spur × Position), MOD: höchstens 100 Patterns
 - Zufalls- und SID-Makrobefehle werden gespeichert, aber nicht abgespielt
 - Beim Import: ein Effekt pro Zeile, Songs mit BPM-Tempo werden auf 50 Hz gerundet, sehr lange Songs gekürzt
 
