@@ -2,7 +2,7 @@
 
 Musik-Tracker für den Amiga, der TFMX-Dateien schreibt (`mdat.name` + `smpl.name`).
 Bedienung wie ProTracker, graue Oberfläche im FastTracker-Stil, dazu eine Spuransicht
-mit Blöcken und einer Lautstärke-Leiste unter den Noten.
+mit Blöcken und ein Noten-Editor mit Werte-Leiste wie in einem Sequencer.
 
 Kickstart 2.0 oder neuer, ab 68000. Getestet im Emulator: A1200, 2 MB Chip, 8 MB Fast, Kickstart 3.1.
 Das fertige Programm liegt in `bin/SimpleTracker`.
@@ -13,6 +13,8 @@ Das fertige Programm liegt in `bin/SimpleTracker`.
 |---|---|
 | Y–M / Q–P | Noten (untere / obere Oktave) |
 | F1–F3 | Oktave |
+| F4, F5 | Spuren, Noten |
+| Strg + Z | zurücknehmen (Spuren, Noten, Werte) |
 | F6–F10 | Zeile 0, 16, 32, 48, 63 |
 | Leertaste | Stop / Edit an und aus |
 | Cursor, Tab | bewegen, nächste Spur |
@@ -21,20 +23,40 @@ Das fertige Programm liegt in `bin/SimpleTracker`.
 | Taste links neben Y (<) | Note loslassen (`===`) |
 | rechte Amiga / rechte Alt | Song / Pattern spielen |
 
-Rechte Maustaste auf `-` und `+` ändert in Zehnerschritten. Klick auf einen Spurkopf schaltet die Spur stumm.
+Rechte Maustaste auf `-` und `+` ändert in Zehnerschritten.
 
 ## Effekte
 
 `3xx` zur Note gleiten, `4xy` Vibrato, `Axy` lauter/leiser, `Cxx` Lautstärke, `Exx` Feinstimmung
 
-## Spuransicht
+## Drei Ansichten
 
-Block anklicken = auswählen, ziehen = verschieben, mit Shift = kopieren, Doppelklick = Pattern öffnen.
-Unten die Lautstärke jeder Note mit der Maus ziehen.
+Pattern, `SPUREN` (F4) und `NOTEN` (F5). Derselbe Knopf noch einmal führt zurück zum Pattern.
+
+### Spuren
+
+- Block mit der Maus ziehen = verschieben, ein Umriss zeigt das Ziel. Mit Shift beim Loslassen = kopieren.
+  Blöcke rasten auf ganze Positionen ein, über das Songende hinaus wird der Song länger.
+  Für ein feineres Raster `ZEILEN` verkleinern, zum Beispiel auf 16.
+- `M` und `S` links: Mute und Solo je Spur. In der Pattern-Ansicht: Spurkopf links anklicken = Mute, rechts = Solo.
+- Doppelklick öffnet den Block im Noten-Editor, Return im Pattern.
+- Kopien teilen sich ein Pattern. `TRENNEN` gibt dem Block ein eigenes.
+- `ZURUECK` oder Strg+Z nimmt bis zu zwölf Schritte zurück.
+
+### Noten
+
+Links klicken setzt eine Note, ziehen verschiebt sie in Zeit und Tonhöhe, rechts klicken löscht.
+Cursor hoch/runter scrollt, mit Shift um eine Oktave, Tab wechselt die Spur. Strg+Z geht auch hier.
+
+### Werte-Leiste
+
+Unten in beiden Ansichten. Das Dropdown links unten wählt den Wert: Lautstärke, Tonhöhe, Instrument,
+Feinstimmung, Gleiten, Vibrato-Tempo, Vibrato-Tiefe, Ein-/Ausblenden, Lautstärke-Effekt.
+Links ziehen malt, rechts ziehen löscht. Pro Zeile ist ein Effekt möglich, belegte Zeilen sind mit einem kleinen Punkt markiert.
 
 ## 7 Stimmen
 
-Der Knopf `7 STIMMEN` schaltet von 4 auf 7 Spuren. Spur 4 bis 7 werden per Software auf einen
+Der Knopf `7 ST.` schaltet von 4 auf 7 Spuren. Spur 4 bis 7 werden per Software auf einen
 Paula-Kanal gemischt (17,5 kHz ab 68020, 8 kHz auf dem 68000), wie beim 7-Stimmen-Modus von TFMX.
 
 ## Makro-Editor
