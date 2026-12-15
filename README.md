@@ -1,105 +1,77 @@
 # Simple Tracker
 
-Musik-Tracker für den Amiga. Speichert TFMX (`mdat.name` + `smpl.name`) und normale MODs (`mod.name`).
-Bedienung wie ProTracker, graue Oberfläche im FastTracker-Stil, dazu eine Spuransicht
-mit Blöcken und ein Noten-Editor mit Werte-Leiste wie in einem Sequencer.
+**Ein Tracker für den Amiga, der sich wie ein Sequencer bedienen lässt.**
+Freie Parts auf einer Zeitleiste, eine Klavierrolle mit Werte-Leiste und trotzdem scrollende Patterns wie im ProTracker.
+Speichert TFMX mit 4 oder 7 Stimmen und normale MODs mit 4 oder 8 Spuren.
 
-Kickstart 2.0 oder neuer, ab 68000. Getestet im Emulator: A1200, 2 MB Chip, 8 MB Fast, Kickstart 3.1.
-Das fertige Programm liegt in `bin/SimpleTracker`.
+![Spuransicht mit sieben Spuren, Parts und Lautstärke-Leiste](docs/spuren.png)
 
-## Tasten
+## Auf einen Blick
 
-| Taste | Funktion |
+| | |
 |---|---|
-| Y–M / Q–P | Noten (untere / obere Oktave) |
-| F1–F3 | Oktave |
-| F4, F5 | Spuren, Noten |
-| Strg + Z | zurücknehmen (Spuren, Noten, Werte) |
-| F6–F10 | Zeile 0, 16, 32, 48, 63 |
-| Leertaste | Stop / Edit an und aus |
-| Cursor, Tab | bewegen, nächste Spur |
-| Shift + Cursor links/rechts | Position wechseln |
-| Entf, Backspace, Return | löschen, Zeile zurück, Zeile einfügen |
-| Taste links neben Y (<) | Note loslassen (`===`) |
-| rechte Amiga / rechte Alt | Song / Pattern spielen |
+| **Spuren** | Parts zeilengenau verschieben, kopieren, kürzen, teilen und überlappen lassen |
+| **Noten** | Klavierrolle mit der Maus, darunter Lautstärke, Tonhöhe, Vibrato und mehr |
+| **Pattern** | Scrollende Patterns und Noteneingabe wie im ProTracker |
+| **Instrumente** | Samples laden (RAW und IFF 8SVX), je Spur oder je Part zuweisen, eigene TFMX-Makros |
+| **Formate** | TFMX (4 und 7 Stimmen), MOD (4 und 8 Spuren), beides laden und speichern |
+| **System** | Kickstart 2.0 oder neuer, ab 68000 |
 
-Rechte Maustaste auf `-` und `+` ändert in Zehnerschritten.
+## Spuransicht
 
-## Effekte
+Parts liegen frei auf der Zeitleiste, auch krumm und übereinander. Wo der obere Part leer ist, klingt der untere durch.
+Die Aufteilung in Patterns erledigt der Tracker unsichtbar beim Abspielen und Speichern.
 
-`3xx` zur Note gleiten, `4xy` Vibrato, `Axy` lauter/leiser, `Cxx` Lautstärke, `Exx` Feinstimmung
+- **Ziehen** verschiebt einen Part, mit **Shift** wird kopiert. An den Rändern ziehen kürzt oder verlängert.
+- **M** und **S** schalten jede Spur stumm oder solo.
+- **Strg + Z** nimmt bis zu zwölf Schritte zurück.
 
-## Drei Ansichten
+Ganz links bekommt jede Spur ihr Instrument: auf den Namen klicken, Sample auswählen, fertig.
 
-Pattern, `SPUREN` (F4) und `NOTEN` (F5). Derselbe Knopf noch einmal führt zurück zum Pattern.
+![Auswahl des Instruments für eine Spur](docs/instrument.png)
 
-### Spuren
+## Noten-Editor
 
-Freie Parts auf einer Zeitleiste. Die Aufteilung in Patterns passiert unsichtbar beim Abspielen und Speichern.
+Ein Doppelklick auf einen Part öffnet die Klavierrolle. Links klicken setzt eine Note, ziehen verschiebt sie, rechts klicken löscht.
+Unten links lässt sich für genau diesen Part ein anderes Instrument wählen.
 
-- Part ziehen = verschieben, zeilengenau, auch auf eine andere Spur. Mit Shift beim Loslassen = kopieren.
-  Am linken oder rechten Rand ziehen = kürzen oder verlängern (bis 64 Zeilen).
-- `RASTER` links im Panel stellt ein, auf wie viele Zeilen Parts einrasten (1 bis 64).
-- Parts dürfen sich überlappen. Der zuletzt bewegte liegt oben. Wo er leer ist, klingt der untere durch.
-- Doppelklick auf einen Part öffnet ihn im Noten-Editor, Return im Pattern. Doppelklick ins Leere = neuer Part.
-- Instrument der Spur: ganz links auf den Namen klicken und eins der geladenen Samples wählen. Es gilt für alle Noten der Spur.
-  `je Note` nimmt wieder die Instrumente aus dem Pattern, zum Beispiel für Schlagzeug.
-- Instrument eines Parts: Feld unten links unter dem Werte-Dropdown, auch im Noten-Editor. Es geht vor dem der Spur,
-  `=SPUR` hebt es auf. Parts mit eigenem Instrument haben oben rechts einen grünen Punkt.
-- `TEILEN` schneidet an der gelben Marke (Klickstelle). Kopien teilen sich den Inhalt, `TRENNEN` macht einen Part unabhängig.
-- `POS.x2` verdoppelt die aktuelle Position auf allen Spuren.
-- `ZOOM`: links klicken = größer, rechts = kleiner. Balken unter den Spuren = scrollen. Strg + Cursor schiebt den Part im Raster.
-- `M` und `S` links: Mute und Solo je Spur. In der Pattern-Ansicht: Spurkopf links anklicken = Mute, rechts = Solo.
-- `ZURUECK` oder Strg+Z nimmt bis zu zwölf Schritte zurück.
+![Noten-Editor mit Klavierrolle und Lautstärke](docs/noten.png)
 
-### Noten
+Die Leiste unter den Noten zeigt einen von neun Werten. Das Dropdown wählt, welchen: Lautstärke, Tonhöhe, Instrument,
+Feinstimmung, Gleiten, Vibrato-Tempo, Vibrato-Tiefe, Ein-/Ausblenden oder Lautstärke-Effekt. Mit der Maus ziehen malt die Werte.
 
-Links klicken setzt eine Note, ziehen verschiebt sie in Zeit und Tonhöhe, rechts klicken löscht.
-Cursor hoch/runter scrollt, mit Shift um eine Oktave, Tab springt zum nächsten Part. Strg+Z geht auch hier.
+![Dropdown mit den neun Werten](docs/werte.png)
 
-### Werte-Leiste
+## Patterns und Makros
 
-Unten in beiden Ansichten. Das Dropdown links unten wählt den Wert: Lautstärke, Tonhöhe, Instrument,
-Feinstimmung, Gleiten, Vibrato-Tempo, Vibrato-Tiefe, Ein-/Ausblenden, Lautstärke-Effekt.
-Links ziehen malt, rechts ziehen löscht. Pro Zeile ist ein Effekt möglich, belegte Zeilen sind mit einem kleinen Punkt markiert.
+Wer lieber tippt, nimmt die Pattern-Ansicht. Sie zeigt dieselbe Musik mit 4, 7 oder 8 Spuren nebeneinander.
+Auf der Seite `MAKRO` lässt sich jedes Instrument als TFMX-Makro Befehl für Befehl bearbeiten.
 
-## Modus und Formate
+![Pattern-Ansicht mit sieben Spuren, rechts der Makro-Editor](docs/pattern.png)
 
-Der Knopf `MODUS` wählt die Spurzahl:
+## Formate
+
+Der Knopf `MODUS` legt fest, mit wie vielen Spuren gearbeitet wird:
 
 | Modus | Speichern als |
 |---|---|
-| 4 Spuren | TFMX oder MOD (M.K.), Auswahl bei `SPEICHERN` |
-| 7 Spuren | TFMX (7-Stimmen-Modus) |
-| 8 Spuren | MOD (8CHN) |
+| 4 Spuren | TFMX oder MOD |
+| 7 Spuren | TFMX |
+| 8 Spuren | MOD |
 
-Ab 7 Spuren werden Spur 4 und höher per Software auf einen Paula-Kanal gemischt (17,5 kHz ab 68020, 8 kHz auf dem 68000).
-Beim Wechsel auf weniger Spuren werden die übrigen nur ausgeblendet.
+## Loslegen
 
-MOD kennt keine Klang-Makros. Abklingen, Ausklingen und Lautstärken werden deshalb beim Speichern ausgerechnet und als
-Lautstärke-Befehle geschrieben. Vibrato aus der Seite `KLANG` geht im MOD verloren, Vibrato im Pattern (`4xy`) bleibt.
-MOD kann 31 Instrumente und die Noten C-1 bis B-3, andere Noten werden oktaviert.
+1. [`bin/SimpleTracker`](bin/SimpleTracker) auf den Amiga kopieren und in der Shell starten.
+2. `SAMPLES` anklicken und ein Sample laden. Liegt ein Ordner `SYS:ST-XX` auf der Platte, öffnet er sich automatisch.
+3. `SPUREN` anklicken, ins Leere doppelklicken und Noten setzen.
+4. `SONG >` spielt ab, `SPEICHERN` legt den Song im Ordner `Songs` neben dem Programm ab.
 
-`SONG LADEN` öffnet auch fremde MODs mit 4 oder 8 Spuren. Übernommen werden Noten, Samples, Grundtempo, Positionssprünge und die Effekte 3, 4, A und C.
+Tasten, Effekte, Makro-Editor und Grenzen stehen in der **[Anleitung](ANLEITUNG.md)**.
 
-## Makro-Editor
+## Stand
 
-Seite `MAKRO`: Zeile anklicken und Befehl oder Parameter hexadezimal ändern. Return fügt eine Zeile ein,
-Entf löscht sie, Tab spielt eine Probenote, Esc beendet. Ohne eigenes Makro erzeugt die Seite `KLANG` das Makro
-automatisch. Ein Klick auf `EIGEN > AUTOMATIK` kehrt dahin zurück. Sample-Adressen zählen ab Anfang des Samples.
+Version 0.5. Getestet im Emulator als A1200 mit 2 MB Chip, 8 MB Fast und Kickstart 3.1, auf echter Hardware noch nicht.
 
-## Fremde TFMX-Songs
-
-`SONG LADEN` setzt fremde Songs (`mdat.*` mit passender `smpl.*`) in Patterns um, immer den ersten Subsong.
-Die Makros bleiben erhalten. Das Original wird nicht verändert, solange man nicht unter demselben Namen speichert.
-
-## Grenzen
-
-- 127 Instrumente, 400 Parts, 128 Positionen zu 64 Zeilen
-- TFMX: höchstens 127 verschiedene Abschnitte (Spur × Position), MOD: höchstens 100 Patterns
-- Zufalls- und SID-Makrobefehle werden gespeichert, aber nicht abgespielt
-- Beim Import: ein Effekt pro Zeile, Songs mit BPM-Tempo werden auf 50 Hz gerundet, sehr lange Songs gekürzt
-
-## Bauen
+## Selbst bauen
 
 `sh src/build.sh` (braucht `gcc-m68k-linux-gnu` und `python3`)
