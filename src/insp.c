@@ -1,10 +1,10 @@
 /* ---------- Inspektor ----------
    Links neben Spuren und Noten: alles, was fuer die gewaehlte Spur gilt (cfg[14] Bit 2). Im Pattern ausgeblendet, dort zaehlt jede Spaltenbreite. */
-enum {IN_KIND,IN_EDIT,IN_M,IN_S,IN_LR,IN_FLT,IN_DLY,IN_DON,IN_PMP,IN_PON,IN_CLOSE,IN_SW};
+enum {IN_KIND,IN_EDIT,IN_M,IN_S,IN_LR,IN_FLT,IN_DLY,IN_DON,IN_PMP,IN_PON,IN_CLOSE,IN_SW,IN_FX};
 static u32 inSig,inMix; static int inFy;
 static u32 inHash(void){int t=mst(trk);const Pump*p=&song.pump[t];const Dly*d=&song.dly[t];u32 h=t+1;int k=song.tins[t];
 #define HH(v) h=h*33+(u32)(v)
-  HH(song.drum[t]);HH(k);HH(ins[k].len);HH(ins[k].name[0]);HH(ins[k].name[1]);HH(uMute);HH(uSolo);HH(sideOf(t));HH(song.tflt[t]);HH(d->on);HH(d->time);HH(d->vol);HH(d->rep);HH(p->src);HH(p->dep);HH(p->len);HH(song.ttrn[t]);HH(song.toff[t]);HH(song.swing);HH(song.speed);HH(song.bpm);HH(NT);HH(cfg[11]);return h;}
+  HH(song.drum[t]);HH(k);HH(ins[k].len);HH(ins[k].name[0]);HH(ins[k].name[1]);HH(uMute);HH(uSolo);HH(sideOf(t));HH(song.tflt[t]);HH(song.tfx[t]);HH(d->on);HH(d->time);HH(d->vol);HH(d->rep);HH(p->src);HH(p->dep);HH(p->len);HH(song.ttrn[t]);HH(song.toff[t]);HH(song.swing);HH(song.speed);HH(song.bpm);HH(NT);HH(cfg[11]);return h;}
 static void inFader(void){int t=mst(trk),w=INW-66,v=song.mix[t],x=10,y=inFy;rect(4,y-1,INW-8,19,PANEL);rect(x,y+7,w,3,DARK);bevel(x+(w-13)*v/64,y,13,17,v==64?LIGHT:ACC,0);rect(x+(w-13)*v/64+6,y+3,1,11,DARK);{char b[8],*p=b;p=add(p,num((v*100+32)/64));add(p," %");txc(SMALL,x+w+4,y+4,44,b,TXT);}zone(C_INFD,0,4,y-1,w+12,19,0);}
 static void inHead(int y,const char*s){rect(4,y,INW-10,14,FLD);tx(BOLD,9,y+1,s,LCD);}
 /* Effektzeile: links Schalter, rechts Name und Werte, ein Klick oeffnet die Einstellung */
@@ -21,13 +21,14 @@ static void inDraw(void){int t=mst(trk),o=cwin,y=CY,k=song.tins[t],d=song.drum[t
   tx(UI,8,y+3,TX("Swing (song)","Swing (Song)"),TXT);{static const char*const n[2]={"1/16","1/8"};p=b;if(song.swing&15){p=add(p,n[song.swing>>4]);p=add(p," ");add(p,num(song.swing&15));}else add(p,TX("off","aus"));}bevel(W-58,y,50,17,PANEL,0);txw(SMALL,W-54,y+5,34,b,TXT);tri(W-20,y+7,4,1,TXT);zone(C_INB,IN_SW,W-58,y,50,17,0);y+=23;
   inHead(y,TX("Effects","Effekte"));y+=18;
   {const char*f=tr(ftN[song.tflt[t]]);inFx(y,song.tflt[t]!=0,IN_FLT,IN_FLT,"Filter",song.tflt[t]?f:"");}y+=19;
+  {const char*f=tr(fxN[song.tfx[t]]);inFx(y,song.tfx[t]!=0,IN_FX,IN_FX,TX("Sound","Klang"),song.tfx[t]?f:"");}y+=19;
   {const Dly*q=&song.dly[t];p=b;*p=0;if(q->on){p=add(p,frac(q->time));p=add(p,"  ");p=add(p,num(q->vol));add(p,"%");}inFx(y,q->on,IN_DON,IN_DLY,"Delay",b);}y+=19;
   {const Pump*q=&song.pump[t];p=b;*p=0;if(q->src){p=add(p,pd[clampi(q->len-1,0,3)]);p=add(p,"  ");add(p,insName(q->src));}b[39]=0;inFx(y,q->src!=0,IN_PON,IN_PMP,TX("Pump","Pumpen"),b);}
   to(o);}
 static void inTick(void){int o=cwin;if(!INW)return;if(inHash()!=inSig){inDraw();return;}if(inMix!=song.mix[mst(trk)]){inMix=song.mix[mst(trk)];to(MAIN);inFader();to(o);}}
 static void inCmd(int a,int right){int t=mst(trk);switch(a){
   case IN_KIND:cmd(C_TINSPOP,t,0);return;case IN_EDIT:cmd(C_EDINS,t,right);return;case IN_M:cmd(C_MUTE,t,0);return;case IN_S:cmd(C_SOLO,t,0);return;case IN_LR:mxPan(t);break;
-  case IN_FLT:mxCmd(MB_F<<4|t,right);return;case IN_DLY:cmd(C_DLY,t,1);return;case IN_DON:cmd(C_DLY,t|64,0);return;case IN_PMP:mxCmd(MB_P<<4|t,0);return;case IN_PON:mxCmd(MB_P<<4|t,song.pump[t].src!=0);return;
+  case IN_FLT:if(right)mxSetFlt(t,0);else{mxFxMenu(t,1);return;}break;case IN_FX:if(right)mxSetFx(t,0);else{mxFxMenu(t,2);return;}break;case IN_DLY:cmd(C_DLY,t,1);return;case IN_DON:cmd(C_DLY,t|64,0);return;case IN_PMP:mxCmd(MB_P<<4|t,0);return;case IN_PON:mxCmd(MB_P<<4|t,song.pump[t].src!=0);return;
   case IN_CLOSE:cmd(C_INSP,0,0);return;
   case IN_SW:{static const char*const n[6]={T2("1/16 light","1/16 leicht"),T2("1/16 medium","1/16 mittel"),T2("1/16 strong","1/16 stark"),T2("1/8 light","1/8 leicht"),T2("1/8 medium","1/8 mittel"),T2("1/8 strong","1/8 stark")};int i;popShut();item(TX("No swing","Kein Swing"),C_SWING,0,!song.swing);item(0,0,0,0);
       for(i=0;i<6;i++){int v=i<3?i+1:16|(i-2+(i==5));if((v&15)<song.speed)item(n[i],C_SWING,v,song.swing==v);}popOpen(scrX()-20,scrY()-30,130);return;}}

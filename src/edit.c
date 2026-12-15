@@ -81,7 +81,7 @@ static int pairFree(int t){int i;if(t+1>=NT){status(TX("There is no room for a s
 /* n = 0 normale Spur, 1 oder 2 Stimmen. Noten bleiben erhalten. */
 static void setDrum(int t,int n){int o=song.drum[t],i,k,r,np=song.np;
   if(o==n||slave(t))return;if(n==2&&!pairFree(t))return;stopPlay();Disable();
-  if(n==2&&!trkFree(t+1)){for(k=0;k==t||!trkFree(k);)k++;for(i=0;i<np;i++)if(song.part[i].trk==t+1)song.part[i].trk=k;song.tins[k]=song.tins[t+1];song.dly[k]=song.dly[t+1];song.mix[k]=song.mix[t+1];song.tflt[k]=song.tflt[t+1];song.pump[k]=song.pump[t+1];song.ttrn[k]=song.ttrn[t+1];song.toff[k]=song.toff[t+1];}
+  if(n==2&&!trkFree(t+1)){for(k=0;k==t||!trkFree(k);)k++;for(i=0;i<np;i++)if(song.part[i].trk==t+1)song.part[i].trk=k;song.tins[k]=song.tins[t+1];song.dly[k]=song.dly[t+1];song.mix[k]=song.mix[t+1];song.tflt[k]=song.tflt[t+1];song.pump[k]=song.pump[t+1];song.ttrn[k]=song.ttrn[t+1];song.toff[k]=song.toff[t+1];song.tfx[k]=song.tfx[t+1];}
   if(n==2){song.tins[t+1]=0;song.dly[t+1].on=0;}
   if(!o){                                                        /* Noten behalten ihr Instrument, der Inhalt wird dafuer eigenstaendig */
     for(i=0;i<np;i++){Part*p=&song.part[i];int e;if(p->trk!=t)continue;

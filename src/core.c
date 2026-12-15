@@ -16,6 +16,10 @@ typedef unsigned int u32; typedef int s32;
 #define NOTEOFF 255
 #define MSTEPS 96
 #define NOTEMAX 64
+#define NFX 7
+#define NCHD 10
+#define NOWN 12                 /* eigene Akkorde je Song */
+#define NREC 120
 
 typedef struct { u8 note,ins,vol,fx,par,pad; } Cell;   /* vol 0=leer, 1..16 */
 typedef struct {
@@ -51,6 +55,7 @@ typedef struct {
   Pump pump[TRACKS];
   s8 ttrn[TRACKS],toff[TRACKS];              /* Transponierung in Halbtoenen, Versatz in Takten des Players */
   u8 swing;                                  /* Takte, +16 = auf Achtel statt Sechzehntel */
+  u8 tfx[TRACKS],chd[NOWN][3];               /* Effekt der Spur; eigene Akkorde: Bit i = Halbton i+1 ueber dem Grundton */
   Part part[NPART];
 } Song;
 
@@ -97,10 +102,17 @@ static u16 pidx[NPART],pfrom[TRACKS+1];      /* Parts nach Spur sortiert, unten 
 static void reindex(void){int t,i,n=0;for(t=0;t<TRACKS;t++){pfrom[t]=n;for(i=0;i<song.np;i++)if(song.part[i].trk==t)pidx[n++]=i;}pfrom[TRACKS]=n;}
 static int cellFull(const Cell*c){return c->note||c->fx||c->par||c->ins||c->vol;}
 static u8 vB[NINS],vT[NINS],insCh[NINS];           /* gefilterte Varianten: Vorlage und Filter (flt.c); insCh = Instrument geaendert */
+/* Rezepte: f Filter, x Effekt, c Akkord. 1 bis 5 sind die reinen Filter wie in aelteren Songs */
+typedef struct {u8 f,x,c;} Rec; static Rec rec[NREC]={{0},{1},{2},{3},{4},{5}}; static int nRec=6;
+static int recGet(int f,int x,int c,int mk){int i;for(i=0;i<nRec;i++)if(rec[i].f==f&&rec[i].x==x&&rec[i].c==c)return i;if(!mk||nRec>=NREC)return -1;rec[nRec].f=f;rec[nRec].x=x;rec[nRec].c=c;return nRec++;}
+static const u32 chM[NCHD]={1,0x91,0x89,0x491,0x489,0x891,0xa1,0x49,0x81,0x1001};
 static int bI(int i){return i<NINS&&vB[i]?vB[i]:i;}
-static int slave(int t){return t>0&&song.drum[t-1]==2;}             /* Spur gehoert als zweite Stimme zur Drumspur davor */
-/* Variante von Instrument i mit Filter f, 0 = (noch) keine */
+/* Variante von Instrument i mit Rezept f, 0 = (noch) keine */
 static int vFind(int i,int f){int s;for(s=1;s<NINS;s++)if(vB[s]==i&&vT[s]==f)return ins[s].len?s:0;return 0;}
+/* Instrument i, wie es auf Spur t mit deren Filter und Effekt klingt */
+static int trkRec(int i,int t,int mk){const Rec*r=&rec[vB[i]?vT[i]:0];return recGet(r->f?r->f:song.tflt[t],r->x?r->x:song.tfx[t],r->c,mk);}
+static int trkVar(int i,int t){int k,s;if(!song.tflt[t]&&!song.tfx[t])return i;k=trkRec(i,t,0);s=k>0?vFind(bI(i),k):0;return s?s:i;}
+static int slave(int t){return t>0&&song.drum[t-1]==2;}             /* Spur gehoert als zweite Stimme zur Drumspur davor */
 static int mst(int t){return slave(t)?t-1:t;}
 static int dV(int t){return !song.drum[t]?0:song.drum[t]==2&&t+1<NT?2:1;}
 static Cell*vCell(const Part*p,int t,int r){Cell*a=&cells[p->tp][p->off+r],*b=p->tp2!=NONE?&cells[p->tp2][p->off+r]:0;
@@ -119,7 +131,7 @@ static void cellRaw(int abs,int t,Cell*o){
   int k;Cell*c=findCell(abs,t,&k);
   if(!c){mset(o,0,sizeof*o);return;}
   *o=*c; if(o->note&&o->note!=NOTEOFF){int i=song.drum[mst(t)]?0:song.part[k].ins?song.part[k].ins:song.tins[t],b=o->ins<NINS?vB[o->ins]:0;if(i){if(b!=i||!ins[o->ins].len)o->ins=i;}else if(b&&!ins[o->ins].len)o->ins=b;}
-  if(o->note&&o->note!=NOTEOFF&&song.tflt[mst(t)]&&o->ins<NINS&&!vB[o->ins]){int s=vFind(o->ins,song.tflt[mst(t)]);if(s)o->ins=s;}
+  if(o->note&&o->note!=NOTEOFF&&o->ins<NINS)o->ins=trkVar(o->ins,mst(t));
   if(o->note&&o->note!=NOTEOFF&&(song.part[k].trn||song.ttrn[mst(t)])){int n=o->note+song.part[k].trn+(song.drum[mst(t)]?0:song.ttrn[mst(t)]);while(n<1)n+=12;while(n>NOTEMAX)n-=12;o->note=n;}
 }
 /* ---- Delay: Echos entstehen beim Lesen der Zeile, im Part stehen sie nicht ---- */
@@ -488,10 +500,10 @@ static int flatten(int max){
 }
 static int lastIns(void){int i,p,r,m=0;for(i=0;i<KIT;i++)if(song.kit[i].ins>m)m=song.kit[i].ins;for(i=0;i<song.np;i++)if(song.part[i].ins>m)m=song.part[i].ins;for(i=0;i<TRACKS;i++)if(song.tins[i]>m)m=song.tins[i];for(i=m+1;i<NINS;i++)if(ins[i].len||ins[i].own||ins[i].name[0])m=i;
   for(p=0;p<NTP;p++)for(r=0;r<PROWS;r++)if(cells[p][r].ins>m&&cells[p][r].ins<NINS)m=cells[p][r].ins;return m;}
-#define MIXN (7+TRACKS*7)       /* mast, led, ch, mix, tflt, pump liegen im Song hintereinander */
-static int mixSet(void){int t;if(song.mast!=64||song.led||song.swing)return 1;for(t=0;t<TRACKS;t++)if(song.ttrn[t]||song.toff[t]||song.mix[t]!=64||song.tflt[t]||song.pump[t].src||(t<4&&song.ch[t]!=t))return 1;return 0;}
+#define MIXN (7+TRACKS*8+NOWN*3)       /* mast, led, ch, mix, tflt, pump liegen im Song hintereinander */
+static int mixSet(void){int t;if(song.mast!=64||song.led||song.swing)return 1;for(t=0;t<NOWN;t++)if(song.chd[t][0]|song.chd[t][1]|song.chd[t][2])return 1;for(t=0;t<TRACKS;t++)if(song.tfx[t]||song.ttrn[t]||song.toff[t]||song.mix[t]!=64||song.tflt[t]||song.pump[t].src||(t<4&&song.ch[t]!=t))return 1;return 0;}
 static void mixFix(void){int t,m=0;if(song.mast>64)song.mast=64;if(song.led>2)song.led=0;for(t=0;t<4;t++)m|=1<<(song.ch[t]&31);if(m!=15)for(t=0;t<4;t++)song.ch[t]=t;
-  for(t=0;t<TRACKS;t++){Pump*p=&song.pump[t];if(song.mix[t]>64)song.mix[t]=64;if(song.tflt[t]>5)song.tflt[t]=0;if(p->src>=NINS)p->src=0;if(p->dep>64)p->dep=42;if(p->len<1||p->len>8)p->len=3;if(song.ttrn[t]<-24||song.ttrn[t]>24)song.ttrn[t]=0;if(song.toff[t]<-15||song.toff[t]>15)song.toff[t]=0;}if(song.swing>31)song.swing=0;}
+  for(t=0;t<TRACKS;t++){Pump*p=&song.pump[t];if(song.mix[t]>64)song.mix[t]=64;if(song.tflt[t]>5)song.tflt[t]=0;if(song.tfx[t]>=NFX)song.tfx[t]=0;if(p->src>=NINS)p->src=0;if(p->dep>64)p->dep=42;if(p->len<1||p->len>8)p->len=3;if(song.ttrn[t]<-24||song.ttrn[t]>24)song.ttrn[t]=0;if(song.toff[t]<-15||song.toff[t]>15)song.toff[t]=0;}if(song.swing>31)song.swing=0;}
 /* Anhang "STRK" Version 3: Parts, Inhalte, Instrumente */
 static void eChunk(Out*w,int li){
   u8 h[10];int i,r,mx=0,lang=0;
@@ -519,7 +531,8 @@ static void eChunk(Out*w,int li){
   if(r){e32(w,0x53494453);h[0]=r;h[1]=sizeof(Sid);eb(w,h,2);for(i=1;i<=li;i++)if(sid[i].on&&ins[i].len){h[0]=i;eb(w,h,1);eb(w,&sid[i],sizeof(Sid));}}
   for(i=1,r=0;i<=li;i++)if(vB[i]&&ins[i].len)r++;                  /* gefilterte Varianten */
   if(r){e32(w,0x46494c54);h[0]=r;h[1]=3;eb(w,h,2);for(i=1;i<=li;i++)if(vB[i]&&ins[i].len){h[0]=i;h[1]=vB[i];h[2]=vT[i];eb(w,h,3);}}
-  if(mixSet()){e32(w,0x4d495852);h[0]=MIXN;eb(w,h,1);eb(w,&song.mast,MIXN);}                     /* Mischpult */
+  if(mixSet()){e32(w,0x4d495852);h[0]=MIXN;eb(w,h,1);eb(w,&song.mast,MIXN);}
+  if(nRec>6){e32(w,0x52435054);h[0]=nRec-6;eb(w,h,1);eb(w,&rec[6],(nRec-6)*3);}                     /* Mischpult */
 }
  static u8 mpt[NPOS][TRACKS];
 /* liefert Groesse, 0 = mehr als 127 verschiedene Spalten */
@@ -564,7 +577,7 @@ static u32 exportMdat(u8*o){
   e32(&w,0x5354524b);e32(&w,ck);
   return w.n;
 }
-static void insClear(void){int i;mset(vB,0,sizeof vB);mset(vT,0,sizeof vT);mset(insCh,0,sizeof insCh);mset(sid,0,sizeof sid);mset(ins,0,sizeof ins);mset(mrel,0,sizeof mrel);for(i=0;i<NINS;i++)ins[i].vol=64;}
+static void insClear(void){int i;nRec=6;mset(vB,0,sizeof vB);mset(vT,0,sizeof vT);mset(insCh,0,sizeof insCh);mset(sid,0,sizeof sid);mset(ins,0,sizeof ins);mset(mrel,0,sizeof mrel);for(i=0;i<NINS;i++)ins[i].vol=64;}
 static void fixCell(Cell*c){if(c->ins>=NINS)c->ins=0;if(c->vol>16)c->vol=0;if(c->note>NOTEMAX&&c->note!=NOTEOFF)c->note=0;c->fx&=15;}
 static void getIns(Ins*x,const u8*b){mcpy(x->name,b,21);x->name[21]=0;
   x->len=g32(b+22)&0x1fffe;x->ls=g32(b+26)&0x1fffe;x->ll=g32(b+30)&0x1fffe;
@@ -609,8 +622,10 @@ static int readChunk(const u8*f,u32 n){
     for(i=0;i<np;i++){Part*p=&song.part[i];p->tp2=f[q+i]<=mx&&f[q+i]!=p->tp&&song.drum[p->trk]?f[q+i]:NONE;for(r=0;r<i;r++)if(song.part[r].tp==p->tp){p->tp2=song.part[r].tp2;break;}}q+=np;}
   if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x54414b54){if(f[q+4]>=32)song.bpm=f[q+4];song.pend=f[q+5]&1;q+=6;}
   if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x53494453&&f[q+5]==sizeof(Sid)&&e-q>=6+(u32)f[q+4]*(sizeof(Sid)+1)){i=f[q+4];q+=6;while(i--){r=f[q];if(r&&r<=li){mcpy(&sid[r],f+q+1,sizeof(Sid));sidFix(&sid[r]);if(!ins[r].len)sid[r].on=0;}q+=1+sizeof(Sid);}}
-  if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x46494c54&&f[q+5]==3&&e-q>=6+(u32)f[q+4]*3){i=f[q+4];q+=6;while(i--){int b=f[q+1],t=f[q+2];r=f[q];if(r&&r<=li&&b&&b<=li&&b!=r&&t&&t<6&&ins[r].len){vB[r]=b;vT[r]=t;}q+=3;}for(i=1;i<=li;i++)if(vB[i]&&vB[vB[i]])vB[i]=0;}
+  if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x46494c54&&f[q+5]==3&&e-q>=6+(u32)f[q+4]*3){i=f[q+4];q+=6;while(i--){int b=f[q+1],t=f[q+2];r=f[q];if(r&&r<=li&&b&&b<=li&&b!=r&&t&&t<NREC&&ins[r].len){vB[r]=b;vT[r]=t;}q+=3;}for(i=1;i<=li;i++)if(vB[i]&&vB[vB[i]])vB[i]=0;}
   if(ver>=4&&song.np==np&&e-q>=5&&g32(f+q)==0x4d495852&&e-q>=5+(u32)f[q+4]){i=f[q+4];mcpy(&song.mast,f+q+5,i<MIXN?i:MIXN);q+=5+i;mixFix();}
+  if(ver>=4&&song.np==np&&e-q>=5&&g32(f+q)==0x52435054&&f[q+4]<=NREC-6&&e-q>=5+(u32)f[q+4]*3){nRec=6+f[q+4];mcpy(&rec[6],f+q+5,(nRec-6)*3);q+=5+(nRec-6)*3;for(i=6;i<nRec;i++)if(rec[i].f>5||rec[i].x>=NFX||(rec[i].c>=NCHD&&(rec[i].c<32||rec[i].c>=32+NOWN)))rec[i].f=rec[i].x=rec[i].c=255;}
+  for(i=1;i<NINS;i++)if(vB[i]&&(vT[i]>=nRec||rec[vT[i]].f>5))vB[i]=vT[i]=0;
   if(ver<3)for(i=song.np-1;i>=0;i--)if(tpEmpty(song.part[i].tp))delPart(i);
   /* Songs vor 0.17: wer Noten mit Laenge gezeichnet hat (es gibt Noten-Enden), bekommt auch das Ende am Part */
   if(!song.pend)for(i=0;i<=mx&&!song.pend;i++)for(r=0;r<PROWS;r++)if(cells[i][r].note==NOTEOFF){song.pend=1;break;}

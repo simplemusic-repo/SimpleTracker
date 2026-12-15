@@ -3,7 +3,7 @@ enum {C_NONE,C_NEW,C_OPEN,C_SAVE,C_SAVEAS,C_SONGNAME,C_SETUP,C_QUIT,C_UNDO,C_PAR
  C_PLAY,C_PLAYPAT,C_STOP,C_REC,C_RECORD,C_LOOP,C_TOP,C_SEEK,C_VIEW,C_ZOOM,C_LH,C_TOOL,C_RSCR,C_DRUM,C_DRUMNEW,C_SETPAD,C_PADNEW,C_PADTUNE,C_DLY,C_DLYWIN,C_DTIME,C_DVOL,C_DREP,C_MEM,C_LANG,C_SYN,C_SYG,C_SYSTEP,C_SYW,C_SYK,C_SYPOP,C_SYSET,C_SYNEW,C_SYRND,C_PADSID,C_UNMUTE,C_MODE,C_MENU,
  C_RASSET,C_EDINS,C_EDONE,C_TTYPE,C_SVASK,C_SVSET,C_SVADD,C_SFILT,C_SALL,C_SDEL,C_SRFLD,C_SRCAT,C_SRNEW,
  C_TEMPO,C_LEN,C_OCT,C_STEP,C_INS,C_RASTER,C_PST,C_PLEN,C_PTRN,C_SVOL,C_CONT,C_LANEPOP,C_PINSPOP,C_TINSPOP,C_SETLANE,C_SETPINS,C_SETTINS,C_MUTE,C_SOLO,C_ROLLUP,
- C_PARENT,C_DISK,C_OK,C_CANCEL,C_FMT,C_KVAL,C_SED,C_ENV,C_AUTO,C_THEME,C_RATE,C_SIZE,C_SETSIZE,C_KEEP,C_FIELD,C_SBAR,C_DELINS,C_MIX,C_MXDOCK,C_MXB,C_MXF,C_MXFLT,C_MXP,C_LED,C_ADDTRK,C_INSP,C_SWING,C_INB,C_INFD,C_ITRN,C_IOFF};
+ C_PARENT,C_DISK,C_OK,C_CANCEL,C_FMT,C_KVAL,C_SED,C_ENV,C_AUTO,C_THEME,C_RATE,C_SIZE,C_SETSIZE,C_KEEP,C_FIELD,C_SBAR,C_DELINS,C_MIX,C_MXDOCK,C_MXB,C_MXF,C_MXFLT,C_MXP,C_LED,C_ADDTRK,C_INSP,C_SWING,C_INB,C_INFD,C_ITRN,C_IOFF,C_TUNE,C_SFX,C_SCH,C_FXPOP,C_CHPOP,C_CHOWN,C_CHJOIN,C_MXFX,C_MXBAKE};
 #define MBH 19
 #define TBH 30
 #define ILH 21
@@ -33,7 +33,8 @@ static void layout(void){
 static int phX=-1,phY,phH;
 static void phOff(void){int o=cwin;if(phX<0)return;to(VIEW);xorr(phX,phY,1,phH);phX=-1;to(o);}
 static void phOn(int x,int y,int h){int o=cwin;if(x==phX)return;phOff();if(x<0)return;phX=x;phY=y;phH=h;to(VIEW);xorr(x,y,1,h);to(o);}
-static char stB[80]; static s16 mnX[8];
+static char stB[180]; static int stLong;                  /* stLong: passt nicht in die Zeile, kommt als Kasten darunter */
+ static s16 mnX[8];
 /* Speicheranzeige rechts oben: belegter Anteil von Chip- und Fast-RAM */
 static u32 memT[2],memF[2]; static s16 memO[2]={-1,-1};
 static void memRead(void){u8*h,*n;memT[0]=memT[1]=memF[0]=memF[1]=0;Forbid();for(h=*(u8**)((u8*)SysBase+322);(n=*(u8**)h);h=n){int k=g16(h+14)&2?0:1;memT[k]+=g32(h+24)-g32(h+20);memF[k]+=g32(h+28);}Permit();}
@@ -45,8 +46,8 @@ static void drawMem(int all){int k,x,o=cwin,n;memRead();n=memT[1]&&SW>=780?2:1;x
   for(k=0;k<n;k++,x+=56){int p=memPc(k),w;char b[12],*q;if(p==memO[k]&&!all)continue;memO[k]=p;q=add(b,k?"Fast ":"Chip ");q=add(q,num(p));add(q,"%");
     rect(x,1,52,MBH-3,PANEL);tx(SMALL,x,2,b,TXT);rect(x,13,50,3,FLD);w=p*50/100;if(w>50)w=50;rect(x,13,w,3,p>=85?TC+3:TC+1);}
   zone(C_MEM,0,memX(),0,SW-memX(),MBH,0);to(o);}
-static void drawStatus(void){int o=cwin,x=mnX[7]+6,e=memX()-8;to(MAIN);rect(x,1,e-x,MBH-3,PANEL);{int w=tw(UI,stB);if(w>e-x-2)w=e-x-2;txw(UI,e-w,4,w,stB,TXT);}to(o);}
-static void status(const char*s){s=tr(s);int n=slen(s);if(n>79)n=79;if(s!=stB)mcpy(stB,s,n);stB[n]=0;if(wn[MAIN].w)drawStatus();}
+static void drawStatus(void){int o=cwin,x=mnX[7]+6,e=memX()-8;to(MAIN);rect(x,1,e-x,MBH-3,PANEL);{int w=tw(UI,stB);if(w>e-x-2){w=e-x-2;if(stLong<0)stLong=1;}txw(UI,e-w,4,w,stB,TXT);}to(o);}
+static void status(const char*s){s=tr(s);int n=slen(s);if(n>179)n=179;stLong=-1;if(s!=stB)mcpy(stB,s,n);stB[n]=0;if(wn[MAIN].w)drawStatus();if(stLong<0)stLong=0;}
 
 static const char*const mnT[7]={T2("File","Datei"),T2("Edit","Bearbeiten"),"Part","Instrument","Transport",T2("View","Ansicht"),T2("Mode","Modus")};
 static void drawMenuBar(int on){int i,x=6;rect(0,0,SW,MBH-1,PANEL);rect(0,MBH-1,SW,1,DARK);
@@ -192,6 +193,7 @@ static void ghost(int on,int st,int len,int t){if(on==ghOn&&(!on||(st==ghS&&len=
 static void apply(int t,int u){grow(0);partsChanged();if(playing==1)plHi=song.rows;Enable();dirty=1;
   if(view!=1||t<0){drawView();drawTrans();}else{drawLane(t);if(u!=t)drawLane(u);heads();arHead();arBar();drawVals();}drawInfo();drawPos();}
 
+static u32 chMask(int c);
 /* ---------- Noten-Editor ---------- */
 static int rollY(int n){return NTY+(RN-1-(n-rollLo))*RH;}
 static void rollCur(void){int o=cwin;if(view!=2)return;to(VIEW);rect(NX,NTY-4,EV*RW,3,PANEL);if(rr>=rX&&rr<rX+EV)rect(NX+(rr-rX)*RW,NTY-4,RW,3,ACC);to(o);}
@@ -223,7 +225,8 @@ static void rollAll(void){
     if(n<rollLo||n>=rollLo+RN){tri(x+1,n<rollLo?NTY+RN*RH-5:NTY+1,4,n<rollLo,ACC);continue;}
     y=rollY(n);frame(x,y,w,RH,DARK,DARK);rect(x+1,y+1,w-2,RH-2,s?ACC:cl);
     if(!s){rect(x+1,y+1,w-2,1,LIGHT);if(!vor)rect(x+1,y+1,w>8?4:w-2,RH-2,DARK);}
-    if(w>=14&&e<=ve)rect(x+w-4,y+2,1,RH-4,DARK);if(w>=10&&c->ins<NINS&&vB[c->ins])rect(x+w/2-1,y+RH/2-1,3,3,DARK);}
+    if(w>=14&&e<=ve)rect(x+w-4,y+2,1,RH-4,DARK);if(w>=10&&c->ins<NINS&&vB[c->ins])rect(x+w/2-1,y+RH/2-1,3,3,DARK);
+    if(c->ins<NINS&&vB[c->ins]&&rec[vT[c->ins]].c){u32 k=chMask(rec[vT[c->ins]].c)>>1;int i;for(i=1;k;i++,k>>=1)if(k&1&&n+i<rollLo+RN&&n+i<=NOTEMAX)rect(x,rollY(n+i)+RH/2-1,w,3,s?ACC:cl),rect(x,rollY(n+i)+RH/2+2,w,1,DARK);}}                  /* Toene des Akkords */
   {int H=RN*RH,h,yy,m=NOTEMAX;h=H*RN/m;if(h<12)h=12;yy=m>RN?(H-h)*(m-RN+1-rollLo)/(m-RN):0;rect(VW-14,NTY,13,H,BG2);bevel(VW-14,NTY+yy,13,h,LIGHT,0);}
   rollCur();to(o);
 }

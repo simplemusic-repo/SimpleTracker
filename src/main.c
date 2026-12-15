@@ -2,7 +2,7 @@
 #define AMIGA 1
 #include "core.c"
 #include "amiga.h"
-#define VERSION "0.21"
+#define VERSION "0.22"
 #define CUSTOM ((volatile u16*)0xdff000)
 #define CHIP 0x10002
 #define ANY  0x10000
@@ -20,8 +20,9 @@ static void cfgIo(int wr){u32 h=Open((u32)"PROGDIR:SimpleTracker.cfg",wr?1006:10
   if(wr)Write(h,cfg,16);else if((n=Read(h,b,16))>=6&&b[0]=='S'){cfg[2]=b[2]<NTH?b[2]:0;cfg[3]=b[3]<4?b[3]:1;cfg[5]=b[5];if(n>=12){cfg[10]=b[10];cfg[11]=b[11]&1;}if(n==16){cfg[13]=b[13];cfg[14]=b[14]&7;if((cfg[14]&3)==3)cfg[14]&=5;}if(n>=14&&b[12]&&b[12]<17)cfg[12]=b[12];if(b[1]=='V'&&n>=10&&g16(b+6)>=640&&g16(b+8)>=480){cfg[4]=b[4]&1;mcpy(cfg+6,b+6,4);}}Close(h);}
 static void playerQuiet(void){Disable();playerReset();Enable();}
 #include "smped.c"
-#include "flt.c"
 #include "sid.c"
+#include "pitch.c"
+#include "flt.c"
 #include "syn.c"
 #include "ui.c"
 #ifdef SHOT

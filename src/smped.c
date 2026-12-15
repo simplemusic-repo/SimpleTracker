@@ -50,10 +50,20 @@ static void drawSnd(void){int w=wn[SND].iw,h=wn[SND].ih,i;char b[40],*p=b;static
   for(i=0;i<6;i++){int bw=(w-18+3)/6;btn(C_SED,E_CUT+i,9+i*bw,184,bw-3,19,r1[i],0);btn(C_SED,E_FIN+i,9+i*bw,206,bw-3,19,r2[i],0);}
   tx(BOLD,9,236,TX("Envelope (ADSR)","Hüllkurve (ADSR)"),TXT);frame(AX-1,AYY-1,AW+2,AHH+2,DARK,LIGHT);
   for(i=0;i<4;i++){tx(SMALL,AX+1+i*64,AYY+AHH+6,envN[i],TXT);spinArg(C_ENV,i,AX+i*64,AYY+AHH+17,58);}eEnv();
-  tx(BOLD,290,236,TX("Sound","Klang"),TXT);for(i=0;i<6;i++){int x=290+i%3*96,y=264+i/3*38;tx(SMALL,x+1,y-11,kl[i],TXT);spinArg(C_KVAL,i,x,y,70);kShow(i);}
+  tx(BOLD,290,236,TX("Sound","Klang"),TXT);btn(C_TUNE,0,w-190,231,181,18,TX("Tune automatically","Automatisch stimmen"),0);for(i=0;i<6;i++){int x=290+i%3*96,y=264+i/3*38;tx(SMALL,x+1,y-11,kl[i],TXT);spinArg(C_KVAL,i,x,y,70);kShow(i);}
   btn(C_SED,E_LSET,290,AYY+AHH+15,136,19,TX("Loop selection","Auswahl als Schleife"),0);btn(C_SED,E_LOFF,430,AYY+AHH+15,w-439,19,ins[curIns].ll?TX("Loop off","Schleife aus"):TX("Loop all","Alles als Schleife"),ins[curIns].ll!=0);
-  if(ins[curIns].own)tx(SMALL,120,238,TX("Custom macro: ADSR and sound have no effect","Eigenes Makro: ADSR und Klang wirken nicht"),TXT);
+  if(ins[curIns].own)tx(SMALL,120,238,TX("Custom macro: no effect here","Eigenes Makro: hier ohne Wirkung"),TXT);
   to(MAIN);}
+
+/* Tonhoehe erkennen und das Sample auf C stimmen, dann passt die Klaviatur. Rechtsklick: nur die Feinstimmung zum naechsten Halbton */
+static int pitchOf(const s8*x,u32 n,u32 ls,u32 ll); static int centsC(int p);
+static void tuneIns(int fineOnly){Ins*q=&ins[curIns];int p,c,t,f,n;char b[110],*o=b;if(!q->len){status(TX("No sample loaded","Kein Sample geladen"));return;}if(q->own){status(TX("This instrument uses a custom macro","Dieses Instrument nutzt ein eigenes Makro"));return;}
+  status(TX("Listening to the sample...","Höre mir das Sample an..."));p=pitchOf(q->data,q->len,q->ls,q->ll);if(!p||p>110000){status(TX("No clear pitch found, as with drums and noises. Nothing changed","Keine klare Tonhöhe gefunden, wie bei Drums und Geräuschen. Nichts geändert"));return;}
+  c=centsC(p);n=c>=0?(c+50)/100:-((50-c)/100);t=fineOnly?0:-n;f=c-n*100;f=f>=0?(f*10+34)/68:-((34-f*10)/68);
+  if(q->trans==t&&q->fine==f&&!fineOnly){status(TX("This sample is already in tune","Dieses Sample ist schon gestimmt"));return;}
+  if(!fineOnly)q->trans=t;q->fine=f;dirty=1;setMacro(curIns);kShow(1);kShow(2);if(wn[MAC].w)drawMac();to(MAIN);
+  {char s[4];note3((n+12)%12+1,s);s[2]=0;if(s[1]=='-')s[1]=0;o=add(o,TX("Found ","Erkannt: "));o=add(o,s);o=add(o," ");o=add(o,sgn(c-n*100));o=add(o,TX(" cents. Now pitch "," Cent. Jetzt Tonhöhe "));o=add(o,sgn(q->trans));o=add(o,TX(", fine tune ",", Feinstimmung "));add(o,sgn(q->fine));status(b);}
+  hearL(25,curIns);}
 
 /* Rueckgaengig: Kopien im Fast-RAM, die letzten acht Schritte */
 #define NEU 8

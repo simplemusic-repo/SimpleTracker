@@ -7,7 +7,7 @@ static int selCnt(void){int r,v,n=0;if(sFor!=sel||sel<0||view!=2){mset(sM,0,size
   for(r=0;r<PROWS;r++)for(v=0;v<2;v++)if(sM[r]>>v&1){if(sCell(r,v))n++;else sM[r]&=~(1<<v);}return n;}
 static void selShow(void){rollAll();drawVals();to(MAIN);}
 static int selClr(void){int n=selCnt();mset(sM,0,sizeof sM);sFor=sel;return n;}
-static void selMsg(void){int n=selCnt();char b[90],*p=b;if(!n){status("");return;}p=add(p,num(n));add(p,n==1?TX(" note selected. Right-click for volume and filter"," Note gewählt. Rechtsklick für Lautstärke und Filter"):TX(" notes selected. Right-click for volume and filter"," Noten gewählt. Rechtsklick für Lautstärke und Filter"));status(b);}
+static void selMsg(void){int n=selCnt();char b[90],*p=b;if(!n){status("");return;}p=add(p,num(n));add(p,n==1?TX(" note selected. Right-click for volume, chord and effects"," Note gewählt. Rechtsklick für Lautstärke, Akkord und Effekte"):TX(" notes selected. Right-click for volume, chord and effects"," Noten gewählt. Rechtsklick für Lautstärke, Akkord und Effekte"));status(b);}
 static void selAll(void){int r,v;sFor=sel;for(r=0;r<PROWS;r++)for(sM[r]=0,v=0;v<2;v++)if(sCell(r,v))sM[r]|=1<<v;selShow();selMsg();}
 /* Rahmen */
 static void mqXor(void){int a=mqX<mqX2?mqX:mqX2,b=mqX<mqX2?mqX2:mqX,c=mqY<mqY2?mqY:mqY2,d=mqY<mqY2?mqY2:mqY,R=NX+EV*RW-1,B=NTY+RN*RH-1;if(a<NX)a=NX;if(b>R)b=R;if(c<NTY)c=NTY;if(d>B)d=B;if(b-a<2||d-c<2)return;
@@ -56,16 +56,34 @@ static void selVol(int set,int v){int r,k,n=0;if(!selCnt())return;pushCol(song.p
   for(r=0;r<pLen();r++)for(k=0;k<2;k++)if(sM[r]>>k&1){Cell*c=sCell(r,k);int x;if(!c)continue;x=set?v:clampi((c->vol?c->vol:16)+v,1,16);c->vol=x>=16?0:x;n=c->vol;}
   Enable();dirty=1;lane=0;selShow();{char b[40],*p=b;p=add(p,TX("Volume ","Lautstärke "));if(set)add(p,num(vNum(n)));else add(p,v>0?TX("raised","erhöht"):TX("lowered","verringert"));status(b);}}
 static int baseIns(const Cell*c){int e=drumSel()?0:insAt(sel,song.part[sel].trk);return e?e:bI(c->ins);}
-static void selFilt(int t){int r,k,s;if(!selCnt())return;pushCol(song.part[sel].tp);
-  for(r=0;r<pLen();r++)for(k=0;k<2;k++)if(sM[r]>>k&1){Cell*c=sCell(r,k);if(!c)continue;s=baseIns(c);if(t){s=varMake(s,t);if(!s)goto end;}c->ins=s;}
-  status(tr(ftN[t]));
+/* Filter (0), Effekt (1) oder Akkord (2) der gewaehlten Noten; die anderen beiden bleiben, wie sie sind */
+static void selVar(int what,int v){int r,k,s=0,id;if(!selCnt())return;if(what==2&&drumSel()){status(TX("Chords are for notes, not for drums","Akkorde gibt es für Noten, nicht für Drums"));return;}pushCol(song.part[sel].tp);if(v)status(TX("Calculating the sound...","Rechne den Klang..."));
+  for(r=0;r<pLen();r++)for(k=0;k<2;k++)if(sM[r]>>k&1){Cell*c=sCell(r,k);Rec q;int b;if(!c)continue;b=baseIns(c);q=rec[c->ins<NINS&&vB[c->ins]==b?vT[c->ins]:0];if(what==0)q.f=v;else if(what==1)q.x=v;else q.c=v;
+      id=recGet(q.f,q.x,q.c,1);if(id<0){status(TX("Too many different sound variants in this song","Zu viele verschiedene Klangvarianten in diesem Song"));goto end;}if(id){s=varMake(b,id);if(!s)goto end;c->ins=s;}else c->ins=b;}
+  {const char*t=v?what==0?ftN[v]:what==1?fxN[v]:v>=32?TX("Own chord","Eigener Akkord"):chN[v]:what==0?ftN[0]:what==1?fxN[0]:chN[0];if(s&&v)varMsg(t,s);else status(t);}
+  if(!playing)for(r=0;r<pLen();r++)if(sM[r]){Cell*c=sCell(r,sM[r]&1?0:1);if(c)hear(drumSel()?c->note:tTn(trNote(c->note)),c->ins);break;}
 end:dirty=1;selShow();if(wn[LST].w)drawLst();to(MAIN);}
-static void selMenu(void){static const u8 q[5]={127,104,80,56,32};static char l[5][16];int r,k,i,v=-2,f=-2;if(!selCnt())return;popShut();
-  for(r=0;r<pLen();r++)for(k=0;k<2;k++)if(sM[r]>>k&1){Cell*c=sCell(r,k);int a,b;if(!c)continue;a=vNum(c->vol);b=bI(c->ins)!=c->ins&&bI(c->ins)==baseIns(c)?vT[c->ins]:0;v=v==-2||v==a?a:-1;f=f==-2||f==b?b:-1;}
+static void selFilt(int t){selVar(0,t);}
+/* ---- eigener Akkord: Tasten auf der Klaviatur halten, beim Loslassen gilt er ---- */
+static int chCap; static u8 chHeld[8]; static u32 chSet; static int chLow;
+static void chStart(void){if(!selCnt()){status(TX("Select notes first","Erst Noten auswählen"));return;}if(playing)stopPlay();chCap=1;chSet=0;chLow=0;mset(chHeld,0,sizeof chHeld);status(TX("Hold the chord on the keyboard, release to use it. Esc cancels","Akkord auf der Klaviatur halten, beim Loslassen gilt er. Esc bricht ab"));}
+static void chDone(void){u32 m=chSet;int i,n=0,c=-1,u;chCap=0;for(i=0;i<25;i++)n+=m>>i&1;if(n<2){status(TX("A chord needs at least two notes","Ein Akkord braucht mindestens zwei Töne"));return;}
+  for(i=1;i<NCHD;i++)if(chM[i]==m)c=i;for(i=0;i<NOWN&&c<0;i++)if(chMask(32+i)==m)c=32+i;
+  for(i=0;i<NOWN&&c<0;i++){for(u=1;u<NINS;u++)if(vB[u]&&rec[vT[u]].c==32+i)break;if(u==NINS)c=32+i;}              /* freier Platz: nirgends mehr benutzt */
+  if(c<0){status(TX("All 12 places for own chords are in use. Remove one from its notes first","Alle 12 Plätze für eigene Akkorde sind belegt. Erst einen von seinen Noten entfernen"));return;}
+  if(c>=32){m>>=1;song.chd[c-32][0]=m>>16;song.chd[c-32][1]=m>>8;song.chd[c-32][2]=m;}selVar(2,c);}
+static int chKey(int k){int i,n;if(!chCap)return 0;if(k==0x45){chCap=0;status(TX("Chord cancelled","Akkord abgebrochen"));return 1;}
+  if(k&0x80){int u=0;for(i=0;i<8;i++){if(chHeld[i]==(k&127)+1)chHeld[i]=0;u|=chHeld[i];}if(!u&&chSet)chDone();return 0;}
+  n=pianoKey(k);if(!n)return 1;for(i=0;i<8;i++)if(chHeld[i]==k+1)return 1;for(i=0;i<8&&chHeld[i];)i++;if(i==8)return 1;
+  if(!chSet){chLow=n;chSet=1;}else if(n<chLow){if(chLow-n>24)return 1;chSet=(chSet<<(chLow-n)|1)&0x1ffffff;chLow=n;}else if(n-chLow<25)chSet|=1<<(n-chLow);
+  {int j,c=0;for(j=0;j<25;j++)c+=chSet>>j&1;if(c>6){status(TX("At most 6 notes","Höchstens 6 Töne"));chSet&=~(n>chLow?1<<(n-chLow):0);return 1;}}
+  chHeld[i]=k+1;{Cell*c=0;for(i=0;i<pLen()&&!c;i++)if(sM[i]&1)c=sCell(i,0);hearK(k,n,c?baseIns(c):curIns,0);}return 1;}
+static void selMenu(void){static const u8 q[5]={127,104,80,56,32};static char l[5][16];int r,k,i,v=-2,f=-2,ch=0,fx=0;if(!selCnt())return;popShut();
+  for(r=0;r<pLen();r++)for(k=0;k<2;k++)if(sM[r]>>k&1){Cell*c=sCell(r,k);int a,b;if(!c)continue;a=vNum(c->vol);b=bI(c->ins)!=c->ins&&bI(c->ins)==baseIns(c)?vT[c->ins]:0;ch|=rec[b].c;fx|=rec[b].x;b=rec[b].f;v=v==-2||v==a?a:-1;f=f==-2||f==b?b:-1;}
   item(TX("Enter volume...","Lautstärke eingeben..."),C_SVASK,1,0);it[itN-1].k="F";
   for(i=0;i<5;i++){add(add(l[i],TX("Volume ","Lautstärke ")),num(q[i]));item(l[i],C_SVSET,vCode(q[i]),v==q[i]);}
   item(TX("Louder","Lauter"),C_SVADD,1,0);item(TX("Quieter","Leiser"),C_SVADD,-1,0);item(0,0,0,0);
-  for(i=0;i<NFT;i++)item(tr(ftN[i]),C_SFILT,i,f==i);item(0,0,0,0);
+  for(i=0;i<NFT;i++)item(tr(ftN[i]),C_SFILT,i,f==i);item(0,0,0,0);if(!drumSel())item(TX("Chord...","Akkord..."),C_CHPOP,0,ch>0);item(TX("Effect...","Effekt..."),C_FXPOP,0,fx>0);item(0,0,0,0);
   item(TX("Select all","Alles auswählen"),C_SALL,0,0);it[itN-1].k="Amiga A";item(TX("Delete","Löschen"),C_SDEL,0,0);it[itN-1].k=TX("Del","Entf");popOpen(scrX(),scrY(),170);}
 static void setTool(int t){if(view==2&&drumSel()&&(t==1||t==2)){status(TX("Scissors and glue are for notes, not for drums","Schere und Kleber gibt es nur für Noten, nicht für Drums"));return;}
   if(view!=2&&t==3){status(TX("The pencil is for the note and drum editor","Der Stift gehört zum Noten- und Drum-Editor"));return;}

@@ -34,6 +34,6 @@ static int hrPick(int n,int i,int drum){
 static void hearL(int n,int i){hrOn(trk,-1,n,i);}              /* ganz: Sample-Editor, Makro-Editor */
 /* kurz: ein Drittel Sekunde, bei langsamem Anschlag etwas mehr, dann schnell weg */
 static void hear(int n,int i){Hear*h=&hr[trk];int a=i<NINS&&ins[i].env?ins[i].atk/2:0;hrOn(trk,-1,n,i);h->quick=1;h->held=10+(a>12?12:a);}
-static void hearK(int k,int n,int i,int drum){int f=i>0&&i<NINS&&!vB[i]?song.tflt[mst(trk)]:0,s=f?vFind(i,f):0;if(s)i=s;hrOn(hrPick(n,i,drum),k,n,i);}
+static void hearK(int k,int n,int i,int drum){if(i>0&&i<NINS)i=trkVar(i,mst(trk));hrOn(hrPick(n,i,drum),k,n,i);}
 static void hearUp(int k){int v;for(v=0;v<TRACKS;v++)if(hr[v].key==k){if(hr[v].held)hrOff(v);else hr[v].key=-1;}}
 static void hearTick(void){int v;for(v=0;v<TRACKS;v++)if(hr[v].held&&!--hr[v].held)hrOff(v);}

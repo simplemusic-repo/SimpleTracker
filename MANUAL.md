@@ -81,7 +81,7 @@ into a window of its own and `Dock at the bottom` brings it back.
 
 - **Fader:** volume of the track from 0 to 100 %. Right-click sets 100 %, the mouse wheel works too. The **Master** fader is for all tracks.
 - **M** mute, **S** solo, **D** delay (right-click: settings).
-- **F** filter for the whole track. The tracker calculates filtered copies of the samples, which need chip RAM. Right-click switches it off.
+- **F** filter and effects for the whole track, see [Chords and effects](#chords-and-effects). Right-click switches both off.
 - **L / R** side of the track. The Amiga has two channels on each side, so another track moves over in return. Only with 4 tracks,
   because with 7 and 8 tracks all tracks from 4 upwards share one channel.
 - **P** pump: the track gets quieter with every bass drum and comes back. The menu sets strength, time and the sound that triggers it.
@@ -130,6 +130,7 @@ Right-click a selection for its menu:
 - **Filter:** three low-pass and two high-pass filters. The Amiga has no filter per voice, so the tracker creates a filtered copy
   of the sample for these notes. It needs chip RAM and one of the 31 MOD instruments, and it sounds the same in every player.
   If you change the original sound, the copies follow. Filtered notes have a small dot.
+- **Chord...** and **Effect...** see [Chords and effects](#chords-and-effects).
 
 `Volume` in the info line at the top sets the volume of new notes (default 80) and is remembered. Click the number to type a value.
 In a MOD a volume below 127 uses the effect column of that row. If the row already has an effect, the effect takes priority.
@@ -139,6 +140,27 @@ Cursor up/down scrolls, with Shift by an octave.
 
 The value strip at the bottom is available in both views. The selector above it chooses the value. Drag to paint, right-click to clear.
 Each row can hold one effect. Rows that are taken show a small dot.
+
+## Chords and effects
+
+An Amiga channel plays one sample at a time and has no effect unit. The tracker therefore calculates a new sample from the original
+one. It plays on any A1200 and in every MOD or TFMX player, without extra work for the processor.
+
+**Chords:** select notes, right-click and choose `Chord...`: major, minor, seventh chords, sus 4, diminished, fifth or octave.
+`New: play it on the keyboard...` takes your own chord: hold the keys, and it is used when you release them. A song holds 12 own chords.
+Thin lines above a note show the other notes of its chord. One track is enough for a whole chord.
+
+**Join tracks into chords:** put the same sound on two or more tracks, click the part that should stay and choose
+`Part > Join tracks into chords...`. Notes that start on the same row become one chord and the other tracks become free. This cannot be undone.
+
+**Effects:** chorus, distortion and reverb, each in two strengths. For single notes with `Effect...` in the right-click menu, for a whole
+track with `F` in the mixer or `Sound` in the inspector. Filter, effect and chord can be combined.
+
+**Memory:** every combination needs its own sample in chip RAM and one of the 31 instruments of a MOD. After each change the tracker shows
+its size, the free chip RAM and how many MOD samples are left. If something does not fit, it says what is missing.
+
+**Render into the samples...** in the track menu turns the result into normal instruments. The track is then free for another effect,
+and the sound can be edited further in the sample editor.
 
 ## Drum track
 
@@ -189,6 +211,8 @@ The right half of the sample window searches all folders at once.
 - `Fade in`, `Fade out`, `Normalize`, `Reverse`, `New instrument` (puts the selection into a free instrument)
 - `Loop selection` sets the loop. Drag the arrows at the top to move its ends.
 - `Undo` goes back up to eight steps. Mouse wheel or `+` and `-` zoom.
+- `Tune automatically` finds the pitch of the sample and sets `Pitch` and `Fine tune` so that it fits the other sounds.
+  A right-click only corrects the fine tuning and keeps the note. Drums and noises usually have no clear pitch, then nothing changes.
 - ADSR: drag the points or set the values. Times run in steps of 20 ms up to 5 seconds.
   The note volume is kept in eight levels. A long note needs a loop in the sample.
 

@@ -1,4 +1,4 @@
-static int selClr(void); static int selCnt(void); static void setTool(int t); static void selVol(int set,int v); static void selFilt(int t); static void selAll(void); static void selDel(void); static int vCode(int v); static int nV(void); static int edT; static int cfgD;
+static void selVar(int what,int v); static void chStart(void); static int selClr(void); static int selCnt(void); static void setTool(int t); static void selVol(int set,int v); static void selFilt(int t); static void selAll(void); static void selDel(void); static int vCode(int v); static int nV(void); static int edT; static int cfgD;
 /* ---------- Menues und Auswahllisten: kleines Fenster ueber allem ---------- */
 typedef struct {const char*l,*k;s16 cmd,arg;u8 on,sep;} Item;
 static Item it[NINS+12]; static int itN,itHot,itMenu,itCol,itRow,itW,itX,itY,itDrag;
@@ -6,7 +6,7 @@ static int recOn,recKey=-1,recA,recTp=-1; static void cmd(int c,int a,int right)
 static const struct {u8 m;const char*l,*k;s16 cmd,arg;} menu[]={
  {0,T2("New","Neu"),"Amiga N",C_NEW,0},{0,T2("Open...","Öffnen..."),"Amiga O",C_OPEN,0},{0,T2("Save","Speichern"),"Amiga S",C_SAVE,0},{0,T2("Save as...","Speichern unter..."),"",C_SAVEAS,0},{0,0},{0,T2("Song name...","Songname..."),"",C_SONGNAME,0},{0,T2("Settings...","Einstellungen..."),"",C_SETUP,0},{0,0},{0,T2("Quit","Beenden"),"Amiga Q",C_QUIT,0},
  {1,T2("Undo","Rückgängig"),"Amiga Z",C_UNDO,0},{1,0},{1,T2("Copy part","Part kopieren"),"Amiga C",C_PART,B_COPY},{1,T2("Paste part","Part einfügen"),"Amiga V",C_PART,B_PASTE},{1,T2("Delete part","Part löschen"),T2("Del","Entf"),C_PART,B_DEL},{1,0},{1,T2("Arrow tool","Werkzeug Pfeil"),"1 / A",C_TOOL,0},{1,T2("Pencil tool","Werkzeug Stift"),"8 / A",C_TOOL,3},{1,T2("Scissors tool","Werkzeug Schere"),"",C_TOOL,1},{1,T2("Glue tool","Werkzeug Kleber"),"4",C_TOOL,2},{1,0},{1,T2("Duplicate position","Position verdoppeln"),"",C_PART,B_DUP},{1,T2("Insert empty position","Leere Position einfügen"),"",C_PART,B_INSPOS},{1,T2("Delete position","Position löschen"),"",C_PART,B_DELPOS},{1,0},{1,T2("Coarser grid","Raster gröber"),"",C_RASTER,1},{1,T2("Finer grid","Raster feiner"),"",C_RASTER,-1},
- {2,T2("New part","Neuer Part"),"",C_PART,B_NEW},{2,T2("Rename...","Umbenennen..."),T2("Right-click","Rechtsklick"),C_RENAME,0},{2,T2("Edit notes","Noten bearbeiten"),T2("Double-click","Doppelklick"),C_EDITPART,0},{2,T2("Edit in pattern","Im Pattern bearbeiten"),"Return",C_PATPART,0},{2,0},{2,T2("Split at marker","An der Marke teilen"),"Amiga T",C_PART,B_SPLIT},{2,T2("Detach from copies","Von Kopien trennen"),"",C_PART,B_ALONE},{2,0},
+ {2,T2("New part","Neuer Part"),"",C_PART,B_NEW},{2,T2("Rename...","Umbenennen..."),T2("Right-click","Rechtsklick"),C_RENAME,0},{2,T2("Edit notes","Noten bearbeiten"),T2("Double-click","Doppelklick"),C_EDITPART,0},{2,T2("Edit in pattern","Im Pattern bearbeiten"),"Return",C_PATPART,0},{2,0},{2,T2("Split at marker","An der Marke teilen"),"Amiga T",C_PART,B_SPLIT},{2,T2("Detach from copies","Von Kopien trennen"),"",C_PART,B_ALONE},{2,T2("Join tracks into chords...","Spuren zu Akkorden zusammenfassen..."),"",C_CHJOIN,0},{2,0},
  {2,T2("Semitone up","Halbton höher"),"",C_TRN,1},{2,T2("Semitone down","Halbton tiefer"),"",C_TRN,-1},{2,T2("Octave up","Oktave höher"),"",C_TRN,12},{2,T2("Octave down","Oktave tiefer"),"",C_TRN,-12},
  {3,T2("Load sample...","Sample laden..."),"Amiga L",C_SMP,0},{3,T2("Instrument list...","Instrumentenliste..."),"Amiga I",C_LST,0},{3,T2("Sample editor...","Sample-Editor..."),"Amiga E",C_SND,0},{3,T2("TFMX macro...","TFMX-Makro..."),"Amiga M",C_MAC,0},{3,T2("SID synthesizer...","SID-Synthesizer..."),"Amiga K",C_SYN,0},{3,0},{3,T2("Previous instrument","Voriges Instrument"),"",C_INS,-1},{3,T2("Next instrument","Nächstes Instrument"),"",C_INS,1},{3,T2("Clear instrument","Instrument leeren"),"",C_DELINS,0},{3,0},{3,T2("Add track...","Spur hinzufügen..."),"",C_ADDTRK,0},{3,T2("Kind of track...","Art der Spur..."),"",C_TINSPOP,-1},{3,T2("Edit the sound of the track","Klang der Spur bearbeiten"),"",C_EDINS,-1},{3,T2("Drum track...","Drumspur..."),"",C_DRUMNEW,-1},{3,T2("Track delay...","Delay der Spur..."),"",C_DLYWIN,-1},{3,0},{3,T2("Octave up","Oktave höher"),"F2",C_OCT,1},{3,T2("Octave down","Oktave tiefer"),"F1",C_OCT,-1},{3,T2("Larger step","Schritt größer"),"",C_STEP,1},{3,T2("Smaller step","Schritt kleiner"),"",C_STEP,-1},
  {4,T2("Play song","Song abspielen"),T2("Space","Leertaste"),C_PLAY,0},{4,T2("Loop on or off","Loop an oder aus"),"/",C_LOOP,0},{4,T2("Play pattern","Pattern abspielen"),T2("Right Alt","rechte Alt"),C_PLAYPAT,0},{4,T2("Stop","Stopp"),T2("Space","Leertaste"),C_STOP,0},{4,T2("Record","Aufnahme"),"*",C_RECORD,0},{4,T2("Enter notes while stopped","Noten im Stand eingeben"),T2("Shift Space","Shift Leertaste"),C_REC,0},{4,0},{4,T2("To start","Zum Anfang"),"",C_TOP,0},{4,T2("Position back","Position zurück"),T2("Shift left","Shift links"),C_SEEK,-1},{4,T2("Position forward","Position vor"),T2("Shift right","Shift rechts"),C_SEEK,1},{4,0},{4,T2("Enter BPM...","BPM eingeben..."),"",C_TEMPO,0},{4,T2("Faster","Schneller"),"",C_TEMPO,1},{4,T2("Slower","Langsamer"),"",C_TEMPO,-1},{4,T2("Longer song","Song länger"),"",C_LEN,1},{4,T2("Shorter song","Song kürzer"),"",C_LEN,-1},
@@ -179,6 +179,15 @@ static void cmd(int c,int a,int right){
   case C_SVSET:selVol(1,a?a:16);break;
   case C_SVADD:selVol(0,a);break;
   case C_SFILT:selFilt(a);break;
+  case C_SFX:selVar(1,a);break;
+  case C_SCH:selVar(2,a);break;
+  case C_CHPOP:{static char n[NOWN][20];popShut();for(i=0;i<NCHD;i++)item(chN[i],C_SCH,i,0);item(0,0,0,0);for(v=i=0;i<NOWN;i++)if(chMask(32+i)>1){add(add(n[i],TX("Own chord ","Eigener Akkord ")),num(i+1));item(n[i],C_SCH,32+i,0);v=1;}if(v)item(0,0,0,0);item(TX("New: play it on the keyboard...","Neu: auf der Klaviatur spielen..."),C_CHOWN,0,0);popOpen(scrX()-10,scrY()-60,170);}break;
+  case C_FXPOP:popShut();for(i=0;i<NFX;i++)item(fxN[i],C_SFX,i,0);popOpen(scrX()-10,scrY()-60,170);break;
+  case C_CHOWN:chStart();break;
+  case C_CHJOIN:chJoin();break;
+  case C_MXFX:mxSetFx(a>>4,a&15);mxDraw();break;
+  case C_MXBAKE:mxBake(a);mxDraw();break;
+  case C_TUNE:tuneIns(right);break;
   case C_SALL:if(view==2)selAll();break;
   case C_SDEL:selDel();break;
   case C_EDONE:edOpen(a);break;
@@ -316,6 +325,7 @@ static void rollDrag(int x,int y){
   if(dragN==2&&r==dnR&&n==dnM.note)return;
   dragN=2;if(n!=dnM.note&&!playing)hear(tTn(n),insNow());dnM.note=n;dnR=r;rr=r;dnPut(r);rollAll();if(o!=r){volBar(o);volBar(r);}else volBar(r);drawPos();}
 static void rollUp(void){if(dragN==7){dragN=0;if(view==2)mqEnd();return;}if(dragN==8){dragN=0;selCnt();return;}if(dragN&&tool!=3&&view==2&&rollSel>=0&&!drumSel()){selClr();sM[rollSel]=1;}rollSel=-1;if(dragN&&view==2){rollAll();drawVals();}dragN=0;}
+static int pianoKey(int k);
 #include "sel.c"
 static void arScroll(int a){int m=lastRow()+64-arVis(),o=arX,t;if(m<0)m=0;arX=clampi(a&~7,0,m);if(arX==o)return;to(VIEW);arHead();for(t=0;t<NT;t++)drawLane(t);arBar();}
 static int ghX,ghY,ghT7;
@@ -444,7 +454,7 @@ static const char*tipGet(const Zone*z,const char**kp){int i;*kp=0;
   case C_LED:return TX("LED filter of the Amiga, for all tracks","LED-Filter des Amiga, für alle Spuren");
   case C_MXF:*kp=TX("Right-click: 100 %","Rechtsklick: 100 %");return TX("Volume","Lautstärke");
   case C_MXB:switch(z->arg>>4){case MB_M:return TX("Mute track","Spur stumm schalten");case MB_S:return TX("Solo: play only this track","Solo: nur diese Spur spielen");case MB_D:*kp=TX("Right-click: settings","Rechtsklick: Einstellungen");return TX("Delay on or off","Delay an oder aus");
-    case MB_F:*kp=TX("Right-click: off","Rechtsklick: aus");return tr(ftN[song.tflt[z->arg&7]]);case MB_LR:return TX("Side: swap left and right","Seite: links und rechts tauschen");case MB_P:*kp=TX("Right-click: off","Rechtsklick: aus");return song.pump[z->arg&7].src?TX("Pumping is on","Pumpen ist an"):TX("Pumping: quieter with each bass drum","Pumpen: leiser bei jeder Bassdrum");}return 0;
+    case MB_F:*kp=TX("Right-click: off","Rechtsklick: aus");return song.tfx[z->arg&7]?tr(fxN[song.tfx[z->arg&7]]):tr(ftN[song.tflt[z->arg&7]]);case MB_LR:return TX("Side: swap left and right","Seite: links und rechts tauschen");case MB_P:*kp=TX("Right-click: off","Rechtsklick: aus");return song.pump[z->arg&7].src?TX("Pumping is on","Pumpen ist an"):TX("Pumping: quieter with each bass drum","Pumpen: leiser bei jeder Bassdrum");}return 0;
   case C_MUTE:return TX("Mute track","Spur stumm schalten");
   case C_SOLO:return TX("Solo: play only this track","Solo: nur diese Spur spielen");
   case C_DLY:*kp=TX("Right-click: settings","Rechtsklick: Einstellungen");return TX("Delay on or off","Delay an oder aus");
@@ -454,8 +464,13 @@ static const char*tipGet(const Zone*z,const char**kp){int i;*kp=0;
     if(z->cmd==C_TOOL&&z->arg==3&&view!=2)*kp=TX("in the note editor","im Noten-Editor");else if(z->cmd==C_TOOL&&!view)*kp=0;else if(z->cmd==C_TOOL&&z->arg==0&&view==1)*kp="1";return tr(menu[i].l);}
   return 0;}
 static int tipId,tipT,tipOff;
-static void tipHide(void){tipT=0;if(wn[TIP].w){int o=cwin;closeWin(TIP);to(o==TIP?MAIN:o);tipOff=frames;}}
+static int tipMsg;
+static void tipHide(void){tipT=0;tipMsg=0;if(wn[TIP].w){int o=cwin;closeWin(TIP);to(o==TIP?MAIN:o);tipOff=frames;}}
+/* zu lange Meldung: Kasten unter der Menuezeile, bis zum naechsten Klick oder fuer fuenf bis zehn Sekunden */
+static void msgBox(void){char a[180],*c=0;int w,n=slen(stB),h=20,o=cwin;stLong=0;tipHide();mcpy(a,stB,n+1);w=tw(UI,a);if(w>SW-40){int i=n/2,d;for(d=0;d<n/2;d++){if(a[i+d]==' '){c=a+i+d;break;}if(a[i-d]==' '){c=a+i-d;break;}}if(c){*c++=0;h=34;w=tw(UI,a);d=tw(UI,c);if(d>w)w=d;}}
+  w+=16;if(!openWin(TIP,SW-w-4,MBH+2,w,h,0))return;to(TIP);rect(0,0,w,h,LIGHT);frame(0,0,w,h,DARK,DARK);rect(1,1,4,h-2,ACC);tx(UI,10,4,a,TXT);if(c)tx(UI,10,18,c,TXT);tipMsg=200+n*3;to(o);}
 static void tipTick(void){const Zone*z=0;const char*l=0,*k=0;char b[60];int i,id=0,x=scrX(),y=scrY(),n,w,kw,h=19,ty;
+  if(stLong==1&&!wn[POP].w){msgBox();return;}if(tipMsg){if(!--tipMsg){tipMsg=1;tipHide();}return;}
   if(lmb||wn[POP].w){tipHide();return;}                  /* nach einem Klick erst beim naechsten Icon wieder */
   {for(i=1;i<POP;i++)if(wn[i].w){u8*q=(u8*)wn[i].w;int a=(s16)g16(q+4),c=(s16)g16(q+6);if(x>=a&&x<a+(s16)g16(q+8)&&y>=c&&y<c+(s16)g16(q+10))break;}
     if(i==POP)z=zhit(MAIN,x,y);if(z&&(l=tipGet(z,&k)))id=(z->cmd<<16|(z->arg&0xffff))+1;}
@@ -503,6 +518,7 @@ static void key(int w,int k,int q){
   int i,sh=q&3,n=0,ch;Cell*c;List*l=listOf(w);
   if(k==0x7a||k==0x7b){wheel(w,k==0x7a?-1:1,q);return;}
   {static int arm;if(k==0x67)arm=1;else if(k==0xe7){if(arm&&w==MAIN&&!wn[POP].w)cmd(C_PLAY,0,0);arm=0;return;}else arm=0;}        /* rechte Amiga allein = abspielen, sonst Kuerzel */
+  if(chCap&&chKey(k))return;
   if(k&0x80){hearUp(k&127);recUp(k&127);return;}if(k==0x67||(recOn&&q&0x200))return;
   if(wn[POP].w){if(k==0x45)popShut();else if(k==0x44||k==0x43)popPick(itHot);else if(k==0x4c||k==0x4d){int o=itHot,d=k==0x4c?itN-1:1;i=o<0?(d==1?-1:0):o;do i=(i+d)%itN;while(it[i].sep);itHot=i;itDrag=0;to(POP);itDraw(o);itDraw(i);to(MAIN);}
     else if((k==0x4e||k==0x4f)&&itMenu>=0)menuOpen((itMenu+(k==0x4e?1:6))%7);return;}

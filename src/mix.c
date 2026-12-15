@@ -22,7 +22,7 @@ static void mxKnob(int t){int x=mxPx(t),y=FDY,H=FDH,v=mxVal(t),k=y+(H-KNH)*(64-v
   for(i=0;i<5;i++)rect(x+4,y+KNH/2+(H-KNH)*i/4,22,1,DIM);rect(x+13,y+2,3,H-4,DARK);bevel(x+4,k,21,KNH,v==64?LIGHT:ACC,0);rect(x+6,k+KNH/2,17,1,DARK);txc(SMALL,x+1,y+H+2,28,num((v*100+32)/64),TXT);}
 static void mxBtn(int b,int t,int c,int r,const char*s,int on,int col){int x=mxPx(t)+41,w=clampi((mxSw-44)/2,13,26),h=clampi(FDH/3-2,12,18);x+=c*(w+1);{int y=FDY+r*(h+2);bevel(x,y,w,h,on?col:PANEL,on);txc(h>14?BOLD:SMALL,x+1,y+(h-(h>14?11:8))/2,w-2,s,on?DARK:TXT);zone(C_MXB,b<<4|t,x,y,w,h,0);}}
 static int sideOf(int t){int c=NT==4?song.ch[t]:t>2?3:t;return c==1||c==2;}
-static void mxBtns(int t){mxBtn(MB_M,t,0,0,"M",uMute>>t&1,TC+3);mxBtn(MB_S,t,1,0,"S",uSolo>>t&1,TC+2);mxBtn(MB_D,t,0,1,"D",song.dly[t].on,TC+1);mxBtn(MB_F,t,1,1,"F",song.tflt[t]!=0,TC);
+static void mxBtns(int t){mxBtn(MB_M,t,0,0,"M",uMute>>t&1,TC+3);mxBtn(MB_S,t,1,0,"S",uSolo>>t&1,TC+2);mxBtn(MB_D,t,0,1,"D",song.dly[t].on,TC+1);mxBtn(MB_F,t,1,1,"F",song.tflt[t]||song.tfx[t],TC);
   mxBtn(MB_LR,t,0,2,sideOf(t)?"R":"L",0,TC);mxBtn(MB_P,t,1,2,"P",song.pump[t].src!=0,ACC);}
 static void mxStrip(int t){int x=mxPx(t),w=t==TRACKS?78:mxSw-1;if(t<TRACKS&&slave(t)){rect(x,mxY,w,mxHt,PANEL);rect(x+w,mxY,1,mxHt,DARK);txw(SMALL,x+5,mxY+8,w-8,TX("with track","mit Spur"),DIM);tx(SMALL,x+5,mxY+19,num(t),DIM);return;}
   rect(x,mxY,w,mxHt,t==trk?LIGHT:PANEL);rect(x+w,mxY,1,mxHt,DARK);if(t<TRACKS)mxName(t);else{rect(x,mxY,w,3,ACC);tx(BOLD,x+4,mxY+6,TX("Master","Gesamt"),TXT);}
@@ -37,7 +37,7 @@ static void mxDraw(void){int t,o=cwin,w=mxOpen(),x;if(!mxGeo())return;mxT=trk;zc
     btn(C_MXDOCK,0,SW-124,MB+2,88,15,TX("As window","Als Fenster"),0);btn(C_MIX,0,SW-32,MB+2,28,15,"x",0);}
   else{rect(0,0,mxWd,24,PANEL);btn(C_MXDOCK,0,mxWd-134,3,128,18,TX("Dock at the bottom","Unten einblenden"),0);tx(SMALL,6,8,TX("F10 opens and closes","F10 öffnet und schließt"),TXT);}
   for(t=0;t<NT;t++)mxStrip(t);mxStrip(TRACKS);x=mxPx(TRACKS)+79;rect(x-85,mxY,6,mxHt,PANEL);rect(x,mxY,mxWd-x,mxHt,PANEL);
-  if(mxWd-x>150){static const char*const h[6]={T2("M  mute,  S  solo","M  stumm,  S  solo"),T2("D  delay,  F  filter","D  Delay,  F  Filter"),T2("L R  side of the track","L R  Seite der Spur"),T2("P  pump with the bass drum","P  Pumpen zur Bassdrum"),T2("Right-click a fader: 100 %","Rechtsklick auf Regler: 100 %"),T2("LED  Amiga filter for all","LED  Amiga-Filter für alle")};for(t=0;t<6&&(t+1)*13+6<mxHt;t++)tx(SMALL,x+12,mxY+7+t*13,h[t],DIM);}
+  if(mxWd-x>150){static const char*const h[6]={T2("M  mute,  S  solo","M  stumm,  S  solo"),T2("D  delay,  F  filter, effects","D  Delay,  F  Filter, Effekte"),T2("L R  side of the track","L R  Seite der Spur"),T2("P  pump with the bass drum","P  Pumpen zur Bassdrum"),T2("Right-click a fader: 100 %","Rechtsklick auf Regler: 100 %"),T2("LED  Amiga filter for all","LED  Amiga-Filter für alle")};for(t=0;t<6&&(t+1)*13+6<mxHt;t++)tx(SMALL,x+12,mxY+7+t*13,h[t],DIM);}
   to(o);}
 static void drawPos(void);
 static void mxShow(int dock,int on){if(wn[MXW].w)shutTool(MXW);cfg[14]=(cfg[14]&4)|(dock?on:2);to(MAIN);drawView();drawInfo();drawPos();if(!dock&&on)openTool(MXW);cfgD=frames|1;drawTools();}
@@ -47,12 +47,37 @@ static int mxMy(int w){return w==MAIN?scrY():scrY()-(s16)g16((u8*)wn[w].w+6)-wn[
 static int mxAt(void){return 64-(mxMy(mxOpen())-mxGr-FDY)*64/(FDH-KNH);}
 static void mxGrab(int t,int right){int y,k;if(!mxGeo())return;pushUndo();if(right){mxSet(t,64);return;}y=mxMy(mxOpen());k=FDY+(FDH-KNH)*(64-mxVal(t))/64;mxGr=y>=k-1&&y<=k+KNH?y-k:KNH/2;mxK=t;mxSet(t,mxAt());}
 static void mxTick(void){if(mxK<0)return;if(!lmb){mxK=-1;to(MAIN);return;}if(mxGeo())mxSet(mxK,mxAt());to(MAIN);}
-/* ---- Filter der ganzen Spur: wirkt beim Lesen der Noten (cellRaw), die gefilterten Samples entstehen hier ---- */
-static int mxFlt(int t,int quiet){static u8 l[NINS];int i,n=mxIns(t,l),f=song.tflt[t],bad=0;for(i=0;i<n;i++)if(ins[l[i]].len&&!vFind(l[i],f)){if(ins[l[i]].pool){bad++;continue;}if(!quiet)status(TX("Calculating the filter...","Rechne den Filter..."));if(!varMake(l[i],f))bad++;}return bad;}
-static void mxSetFlt(int t,int f){int bad;pushUndo();song.tflt[t]=f;mxBad[t]=0;dirty=1;if(!f){status(TX("No filter on this track","Kein Filter auf dieser Spur"));return;}bad=mxFlt(t,0);
-  if(bad){char b[79],*p=b;mxBad[t]=1;p=add(p,stB);p=add(p,"  (");p=add(p,num(bad));add(p,TX(" sounds stay unfiltered)"," Klänge bleiben ungefiltert)"));status(b);}else{char b[50],*p=b;p=add(p,TX("Track ","Spur "));p=add(p,num(t+1));p=add(p,"  ");add(p,ftN[f]);status(b);}}
+/* ---- Filter und Effekt der ganzen Spur: wirken beim Lesen der Noten (cellRaw), die gerechneten Samples entstehen hier ---- */
+/* wie mxIns, aber Varianten einzelner Noten (z. B. Akkorde) getrennt */
+static int mxRaw(int t,u8*l){int i,r,v,k,n=0;for(i=0;i<song.np;i++){const Part*p=&song.part[i];int e=song.drum[t]?0:insAt(i,t);if(p->trk!=t)continue;
+    for(v=0;v<(p->tp2==NONE?1:2);v++)for(r=0;r<p->len;r++){const Cell*c=&cells[v?p->tp2:p->tp][p->off+r];int x;if(!c->note||c->note==NOTEOFF)continue;x=c->ins<NINS?c->ins:0;if(e&&(bI(x)!=e||!ins[x].len))x=e;if(!x)continue;for(k=0;k<n&&l[k]!=x;)k++;if(k==n)l[n++]=x;}}
+  return n;}
+static int mxFlt(int t,int quiet,int*last){static u8 l[NINS];int i,n=mxRaw(t,l),bad=0;if(last)*last=0;for(i=0;i<n;i++)if(ins[l[i]].len){int b=bI(l[i]),k=trkRec(l[i],t,1),s;if(k<=0||(s=vFind(b,k))){if(last&&k>0)*last=s;continue;}if(ins[b].pool){bad++;continue;}if(!quiet)status(TX("Calculating the sounds of this track...","Rechne die Klänge dieser Spur..."));s=varMake(b,k);if(!s)bad++;else if(last)*last=s;}return bad;}
+static void mxApply(int t,const char*nm,int on){int bad,s;mxBad[t]=0;dirty=1;if(!on){status(nm);return;}bad=mxFlt(t,0,&s);
+  if(bad){char b[240],*p=b;mxBad[t]=1;p=add(p,stB);p=add(p,"  (");p=add(p,num(bad));add(p,TX(" sounds unchanged)"," Klänge unverändert)"));status(b);}else if(s)varMsg(tr(nm),s);else status(nm);}
+static void mxSetFlt(int t,int f){pushUndo();song.tflt[t]=f;mxApply(t,ftN[f],f);}
+static void mxSetFx(int t,int x){pushUndo();song.tfx[t]=x;mxApply(t,fxN[x],x);}
+/* ---- Einrechnen: die gerechneten Klaenge werden eigene Instrumente, Filter und Effekt der Spur sind danach wieder frei ---- */
+static void mxBake(int t){static u8 l[NINS],to_[NINS];int i,k,n,r,v,m=0,many;Part*p;
+  if(!song.tflt[t]&&!song.tfx[t]){status(TX("There is no filter or effect on this track","Auf dieser Spur liegt kein Filter und kein Effekt"));return;}
+  if(song.drum[t])for(i=0;i<NT;i++)if(i!=t&&song.drum[i]){status(TX("Two drum tracks share their samples, so this cannot be rendered for one of them","Zwei Drumspuren teilen sich die Samples, deshalb geht Einrechnen hier nicht für eine allein"));return;}
+  if(mxFlt(t,0,0)){status(TX("Not all sounds could be calculated, nothing was changed","Nicht alle Klänge ließen sich rechnen, nichts geändert"));return;}
+  if(!yes(TX("Render filter and effect into the samples?\nThe original sounds stay in the instrument list,\nand you can add another effect on top.\nThis cannot be undone.","Filter und Effekt fest in die Samples rechnen?\nDie Originale bleiben in der Instrumentenliste,\nund du kannst danach noch einen Effekt darauflegen.\nDas lässt sich nicht zurücknehmen."),TX("Render|Cancel","Einrechnen|Abbrechen")))return;
+  n=mxRaw(t,l);mset(to_,0,sizeof to_);for(i=0;i<n;i++){int s=trkVar(l[i],t);to_[l[i]]=s;if(s!=l[i])m++;}many=n>1;
+  for(i=0;i<song.np;i++){p=&song.part[i];if(p->trk!=t)continue;for(k=0;k<song.np;k++)if(k!=i&&song.part[k].tp==p->tp&&(song.part[k].trk!=t||song.part[k].ins!=p->ins))break;       /* Inhalt auch anderswo benutzt: eigene Kopie */
+    if(k<song.np){int w=newTp();if(w==NONE)return;mcpy(cells[w],cells[p->tp],sizeof cells[w]);for(k=0;k<song.np;k++)if(k!=i&&song.part[k].trk==t&&song.part[k].ins==p->ins&&song.part[k].tp==p->tp)song.part[k].tp=w;p->tp=w;}}
+  stopPlay();Disable();{static u8 done[NTP/8+1];mset(done,0,sizeof done);for(i=0;i<song.np;i++){int e;p=&song.part[i];if(p->trk!=t)continue;e=song.drum[t]?0:insAt(i,t);
+      for(v=0;v<(p->tp2==NONE?1:2);v++){int q=v?p->tp2:p->tp;if(done[q>>3]>>(q&7)&1)continue;done[q>>3]|=1<<(q&7);for(r=0;r<PROWS;r++){Cell*c=&cells[q][r];int x;if(!c->note||c->note==NOTEOFF)continue;x=c->ins<NINS?c->ins:0;if(e&&(bI(x)!=e||!ins[x].len))x=e;if(x&&to_[x])c->ins=to_[x];}}}}
+  for(i=0;i<song.np;i++)if(song.part[i].trk==t&&song.part[i].ins)song.part[i].ins=many?0:to_[song.part[i].ins]?to_[song.part[i].ins]:song.part[i].ins;
+  if(song.tins[t])song.tins[t]=many?0:to_[song.tins[t]]?to_[song.tins[t]]:song.tins[t];
+  if(song.drum[t])for(i=0;i<KIT;i++)if(song.kit[i].ins&&to_[song.kit[i].ins])song.kit[i].ins=to_[song.kit[i].ins];
+  for(i=0;i<n;i++)if(to_[l[i]]!=l[i])vB[to_[l[i]]]=vT[to_[l[i]]]=0;
+  song.tflt[t]=song.tfx[t]=0;nUndo=0;Enable();dirty=1;drawView();syncWins();{char b[70],*q=b;q=add(q,num(m));add(q,TX(" sounds rendered. Track effects are free again"," Klänge eingerechnet. Die Spureffekte sind wieder frei"));status(b);}}
+/* Menue fuer Filter und Effekt einer Spur */
+static void mxFxMenu(int t,int what){int i;popShut();if(what&1)for(i=0;i<NFT;i++)item(ftN[i],C_MXFLT,t<<4|i,song.tflt[t]==i);if(what==3)item(0,0,0,0);if(what&2)for(i=0;i<NFX;i++)item(fxN[i],C_MXFX,t<<4|i,song.tfx[t]==i);
+  if(song.tflt[t]||song.tfx[t]){item(0,0,0,0);item(TX("Render into the samples...","In die Samples einrechnen..."),C_MXBAKE,t,0);}popOpen(scrX()-20,scrY()-40,170);}
 /* neue Klaenge auf einer gefilterten Spur nachziehen: reihum eine Spur je halber Sekunde */
-static void mxSync(void){static int t;t=(t+1)%NT;if(song.tflt[t]&&!slave(t)&&!mxBad[t]&&mxFlt(t,1))mxBad[t]=1;}
+static void mxSync(void){static int t;t=(t+1)%NT;if((song.tflt[t]||song.tfx[t])&&!slave(t)&&!mxBad[t]&&mxFlt(t,1,0))mxBad[t]=1;}
 /* ---- links/rechts: der Amiga hat zwei Kanaele je Seite, also muss eine andere Spur tauschen ---- */
 static void chQuiet(void){int v;hwOff(15);offLater=onNow=0;for(v=0;v<4;v++){vo[v].state=0;vo[v].dmaW=-1;vo[v].vol=0;vo[v].eFlag=0;}}
 static void mxPan(int t){int u,b=-1,bs=-1;char c[90],*p=c;if(NT!=4){status(TX("Sides can only be swapped with 4 tracks: here tracks 4 and up share one Amiga channel","Seitentausch geht nur mit 4 Spuren: Ab Spur 4 teilen sich hier alle einen Amiga-Kanal"));return;}
@@ -72,10 +97,29 @@ static void mxPump(int a){int t=a>>10&7,k=a>>7&7,v=a&127;Pump*p=&song.pump[t];pu
   dirty=1;if(!p->src)status(TX("Pumping off","Pumpen aus"));else{char b[70],*q=b;q=add(q,TX("Track ","Spur "));q=add(q,num(t+1));q=add(q,TX(" gets quieter with "," wird leiser bei "));add(q,insName(p->src));status(b);}}
 static void mxCmd(int a,int right){int b=a>>4,t=a&15;if(t>=NT)return;switch(b){
   case MB_M:cmd(C_MUTE,t,0);return;case MB_S:cmd(C_SOLO,t,0);return;case MB_D:cmd(C_DLY,t|64,right);mxDraw();return;
-  case MB_F:{int i;if(right){mxSetFlt(t,0);break;}popShut();for(i=0;i<NFT;i++)item(ftN[i],C_MXFLT,t<<4|i,song.tflt[t]==i);popOpen(scrX()-20,scrY()-40,150);return;}
+  case MB_F:if(right){if(song.tfx[t])mxSetFx(t,0);mxSetFlt(t,0);break;}mxFxMenu(t,3);return;
   case MB_LR:mxPan(t);break;case MB_P:if(right&&song.pump[t].src){mxPump(t<<10);break;}mxPumpMenu(t,scrX()-20,scrY()-120);return;
   case MB_SEL:trk=t;if(view==1)heads();else if(!view){patHead();showAll();drawInfo();}break;}
   mxDraw();}
+/* ---------- Spuren zu Akkorden zusammenfassen: gleichzeitige Noten mit demselben Klang werden eine Note mit gerechnetem Akkord ---------- */
+static void noNote(Cell*c);
+static void chOne(int i){int k,w;Part*p=&song.part[i];for(k=0;k<song.np;k++)if(k!=i&&song.part[k].tp==p->tp)break;if(k==song.np)return;w=newTp();if(w==NONE)return;mcpy(cells[w],cells[p->tp],sizeof cells[w]);p->tp=w;}
+/* go = 0 nur zaehlen; liefert die Zahl der Akkorde, *df = gleichzeitig, aber anderer Klang, *wd = zu weit auseinander */
+static int chHas;                                                /* Noten, die schon ein Akkord sind */
+static int chRun(int go,int*df,int*wd){chHas=0;Part*p=&song.part[sel];int r,t,n=0,T=p->trk;for(r=0;r<p->len;r++){Cell a,b,*c=&cells[p->tp][p->off+r];int lo,hi,k,id,s,i0,ab=p->st+r,use=0;u32 m;static u8 nt[TRACKS];if(!isHit(c))continue;if(findCell(ab,T,&k)!=c)continue;cellRaw(ab,T,&a);i0=bI(a.ins);lo=hi=a.note;
+    for(t=0;t<NT;t++){nt[t]=0;if(t==T||song.drum[mst(t)])continue;cellRaw(ab,t,&b);if(!isHit(&b))continue;if(bI(b.ins)!=i0){++*df;continue;}if(rec[vB[b.ins]?vT[b.ins]:0].c)continue;nt[t]=b.note;use++;if(b.note<lo)lo=b.note;if(b.note>hi)hi=b.note;}
+    if(rec[vB[a.ins]?vT[a.ins]:0].c){chHas++;continue;}if(!use)continue;if(hi-lo>24){++*wd;continue;}n++;if(!go)continue;
+    m=1|1<<(a.note-lo);for(t=0;t<NT;t++)if(nt[t])m|=1<<(nt[t]-lo);if(m==1)id=0;else{int i,f=-1,u;for(i=1;i<NCHD;i++)if(chM[i]==m)f=i;for(i=0;i<NOWN&&f<0;i++)if(chMask(32+i)==m)f=32+i;for(i=0;i<NOWN&&f<0;i++){for(u=1;u<NINS;u++)if(vB[u]&&rec[vT[u]].c==32+i)break;if(u==NINS)f=32+i;}
+      if(f<0){status(TX("Stopped: only 12 own chords fit into a song","Angehalten: Nur 12 eigene Akkorde passen in einen Song"));return n-1;}if(f>=32){u32 q=m>>1;song.chd[f-32][0]=q>>16;song.chd[f-32][1]=q>>8;song.chd[f-32][2]=q;}
+      {const Rec*q=&rec[c->ins<NINS&&vB[c->ins]==i0?vT[c->ins]:0];id=recGet(q->f,q->x,f,1);}if(id<0)return n-1;}
+    s=id?varMake(i0,id):i0;if(!s)return n-1;Disable();c->ins=s;c->note=unTrn(lo-song.ttrn[T],p->trn);for(t=0;t<NT;t++)if(nt[t]){Cell*q=findCell(ab,t,&k);if(q)noNote(q);}Enable();}
+  return n;}
+static void chJoin(void){int i,r,n,df=0,wd=0,t,f=0;char b[110],*p=b;u8 had[TRACKS];if(sel<0){status(TX("Click a part first","Erst einen Part anklicken"));return;}if(song.drum[song.part[sel].trk]){status(TX("Chords are for notes, not for drums","Akkorde gibt es für Noten, nicht für Drums"));return;}
+  n=chRun(0,&df,&wd);if(!n){status(chHas?TX("These notes already are chords","Diese Noten sind schon Akkorde"):df?TX("The notes at the same time use a different sound. Chords need the same instrument","Die gleichzeitigen Noten haben einen anderen Klang. Für Akkorde muss es dasselbe Instrument sein"):wd?TX("The notes are more than two octaves apart","Die Noten liegen mehr als zwei Oktaven auseinander"):TX("No other track has notes at the same time as this part","Keine andere Spur hat gleichzeitig mit diesem Part Noten"));return;}
+  p=add(p,num(n));add(p,TX(" notes become chords on one track.\nThis cannot be undone."," Noten werden zu Akkorden auf einer Spur.\nDas lässt sich nicht zurücknehmen."));if(!yes(b,TX("Join|Cancel","Zusammenfassen|Abbrechen")))return;
+  stopPlay();status(TX("Calculating the chords...","Rechne die Akkorde..."));for(t=0;t<NT;t++)had[t]=!trkFree(t);{Part*q=&song.part[sel];chOne(sel);q=&song.part[sel];for(i=0;i<song.np;i++)if(i!=sel&&!song.drum[song.part[i].trk]&&song.part[i].st<q->st+q->len&&song.part[i].st+song.part[i].len>q->st)chOne(i);}
+  stB[0]=0;n=chRun(1,&df,&wd);{char e[2];e[0]=stB[0];e[1]=0;nUndo=0;Disable();for(i=song.np-1;i>=0;i--)if(i!=sel&&song.part[i].trk!=song.part[sel].trk&&!song.drum[song.part[i].trk]){const Part*q=&song.part[i];for(r=0;r<q->len;r++){const Cell*c=&cells[q->tp][q->off+r];if(isHit(c)||c->fx)break;}if(r==q->len&&q->st<song.part[sel].st+song.part[sel].len&&q->st+q->len>song.part[sel].st){delPart(i);if(i<sel)sel--;}}partsChanged();Enable();
+    dirty=1;drawView();drawInfo();p=b;p=add(p,num(n));p=add(p,TX(" chords"," Akkorde"));for(t=0;t<NT;t++)if(had[t]&&trkFree(t)){p=add(p,f++?", ":TX(". Free now: track ",". Wieder frei: Spur "));p=add(p,num(t+1));}if(e[0]&&e[0]!='R'&&e[0]!='C'){p=add(p,". ");}status(b);}}
 /* ---------- Spur hinzufuegen: freie Spur zeigen oder genau sagen, warum es nicht geht und was hilft ---------- */
 static int trkApart(int a,int b){int i,j,x=0,y=0;if(song.drum[a]||song.drum[b]||slave(a)||slave(b))return 0;for(i=0;i<song.np;i++)if(song.part[i].trk==a){const Part*p=&song.part[i];x=1;for(j=0;j<song.np;j++)if(song.part[j].trk==b){const Part*q=&song.part[j];y=1;if(p->st<q->st+q->len&&q->st<p->st+p->len)return 0;}}return x&&y;}
 static void addTrack(void){static char b[420];char*p=b;int t,a,c=0,d=0,v;for(t=0;t<NT&&!trkFree(t);)t++;

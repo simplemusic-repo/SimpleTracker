@@ -79,7 +79,7 @@ Fenster daraus, `Unten einblenden` holt es zurück.
 
 - **Regler:** Lautstärke der Spur von 0 bis 100 %. Rechtsklick setzt 100 %, das Mausrad geht auch. **Gesamt** regelt alle Spuren.
 - **M** stumm, **S** solo, **D** Delay (Rechtsklick: Einstellungen).
-- **F** Filter für die ganze Spur. Der Tracker rechnet dafür gefilterte Kopien der Samples, sie brauchen Chip-RAM. Rechtsklick schaltet ab.
+- **F** Filter und Effekte für die ganze Spur, siehe [Akkorde und Effekte](#akkorde-und-effekte). Rechtsklick schaltet beides ab.
 - **L / R** Seite der Spur. Der Amiga hat zwei Kanäle je Seite, deshalb wechselt dafür eine andere Spur hinüber. Das geht nur mit 4 Spuren,
   weil sich bei 7 und 8 Spuren alle ab Spur 4 einen Kanal teilen.
 - **P** Pumpen: Die Spur wird bei jeder Bassdrum leiser und kommt wieder. Im Menü stehen Stärke, Zeit und der auslösende Klang.
@@ -128,6 +128,7 @@ Rechtsklick auf die Auswahl öffnet ihr Menü:
 - **Filter:** drei Tiefpass- und zwei Hochpassfilter. Der Amiga hat keinen Filter je Stimme, deshalb legt der Tracker für diese Noten
   eine gefilterte Kopie des Samples an. Sie braucht Chip-RAM und eines der 31 MOD-Instrumente und klingt in jedem Player gleich.
   Änderst du den ursprünglichen Klang, ziehen die Kopien nach. Gefilterte Noten haben einen kleinen Punkt.
+- **Akkord...** und **Effekt...** siehe [Akkorde und Effekte](#akkorde-und-effekte).
 
 `Laut` oben in der Infozeile ist die Lautstärke neuer Noten (voreingestellt 80), der Tracker merkt sie sich. Klick auf die Zahl = Wert eintippen.
 In einem MOD belegt eine Lautstärke unter 127 die Effektspalte der Zeile. Steht dort schon ein Effekt, geht der Effekt vor.
@@ -137,6 +138,28 @@ Cursor hoch/runter scrollt, mit Shift um eine Oktave.
 
 Die Werteleiste unten gibt es in beiden Ansichten. Das Auswahlfeld darüber bestimmt den Wert. Ziehen malt, Rechtsklick löscht.
 Pro Zeile ist ein Effekt möglich, belegte Zeilen haben einen kleinen Punkt.
+
+## Akkorde und Effekte
+
+Ein Amiga-Kanal spielt immer nur ein Sample und hat kein Effektgerät. Der Tracker rechnet deshalb aus dem Original ein neues Sample.
+Das läuft auf jedem A1200 und in jedem MOD- und TFMX-Player, ohne zusätzliche Arbeit für den Prozessor.
+
+**Akkorde:** Noten auswählen, Rechtsklick, `Akkord...`: Dur, Moll, Septakkorde, Sus 4, vermindert, Quinte oder Oktave.
+Der unterste Eintrag übernimmt einen eigenen Akkord von der Klaviatur: Tasten halten, beim Loslassen gilt er. Ein Song fasst 12 eigene Akkorde.
+Dünne Linien über der Note zeigen die übrigen Töne. Für einen ganzen Akkord reicht eine Spur.
+
+**Spuren zu Akkorden zusammenfassen:** Denselben Klang auf zwei oder mehr Spuren legen, den Part anklicken, der bleiben soll, und im Menü
+`Part` den Befehl zum Zusammenfassen wählen. Noten auf derselben Zeile werden ein Akkord, die anderen Spuren werden frei.
+Das lässt sich nicht zurücknehmen.
+
+**Effekte:** Chorus, Verzerrung und Hall, jeweils in zwei Stärken. Für einzelne Noten mit `Effekt...` im Rechtsklick-Menü, für eine ganze
+Spur mit `F` im Mischpult oder `Klang` im Inspektor. Filter, Effekt und Akkord lassen sich kombinieren.
+
+**Speicher:** Jede Kombination braucht ein eigenes Sample im Chip-RAM und eines der 31 Instrumente eines MOD. Nach jeder Änderung zeigt der
+Tracker die Größe, das freie Chip-RAM und wie viele MOD-Samples noch frei sind. Passt etwas nicht, sagt er, was fehlt.
+
+**In die Samples einrechnen...** im Menü der Spur macht aus dem Ergebnis normale Instrumente. Danach ist die Spur frei für einen weiteren
+Effekt, und der Klang lässt sich im Sample-Editor weiter bearbeiten.
 
 ## Drumspur
 
@@ -188,6 +211,8 @@ Die rechte Hälfte des Sample-Fensters durchsucht alle Ordner auf einmal.
 - `Einblenden`, `Ausblenden`, `Voll aussteuern`, `Umkehren`, `Neues Instrument` (Auswahl in ein freies Instrument legen)
 - `Auswahl als Schleife` setzt die Schleife. Ihre beiden Enden lassen sich oben an den Pfeilen ziehen.
 - `Rückgängig` nimmt bis zu acht Schritte zurück. Mausrad oder `+` und `-` zoomen.
+- `Automatisch stimmen` erkennt die Tonhöhe des Samples und stellt Tonhöhe und Feinstimmung so ein, dass es zu den anderen Klängen passt.
+  Rechtsklick korrigiert nur die Feinstimmung und behält den Ton. Drums und Geräusche haben meist keine klare Tonhöhe, dann ändert sich nichts.
 - ADSR: Punkte ziehen oder Werte einstellen. Die Zeiten laufen in Schritten von 20 ms bis 5 Sekunden.
   Die Anschlagstärke der Note bleibt in acht Stufen erhalten. Eine lange Note braucht eine Schleife im Sample.
 

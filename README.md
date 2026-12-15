@@ -18,11 +18,13 @@ Runs on graphics cards with Picasso96 and on the Amiga chipset. Songs can be sav
 | **Notes** | Piano roll with the mouse, with nine values to paint below it, such as volume and vibrato |
 | **Drums** | Drum editor with 16 samples, one or two hits at a time |
 | **SID** | C64 synthesizer with 256 sounds and knobs |
+| **Chords** | Whole chords on one track, from a menu or from your own keys. Joins several tracks into one |
+| **Effects** | Filter, chorus, distortion and reverb per note or track, calculated into the samples, so a plain A1200 is enough |
 | **Mixer** | Faders and meters, filter, left or right, pumping with the bass drum, docked or as a window |
 | **Inspector** | Everything about the selected track: transpose, shift, swing and effects |
 | **Delay** | Echo per track, saved as real notes |
 | **Sample search** | Type to search all folders at once, 24 groups such as kick, strings and voice |
-| **Samples** | Audition with the arrow keys, cut, fade, loop, ADSR envelope |
+| **Samples** | Audition with the arrow keys, cut, fade, loop, ADSR envelope, automatic tuning |
 | **Pattern** | Scrolling patterns with keyboard entry as in ProTracker |
 | **Recording** | Play along live, note lengths are recorded too |
 | **Tempo** | 32 to 255 BPM, grid from 1/16 to 4 bars |
@@ -49,6 +51,13 @@ Parts sit freely on the timeline and may overlap. The tracker splits them into p
 `F10` shows the mixer at the bottom, `F9` the inspector on the left. Both also work on a plain A1200, and the result is contained in saved MOD and TFMX files.
 
 ![Mixer below and inspector next to the tracks](docs/mixer.png)
+
+## Chords and effects
+
+Right-click selected notes for a chord, a filter, chorus, distortion or reverb. The tracker calculates a sample from it, so a chord needs
+only one track and plays in every MOD player. The thin lines show the other notes of each chord.
+
+![Four chords on one track](docs/chords.png)
 
 ## Note editor
 
@@ -154,7 +163,7 @@ The program starts in English. German can be selected in the settings.
 
 ## Status
 
-v0.21. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
+v0.22. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
 Not yet tested on real hardware. See [Versions](docs/Release/README.md) for what has changed.
 
 ## Building it yourself
