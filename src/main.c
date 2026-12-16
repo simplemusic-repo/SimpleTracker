@@ -2,7 +2,7 @@
 #define AMIGA 1
 #include "core.c"
 #include "amiga.h"
-#define VERSION "0.23"
+#define VERSION "0.24"
 #define CUSTOM ((volatile u16*)0xdff000)
 #define CHIP 0x10002
 #define ANY  0x10000
@@ -83,6 +83,7 @@ itMenu=-1;
     u32 s=Wait(vblSig|winSig);P m;
     while((m=(P)GetMsg(port0))){u8*u=m;u32 cl=g32(u+20);int cd=g16(u+24),q=g16(u+26),x=(s16)g16(u+32),y=(s16)g16(u+34),w;P iw=*(P*)(u+44);ReplyMsg(m);
       for(w=0;w<NW&&wn[w].w!=iw;)w++;if(w==NW)continue;if((cl==8&&!(cd&0x80))||(cl==0x400&&!(cd&0x80)))tipHide();if(w==TIP)continue;x-=wn[w].ox;y-=wn[w].oy;
+      if(cl==0x400||cl==8){modQ=q&0xff;if(cl==0x400&&(cd&0x7f)>=0x60&&(cd&0x7f)<=0x67){static const u8 b[8]={1,2,0,8,0x10,0x20,0x40,0x80};int z=b[cd&7];if(cd&0x80)modQ&=~z;else modQ|=z;}}
       if(cl==0x400){
 #ifdef SHOT
 #endif
@@ -105,7 +106,7 @@ itMenu=-1;
       synTick();mxTick();inDrag();if(dragV)velAt(mx-INW,my);if(dragN)rollDrag(mx-INW,my);if(dragK)dragArr(mx-INW,my);
       if(dragE&&wn[SND].w){sedDrag((s16)g16((u8*)wn[SND].w+14)-wn[SND].ox,(s16)g16((u8*)wn[SND].w+12)-wn[SND].oy);to(MAIN);}
       if(dragL){List*l=dragL;int H=l->rows*LR,y=(s16)g16((u8*)wn[l->win].w+12)-wn[l->win].oy-l->y;if(l->n>l->rows)lsTop(l,(y*l->n/H)-l->rows/2);to(MAIN);}
-      if(playing&&rowFlag&&(dragK<6||dragK==9)&&dragN!=7){rowFlag=0;follow();}
+      if(playing&&rowFlag&&(dragK<6||dragK==9)&&dragN!=7&&!mqOn){rowFlag=0;follow();}
       vu(0);mxVu();inTick();}
   }
   if(cfgD)cfgIo(1);song.led=0;ledSet();

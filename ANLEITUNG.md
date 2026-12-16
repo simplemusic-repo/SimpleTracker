@@ -26,15 +26,46 @@
 | Strg + Mausrad | zoomen, im Noten-Editor waagerecht scrollen |
 | Cursor, Tab | bewegen, nächste Spur oder nächster Part |
 | Shift + Cursor links/rechts | Position wechseln |
-| Strg + Cursor links/rechts | Part im Raster schieben |
-| Entf, Backspace, Return | löschen, Zeile zurück, Zeile einfügen |
+| Strg + Cursor links/rechts | ausgewählte Parts oder Noten im Raster schieben |
+| Cursor bei ausgewählten Noten | hoch/runter transponiert, mit Shift um eine Oktave, links/rechts springt zur nächsten Note |
+| Alt + X | am Cursor teilen |
+| Entf, Backspace | Auswahl löschen, im Pattern ohne Auswahl: Zelle leeren, Zeile zurück |
+| Return | Zeile einfügen |
+| Esc | Auswahl aufheben |
 | Taste links neben Y (<) | Note loslassen (`===`) |
 
-Mit Amiga oder Strg: **N** neu, **O** öffnen, **S** speichern, **Z** zurücknehmen, **C** und **V** Part kopieren und einfügen, **T** teilen,
-**A** alle Noten auswählen, **L** Samples, **I** Instrumente, **E** Sample-Editor, **M** Makro, **K** SID-Synthesizer, **Q** beenden.
+Mit Amiga oder Strg: **N** neu, **O** öffnen, **S** speichern, **Z** zurücknehmen, **Shift Z** oder **Y** wiederherstellen,
+**X**, **C**, **V** ausschneiden, kopieren, einfügen, **D** duplizieren, **A** alles auswählen, **Shift A** nichts, **T** teilen, **L** Samples, **I** Instrumente, **E** Sample-Editor, **M** Makro, **K** SID-Synthesizer, **Q** beenden.
 
 Die Pfeile an den Wertfeldern ändern mit der rechten Maustaste in größeren Schritten. Das Mausrad scrollt Listen und Ansichten
 und ändert Wertfelder (Treiber nach dem NewMouse-Standard).
+
+## Auswählen, schieben, kopieren
+
+Das Bearbeiten folgt Cubase und geht bei Parts, Noten und Drum-Schlägen gleich, mit dem Pfeil als Werkzeug.
+
+| Aktion | Wirkung |
+|---|---|
+| Klick | auswählen |
+| Shift + Klick | dazunehmen oder herausnehmen |
+| Rahmen auf leerer Fläche ziehen | mehrere auswählen, mit Shift zusätzlich zur Auswahl |
+| Ziehen | die ganze Auswahl verschieben |
+| Alt + Ziehen | kopieren |
+| Alt + Shift + Ziehen | verknüpfte Kopie (nur Parts) |
+| Strg + Ziehen | nur waagerecht oder nur senkrecht |
+| Strg + C, dann Strg + V | an der Cursorstelle einfügen. Der Cursor springt dahinter, mehrmals Strg + V reiht die Kopien aneinander |
+| Strg + D | direkt dahinter noch einmal einsetzen |
+| `Bearbeiten > Wiederholen...` | mehrere Kopien hintereinander |
+
+Den Cursor setzt ein Klick ins Lineal oder auf eine leere Stelle. Ein Klick auf einen Part oder eine Note verschiebt ihn nicht.
+
+**Kopien sind eigenständig:** Änderst du eine, bleibt das Original, wie es ist. Nur mit Alt + Shift gezogene Kopien sind verknüpft, dann gilt jede
+Änderung am Inhalt für alle. Sie tragen rechts oben ein `=`. `Part > In eigenständige Kopie umwandeln` löst die Verknüpfung.
+
+**Im Pattern** markiert Ziehen mit der Maus, Shift + Cursor hoch/runter oder Alt + Cursortasten einen Block über Zeilen und Spuren.
+Für ihn gelten dieselben Tasten, Rechtsklick öffnet das Menü. Eingefügte Blöcke überschreiben, was dort steht.
+
+Rückgängig reicht 12 Schritte weit zurück.
 
 ## Hinweise
 
@@ -50,7 +81,8 @@ Das Programm startet auf Englisch. `File > Settings` (Zahnrad) schaltet unter `L
 
 ## Spuren
 
-- Part ziehen = verschieben, auch auf eine andere Spur. Mit Shift beim Loslassen = kopieren.
+- Parts auswählen, verschieben und kopieren: siehe [Auswählen, schieben, kopieren](#auswählen-schieben-kopieren). Sie gehen auf jede Spur,
+  auch zwischen Drumspuren und normalen Spuren. Auf einer Spur mit festem Instrument klingen sie mit diesem.
   Am linken oder rechten Rand ziehen = kürzen oder verlängern (bis 256 Zeilen). Wo man anfassen kann, wird der Mauszeiger zum Doppelpfeil.
 - Werkzeuge in der Iconleiste: **Pfeil** für alles Normale, **Schere** schneidet an der Klickstelle, **Kleber** verbindet einen Part
   mit dem nächsten auf derselben Spur. Schere und Kleber gehen auch bei Noten. Esc schaltet zurück auf den Pfeil.
@@ -58,7 +90,7 @@ Das Programm startet auf Englisch. `File > Settings` (Zahnrad) schaltet unter `L
   `Raster` gilt für Parts, Noten und Drums gemeinsam und wird als Notenwert gewählt: 1/16, 1/8, 1/4, 1/2, 1/1, 2 oder 4 Takte.
   Eine Zeile ist ein Sechzehntel, wie in einem MOD mit Standardtempo.
 - Parts dürfen sich überlappen. Der zuletzt bewegte liegt oben. Wo er leer ist, klingt der untere durch.
-- Rechtsklick auf einen Part = Name (bis 11 Zeichen). Doppelklick = Noten-Editor, Return = Pattern. Doppelklick ins Leere = neuer Part.
+- Rechtsklick auf einen Part öffnet sein Menü, dort auch der Name (bis 11 Zeichen). Doppelklick = Noten-Editor, Return = Pattern. Doppelklick ins Leere = neuer Part.
 - Art der Spur: links auf das Feld klicken. Ganz oben stehen `Sample`, `Synthesizer (SID)` und `Drumspur`.
   `Sample` öffnet das Sample-Fenster, `Synthesizer` legt gleich einen SID-Klang an und öffnet sein Fenster. Umschalten geht jederzeit.
 - Der Knopf mit dem kleinen Bild daneben zeigt, was auf der Spur liegt: Welle = Sample, Tastatur = SID-Synthesizer, Trommel = Drumspur.
@@ -67,7 +99,7 @@ Das Programm startet auf Englisch. `File > Settings` (Zahnrad) schaltet unter `L
   Andere Spuren, die dasselbe Sample benutzen, behalten es.
 - Instrument der Spur: Dasselbe Feld listet die schon geladenen Instrumente. `je Note` nimmt die Instrumente aus dem Pattern, zum Beispiel für Schlagzeug.
   Das Instrument eines Parts geht vor. Solche Parts haben oben rechts einen dunklen Punkt.
-- `Teilen` schneidet an der gelben Marke (Klickstelle). Kopien teilen sich den Inhalt, `Von Kopien trennen` macht einen Part unabhängig.
+- `Am Cursor teilen` schneidet die ausgewählten Parts an der gelben Cursorlinie.
 - Breite der Spurspalte: am rechten Rand ziehen, oben im Lineal ist ein Anfasser. Höhe aller Spuren: die Unterkante einer Spur ziehen,
   am besten in der Nummernspalte. `Ansicht > Spurhöhe und -breite automatisch` stellt beides zurück.
 - Zurücknehmen geht bis zu zwölf Schritte.
@@ -120,8 +152,9 @@ Mehrere Tasten zusammen ergeben Akkorde: so viele Töne, wie der Song Spuren hat
 stumme Spuren benutzt, damit im Song nichts fehlt. Bei der Live-Aufnahme klingt immer nur ein Ton, weil eine Spur nur einen Ton zugleich hat.
 Anfassen und ziehen verschiebt in Rasterschritten, Rechtsklick löscht. Mit Shift ziehen wählt Noten mit einem Rahmen aus.
 
-**Maus:** Setzt keine neuen Noten. Ein Rahmen um die Noten wählt sie aus, Shift + Klick nimmt einzelne dazu oder heraus.
-An einer ausgewählten Note ziehen verschiebt alle, Entf löscht sie. Am rechten Ende lässt sich weiterhin die Länge ändern.
+**Maus:** Doppelklick auf eine leere Stelle setzt eine Note. Auswählen, verschieben und kopieren geht wie oben beschrieben.
+Beide Enden einer Note lassen sich ziehen, am rechten Ende ändert sich die Länge aller ausgewählten Noten. Reicht der Part beim Einfügen nicht,
+wird er länger, solange dahinter Platz ist. Damit startet der Noten-Editor.
 Rechtsklick auf die Auswahl öffnet ihr Menü:
 
 - **Lautstärke:** 0 bis 127, als fester Wert, lauter oder leiser. Die Formate kennen 16 Stufen, der Wert wird deshalb auf Achterschritte gerundet.

@@ -7,6 +7,9 @@ static int pairFind(int t,int*mv){int u,w,s=sideOf(t);*mv=-1;for(u=0;u<NT;u++)if
   for(u=0;u<NT&&!trkFree(u);)u++;if(u==NT)return -1;
   if(NT==4)for(w=0;w<4;w++)if(sideOf(w)!=s&&w!=t){*mv=w;return u;}                 /* freie Spur liegt auf derselben Seite: mit einer anderen tauschen */
   return -2;}
+/* Part k als verknuepfte Kopie von i */
+static int grpNew(void);
+static void lkTo(int k,int i){if(!song.part[i].grp)song.part[i].grp=grpNew();song.part[k].grp=song.part[i].grp;}
 static void pairTrk(int t,int ping){int i,k,n=0,u,mv,np=song.np,T=0,det=0,v=50;char*p=tlB;Dly d;
   t=mst(t);if(song.drum[t]){status(TX("This works on normal tracks, not on a drum track","Das geht mit normalen Spuren, nicht mit einer Drumspur"));return;}
   for(i=0;i<np;i++)n+=song.part[i].trk==t;if(!n){status(TX("This track has no parts yet","Auf dieser Spur liegt noch kein Part"));return;}
@@ -16,7 +19,7 @@ static void pairTrk(int t,int ping){int i,k,n=0,u,mv,np=song.np,T=0,det=0,v=50;c
   if(np+n>NPART){status(TX("Too many parts","Zu viele Parts"));return;}
   d=song.dly[t];if(ping){if(!d.time){d.time=4;d.vol=50;d.rep=3;}T=d.time;v=d.vol;if(T>16){status(TX("The delay time is too long for this, at most 1/1","Die Delay-Zeit ist dafür zu lang, höchstens 1/1"));return;}if(d.rep<2)d.rep=2;}
   pushUndo();Disable();if(mv>=0){u8 x=song.ch[u];song.ch[u]=song.ch[mv];song.ch[mv]=x;chQuiet();}
-  for(i=0;i<np;i++){Part q=song.part[i];int st=q.st+T,len=q.len;if(q.trk!=t)continue;if(st+len>song.rows)len=(int)song.rows-st;if(len<1)continue;k=addPart(st,len,q.off,u,q.tp,q.trn);if(k>=0)likePart(k,&q);}
+  for(i=0;i<np;i++){Part q=song.part[i];int st=q.st+T,len=q.len;if(q.trk!=t)continue;if(st+len>song.rows)len=(int)song.rows-st;if(len<1)continue;k=addPart(st,len,q.off,u,q.tp,q.trn);if(k>=0){likePart(k,&q);lkTo(k,i);}}
   song.tins[u]=song.tins[t];song.ttrn[u]=song.ttrn[t];song.toff[u]=song.toff[t];song.pump[u]=song.pump[t];song.tflt[u]=song.tflt[t];song.tfx[u]=song.tfx[t];song.mix[u]=song.mix[t];song.dly[u]=d;
   if(ping){Dly*a=&song.dly[t],*b=&song.dly[u];int w=clampi((v*v+50)/100,10,90);a->on=1;a->time=2*T;a->vol=w;a->rep=d.rep/2;*b=*a;b->rep=(d.rep-1)/2;if(!b->rep){b->rep=1;b->on=0;}song.mix[u]=(song.mix[t]*v+50)/100;}
   else if(!song.tfx[t]){song.tfx[u]=7;det=1;}
@@ -31,7 +34,7 @@ static void pairTrk(int t,int ping){int i,k,n=0,u,mv,np=song.np,T=0,det=0,v=50;c
 static void selArp(int how){int r,n=0,m=0;Part*p;if(!selCnt()||drumSel())return;p=&song.part[sel];
   for(r=0;r<pLen();r++)if(sM[r]&1){Cell*c=sCell(r,0);if(!c)continue;n++;if(vB[c->ins]&&rec[vT[c->ins]].c)m++;}
   if(!m){status(TX("Give the notes a chord first: right-click, Chord...","Gib den Noten erst einen Akkord: Rechtsklick, Akkord..."));return;}
-  pushCol(p->tp);
+  if(!edOwn(sel))return;
   for(r=0;r<pLen();r++)if(sM[r]&1){static u8 to[50];Cell*c=sCell(r,0),o;const Rec*q;u32 k;int i,cnt=0,e,s,a,id,b;if(!c||!vB[c->ins]||!(q=&rec[vT[c->ins]])->c)continue;o=*c;b=vB[o.ins];
       k=chMask(q->c);for(i=0;i<25;i++)if(k>>i&1&&(how!=3||i<12))to[cnt++]=i;
       if(how==3){m=cnt;for(i=0;i<m;i++)to[cnt++]=to[i]+12;}if(how==2)for(i=cnt-2,m=cnt;i>0;i--)to[m++]=to[i],cnt=m;
@@ -83,7 +86,7 @@ static void mgGo(int t,int u){int a,i,k,r,np,n=0,m=0,drm=song.drum[t]==2&&u==t+1
   stopPlay();status(TX("Calculating the samples...","Rechne die Samples..."));
   for(k=0;k<mgN;k++){Cell ka=mgC[k].a;if(!mgMake(k,va,vb)){for(i=0;i<k;i++)freeSample(mgC[i].s);syncWins();return;}mgC[k].b.pad=mgC[k].a.note;mgC[k].a=ka;}             /* pad = Note, mit der das neue Sample spielt */
   /* neue Parts zu je 64 Zeilen; gleiche teilen sich den Inhalt */
-  np=song.np;nUndo=0;
+  np=song.np;nUndo=nRedo=0;
   for(i=0;i*ROWS<song.rows;i++){int tp;if(!nt[i])continue;tp=newTp();if(tp==NONE)break;mset(cells[tp],0,sizeof cells[tp]);tpHold=tp;
     for(r=0;r<ROWS;r++){Cell*z=&cells[tp][r];int h1,h2;a=i*ROWS+r;if(a>=song.rows)break;cellAt(a,t,&x);cellAt(a,u,&y);h1=isHit(&x);h2=isHit(&y);*z=x;
       if(h1&&h2){k=mgFind(&x,&y,0);z->note=mgC[k].b.pad;z->ins=mgC[k].s;z->vol=0;last=3;if(!z->fx&&!z->par){z->fx=y.fx;z->par=y.par;}}

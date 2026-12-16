@@ -35,7 +35,8 @@ typedef struct {
 
 /* Part: st = Startzeile im Song, zeigt cells[tp][off .. off+len-1]. Spaeter im Feld = liegt oben. */
 #define PNAME 12
-typedef struct {u16 st,len,off;u8 trk,tp;s8 trn;u8 ins;char name[PNAME];u8 tp2;} Part;   /* tp2: zweite Stimme einer Drumspur, NONE = keine */
+typedef struct {u16 st,len,off;u8 trk,tp;s8 trn;u8 ins;char name[PNAME];u8 tp2,grp,mk;} Part;   /* grp: gleiche Zahl = verknuepfte Kopien (gemeinsamer Inhalt auch beim Bearbeiten), 0 = eigenstaendig; mk: ausgewaehlt */
+                                          /* tp2: zweite Stimme einer Drumspur, NONE = keine */
 #define KIT 16                  /* Zeilen im Drum-Editor */
 typedef struct {u8 on,time,vol,rep;} Dly;                  /* Delay je Spur: Zeilen, Prozent je Echo, Wiederholungen */
 typedef struct {u8 src,dep,len;} Pump;                   /* Pumpen: bei jeder Note von Instrument src wird die Spur um dep/64 leiser und kommt in len Zeilen zurueck */
@@ -173,9 +174,11 @@ static int tpHold=-1;              /* gerade in Arbeit, gilt als belegt */
 static int tpUsed(int tp){int i;if(tp==tpHold)return 1;for(i=0;i<song.np;i++)if(song.part[i].tp==tp||song.part[i].tp2==tp)return 1;return 0;}
 static int freeTp(void){int i;for(i=0;i<NTP;i++)if(!tpUsed(i)&&tpEmpty(i))return i;return NONE;}
 static int addPart(int st,int len,int off,int trk,int tp,int trn){
-  Part*p;if(song.np>=NPART)return -1;p=&song.part[song.np];p->st=st;p->len=len;p->off=off;p->trk=trk;p->tp=tp;p->trn=trn;p->ins=0;p->tp2=NONE;mset(p->name,0,PNAME);return song.np++;}
+  Part*p;if(song.np>=NPART)return -1;p=&song.part[song.np];p->st=st;p->len=len;p->off=off;p->trk=trk;p->tp=tp;p->trn=trn;p->ins=0;p->tp2=NONE;p->grp=p->mk=0;mset(p->name,0,PNAME);return song.np++;}
 /* Kopie eines Parts an anderer Stelle: Instrument und Name mitnehmen */
 static void likePart(int i,const Part*q){song.part[i].ins=q->ins;song.part[i].tp2=q->tp2;mcpy(song.part[i].name,q->name,PNAME);}
+/* Verknuepfte Kopien haben immer denselben Inhalt; passt das nicht mehr, loest sich die Verknuepfung */
+static void grpFix(void){int i,k;for(i=1;i<song.np;i++)if(song.part[i].grp)for(k=0;k<i;k++)if(song.part[k].grp==song.part[i].grp){if(song.part[k].tp!=song.part[i].tp)song.part[i].grp=0;break;}}
 static void delPart(int i){for(;i<song.np-1;i++)song.part[i]=song.part[i+1];song.np--;}
 static int topPart(int i){Part p=song.part[i];delPart(i);song.part[song.np++]=p;return song.np-1;}
 
@@ -533,6 +536,7 @@ static void eChunk(Out*w,int li){
   if(r){e32(w,0x46494c54);h[0]=r;h[1]=3;eb(w,h,2);for(i=1;i<=li;i++)if(vB[i]&&ins[i].len){h[0]=i;h[1]=vB[i];h[2]=vT[i];eb(w,h,3);}}
   if(mixSet()){e32(w,0x4d495852);h[0]=MIXN;eb(w,h,1);eb(w,&song.mast,MIXN);}
   if(nRec>6){e32(w,0x52435054);h[0]=nRec-6;eb(w,h,1);eb(w,&rec[6],(nRec-6)*3);}                     /* Mischpult */
+  {int a=0;for(i=0;i<song.np;i++)a|=song.part[i].grp;if(a){e32(w,0x4c494e4b);for(i=0;i<song.np;i++){h[0]=song.part[i].grp;eb(w,h,1);}}}      /* verknuepfte Kopien */
 }
  static u8 mpt[NPOS][TRACKS];
 /* liefert Groesse, 0 = mehr als 127 verschiedene Spalten */
@@ -625,6 +629,7 @@ static int readChunk(const u8*f,u32 n){
   if(ver>=4&&song.np==np&&e-q>=6&&g32(f+q)==0x46494c54&&f[q+5]==3&&e-q>=6+(u32)f[q+4]*3){i=f[q+4];q+=6;while(i--){int b=f[q+1],t=f[q+2];r=f[q];if(r&&r<=li&&b&&b<=li&&b!=r&&t&&t<NREC&&ins[r].len){vB[r]=b;vT[r]=t;}q+=3;}for(i=1;i<=li;i++)if(vB[i]&&vB[vB[i]])vB[i]=0;}
   if(ver>=4&&song.np==np&&e-q>=5&&g32(f+q)==0x4d495852&&e-q>=5+(u32)f[q+4]){i=f[q+4];mcpy(&song.mast,f+q+5,i<MIXN?i:MIXN);q+=5+i;mixFix();}
   if(ver>=4&&song.np==np&&e-q>=5&&g32(f+q)==0x52435054&&f[q+4]<=NREC-6&&e-q>=5+(u32)f[q+4]*3){nRec=6+f[q+4];mcpy(&rec[6],f+q+5,(nRec-6)*3);q+=5+(nRec-6)*3;for(i=6;i<nRec;i++)if(rec[i].f>5||rec[i].x>=NFX||(rec[i].c>=NCHD&&(rec[i].c<32||rec[i].c>=32+NOWN)))rec[i].f=rec[i].x=rec[i].c=255;}
+  if(ver>=4&&song.np==np&&e-q>=4+(u32)np&&g32(f+q)==0x4c494e4b){q+=4;for(i=0;i<np;i++)song.part[i].grp=f[q+i];q+=np;grpFix();}
   for(i=1;i<NINS;i++)if(vB[i]&&(vT[i]>=nRec||rec[vT[i]].f>5))vB[i]=vT[i]=0;
   if(ver<3)for(i=song.np-1;i>=0;i--)if(tpEmpty(song.part[i].tp))delPart(i);
   /* Songs vor 0.17: wer Noten mit Laenge gezeichnet hat (es gibt Noten-Enden), bekommt auch das Ende am Part */

@@ -39,7 +39,7 @@ Runs on graphics cards with Picasso96 and on the Amiga chipset. Songs can be sav
 
 Parts sit freely on the timeline and may overlap. The tracker splits them into patterns behind the scenes.
 
-- **Drag** a part to move it, hold **Shift** to copy. Drag its edges to make it shorter or longer, up to 256 rows.
+- **Drag** parts to move them, with **Alt** to copy. Select several with a frame or **Shift**, use **Ctrl + C, V, D** as in Cubase. Drag its edges to make it shorter or longer, up to 256 rows.
 - **Scissors** and **glue** in the icon bar cut and join.
 - The field on the left of a track sets what kind of track it is: **sample**, **SID synthesizer** or **drum track**.
   The button with the small picture next to it opens the matching editor, a right-click on it loads a new sample.
@@ -165,7 +165,7 @@ The program starts in English. German can be selected in the settings.
 
 ## Status
 
-v0.23. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
+v0.24. Tested in an emulator: as an A1200 with Kickstart 3.1 on the chipset, with Picasso96 (uaegfx) and under AROS.
 Not yet tested on real hardware. See [Versions](docs/Release/README.md) for what has changed.
 
 ## Building it yourself

@@ -26,15 +26,46 @@
 | Right Alt | Play pattern |
 | Cursor, Tab | Move, next track or next part |
 | Shift + cursor left/right | Change position |
-| Ctrl + cursor left/right | Move the part on the grid |
-| Del, Backspace, Return | Delete, remove row, insert row |
+| Ctrl + cursor left/right | Move the selected parts or notes on the grid |
+| Cursor with selected notes | Up/down transposes, with Shift by an octave, left/right goes to the next note |
+| Alt + X | Split at the cursor |
+| Del, Backspace | Delete the selection. In the pattern without a selection: clear cell, remove row |
+| Return | Insert row |
+| Esc | Select nothing |
 | Key left of Z (`<` on German keyboards) | Note off (`===`) |
 
-With Amiga or Ctrl: **N** new, **O** open, **S** save, **Z** undo, **C** and **V** copy and paste a part, **T** split,
-**A** select all notes, **L** samples, **I** instruments, **E** sample editor, **M** macro, **K** SID synthesizer, **Q** quit.
+With Amiga or Ctrl: **N** new, **O** open, **S** save, **Z** undo, **Shift Z** or **Y** redo,
+**X**, **C**, **V** cut, copy, paste, **D** duplicate, **A** select all, **Shift A** select nothing, **T** split, **L** samples, **I** instruments, **E** sample editor, **M** macro, **K** SID synthesizer, **Q** quit.
 
 The arrows next to a value change it in larger steps with the right mouse button. The mouse wheel scrolls lists and views
 and changes values (with a driver that follows the NewMouse standard).
+
+## Selecting, moving, copying
+
+Editing follows Cubase and works the same for parts, notes and drum hits, with the arrow tool.
+
+| Action | Effect |
+|---|---|
+| Click | Select |
+| Shift + click | Add or remove |
+| Drag a frame on an empty area | Select several, with Shift in addition to the selection |
+| Drag | Move the whole selection |
+| Alt + drag | Copy |
+| Alt + Shift + drag | Linked copy (parts only) |
+| Ctrl + drag | Only sideways or only up and down |
+| Ctrl + C, then Ctrl + V | Paste at the cursor. The cursor jumps behind it, so repeated Ctrl + V lines up the copies |
+| Ctrl + D | Insert the same again right behind |
+| `Edit > Repeat...` | Several copies in a row |
+
+A click in the ruler or on an empty spot sets the cursor. A click on a part or a note does not move it.
+
+**Copies are independent:** when you change one, the original stays as it is. Only copies made with Alt + Shift are linked, then a change to the
+contents applies to all of them. They show a `=` at the top right. `Part > Convert to independent copy` removes the link.
+
+**In the pattern** you mark a block of rows and tracks by dragging the mouse, with Shift + cursor up/down or with Alt + cursor keys.
+The same keys apply to it, and right-click opens its menu. Pasted blocks overwrite what is there.
+
+Undo goes back 12 steps.
 
 ## Hints
 
@@ -50,7 +81,8 @@ The program starts in English. `File > Settings` (the cog) switches to German an
 
 ## Tracks
 
-- Drag a part to move it, also to another track. Hold Shift while releasing to copy it.
+- For selecting, moving and copying parts see [Selecting, moving, copying](#selecting-moving-copying). They fit on any track, also between
+  drum tracks and normal tracks. On a track with a fixed instrument they play that instrument.
   Drag the left or right edge to shorten or extend it (up to 256 rows). The pointer turns into a double arrow where you can grab.
 - Tools in the icon bar: **arrow** for everything normal, **scissors** cut where you click, **glue** joins a part with the next one
   on the same track. Scissors and glue also work on notes. Esc returns to the arrow.
@@ -58,7 +90,7 @@ The program starts in English. `File > Settings` (the cog) switches to German an
   `Grid` applies to parts, notes and drums alike and is chosen as a note value: 1/16, 1/8, 1/4, 1/2, 1/1, 2 or 4 bars.
   One row is a sixteenth, as in a MOD at default speed.
 - Parts may overlap. The one moved last is on top. Where it is empty, the lower one can be heard.
-- Right-click a part to name it (up to 11 characters). Double-click opens the note editor, Return opens the pattern.
+- Right-click a part for its menu, which also has the name (up to 11 characters). Double-click opens the note editor, Return opens the pattern.
   Double-click an empty spot to create a part.
 - Kind of track: click the field on the left. At the top you choose between `Sample`, `Synthesizer (SID)` and `Drum track`.
   `Sample` opens the sample window, `Synthesizer` creates a SID sound right away and opens its window. You can switch at any time.
@@ -68,8 +100,7 @@ The program starts in English. `File > Settings` (the cog) switches to German an
   Other tracks that use the same sample keep it.
 - Track instrument: the same field lists the instruments that are already loaded. `Per note` uses the instruments from the pattern.
   An instrument set for a part takes priority. Such parts have a dark dot at the top right.
-- `Split at marker` cuts at the yellow marker, which is where you clicked. Copies share their content,
-  `Detach from copies` makes a part independent.
+- `Split at cursor` cuts the selected parts at the yellow cursor line.
 - Width of the track column: drag its right edge, there is a handle in the ruler. Height of all tracks: drag the lower edge of a track,
   best in the number column. `View > Automatic track size` resets both.
 - Undo goes back up to twelve steps.
@@ -122,8 +153,9 @@ Hold several keys to play chords: as many notes as the song has tracks (4, 7 or 
 are used for this, so nothing is missing from the song. During live recording you hear one note at a time, because a track holds one note at a time.
 Drag a note to move it in grid steps, right-click to delete it. Hold Shift and drag to select notes with a frame.
 
-**Mouse:** Places no new notes. Drag a frame around notes to select them, Shift + click adds or removes a single note.
-Drag a selected note to move all of them, Del deletes them. Dragging the right end still changes the length of a note.
+**Mouse:** A double-click on an empty spot places a note. Selecting, moving and copying works as described above.
+Both ends of a note can be dragged, the right end changes the length of all selected notes. If the part is too short for pasted notes,
+it grows as long as there is room behind it. The note editor starts with this tool.
 Right-click a selection for its menu:
 
 - **Volume:** from 0 to 127, as a fixed value, louder or quieter. The formats know 16 steps, so the value is rounded to steps of 8.
